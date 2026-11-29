@@ -3,7 +3,8 @@
 #   bash system-init-setup.sh
 # Creates the PRIVATE backup bucket (Bangkok, uniform access, public access blocked, objects deleted after 90 days) and
 # grants exactly what the init workflow needs:
-#   - the GitHub deployer SA: start Firestore exports (datastore.importExportAdmin) and list the backup bucket
+#   - the GitHub deployer SA: start Firestore exports (datastore.importExportAdmin), list the backup bucket and read the
+#     job report from Cloud Logging (logging.viewer; the APPLY read-back needs it)
 #   - the Firestore service agent: write the export into the bucket
 # Idempotent: re-running changes nothing that is already set. Prints names and states only.
 set -euo pipefail
@@ -33,6 +34,9 @@ gcloud beta services identity create --service=firestore.googleapis.com --projec
 gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:${DEPLOYER}" \
   --role roles/datastore.importExportAdmin --condition=None --quiet >/dev/null
 echo "deployer: roles/datastore.importExportAdmin"
+gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:${DEPLOYER}" \
+  --role roles/logging.viewer --condition=None --quiet >/dev/null
+echo "deployer: roles/logging.viewer"
 gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" --member "serviceAccount:${DEPLOYER}" \
   --role roles/storage.objectViewer --quiet >/dev/null
 echo "deployer: roles/storage.objectViewer on the bucket"
