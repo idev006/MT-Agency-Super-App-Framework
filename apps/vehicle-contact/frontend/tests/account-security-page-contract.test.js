@@ -11,6 +11,11 @@ describe('account security page contract', () => {
     expect(page).toContain('security.linkGoogle')
   })
 
+  it('R16: the Google link card shows only when a build turns it on (no OIDC client configured)', () => {
+    expect(page).toContain("import.meta.env.VITE_GOOGLE_LOGIN_ENABLED === 'true'")
+    expect(page).toContain('<form v-if="googleLinkEnabled"')
+  })
+
   it('does not persist credentials and redirects after password change', () => {
     expect(page).not.toContain('localStorage')
     expect(page).not.toContain('sessionStorage')

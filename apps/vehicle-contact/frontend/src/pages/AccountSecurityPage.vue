@@ -14,6 +14,8 @@ const { roles, session, transport } = storeToRefs(auth)
 const repository = inject(accountSecurityRepositoryKey)
 const passwordForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
 const googleForm = reactive({ password: '', idToken: '' })
+// R16 (owner 2026-11-29): no Google OIDC client is configured, so the Google link card is hidden unless a build turns it on
+const googleLinkEnabled = import.meta.env.VITE_GOOGLE_LOGIN_ENABLED === 'true'
 const security = useAccountSecurity({
   repository,
   onReauthenticate: async () => {
@@ -36,7 +38,7 @@ async function linkGoogle() {
 </script>
 
 <template>
-  <PageTemplateComponent eyebrow="บัญชีผู้ใช้" title="บัญชีและความปลอดภัย" description="เปลี่ยนรหัสผ่านหรือเชื่อมโยงบัญชี Google โดยให้ระบบส่วนกลางตรวจสอบทุกครั้ง">
+  <PageTemplateComponent eyebrow="บัญชีผู้ใช้" title="บัญชีและความปลอดภัย" description="เปลี่ยนรหัสผ่านของบัญชีนี้">
     <template #breadcrumbs><RouterLink class="link" :to="{ name: 'dashboard' }">ภาพรวม</RouterLink><span aria-hidden="true"> / </span><span aria-current="page">บัญชีและความปลอดภัย</span></template>
     <template #context><OperationalContextStrip :roles="roles" :transport="transport" :expires-at="session?.expiresAt" /></template>
 
@@ -55,7 +57,7 @@ async function linkGoogle() {
         </div>
       </form>
 
-      <form class="card card-border bg-base-100" @submit.prevent="linkGoogle">
+      <form v-if="googleLinkEnabled" class="card card-border bg-base-100" @submit.prevent="linkGoogle">
         <div class="card-body gap-4"><h2 class="card-title">เชื่อมโยงบัญชี Google</h2><p class="text-base-content/70">ใช้ข้อมูลยืนยันจาก Google ที่ออกให้กับระบบนี้เท่านั้น ระบบจะไม่บันทึกข้อมูลยืนยันไว้ในเบราว์เซอร์</p>
           <label class="field-stack"><span class="label-text font-medium">รหัสผ่านปัจจุบัน</span><input v-model="googleForm.password" class="input input-bordered w-full" type="password" autocomplete="current-password" required /></label>
           <label class="field-stack"><span class="label-text font-medium">ข้อมูลยืนยันจาก Google</span><textarea v-model="googleForm.idToken" class="textarea textarea-bordered min-h-32 w-full" autocomplete="off" required></textarea></label>
