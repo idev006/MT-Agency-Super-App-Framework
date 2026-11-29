@@ -1,7 +1,7 @@
 # P6 Vehicle Contact — Current Delivery Status / Resume Here
 
 **Last verified:** 2026-11-29 (Asia/Bangkok) — backend **0.9.75** + FE **0.9.27** live (full test PASS 12/12, main `e6870af`), proven through the Node core (live suite 112/112 + DATA_PROOF 7/7 fresher than the suite).
-**Status:** DEV / synthetic data only. **p6vc-core is the only backend** (VC-ADR-051 done 2026-11-28): it answers all 64 operations; **p6vc-api was deleted from Cloud Run** (owner: "ลบ p6vc-api"; workflow retire-vehicle-api.yml run 46152626788; old URL → 404; code backed up on the owner's machine + git history). Not production-ready; go-live items in [ROADMAP.md](ROADMAP.md) R14 / R16 / R17.
+**System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data deleted (903 rows) after a SUCCESSFUL backup to gs://p6vc-init-backup-mt-iam-core-2026/init-20261129; only `systemadmin` remains; the reset is off for good; the live suite cannot sign in until a separate test database exists. **Status:** DEV / synthetic data only. **p6vc-core is the only backend** (VC-ADR-051 done 2026-11-28): it answers all 64 operations; **p6vc-api was deleted from Cloud Run** (owner: "ลบ p6vc-api"; workflow retire-vehicle-api.yml run 46152626788; old URL → 404; code backed up on the owner's machine + git history). Not production-ready; go-live items in [ROADMAP.md](ROADMAP.md) R14 / R16 / R17.
 **Main:** see `git log origin/main`. Next-session handoff: [HANDOFF_NEXT_SESSION_20261128.md](HANDOFF_NEXT_SESSION_20261128.md). Before any work: `git fetch origin main`, compare, read open PRs / issues / CI.
 
 This page is the **current truth only** (short on purpose). Older proofs live in this file's git history, the

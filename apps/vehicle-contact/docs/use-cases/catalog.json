@@ -316,9 +316,9 @@
         "vc_change_audit",
         "vc_lookup_audit"
       ],
-      "notes": "Owner decisions still open (before APPLY): keep or delete campaigns; backup lifetime (proposed 90 days); live tests after go-live need a separate test database; the list of real organizations is confirmed from the PREVIEW.",
-      "kind": "JOB_BUILT_NOT_RUN_ON_LIVE_DATA",
-      "status": "JOB_BUILT_NOT_RUN",
+      "notes": "APPLY ran once 2026-11-29 (run 46266156600, 903 rows deleted, backup gs://p6vc-init-backup-mt-iam-core-2026/init-20261129, read-back SYSTEM_ALREADY_INITIALIZED). Campaigns deleted and test-era audit deletion accepted by the owner; kept admin systemadmin. Open: live tests need a separate test database.",
+      "kind": "JOB_RUN_ONCE_SYSTEM_INITIALIZED",
+      "status": "JOB_RUN_ONCE",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [
         "backend/core/src/use-cases/system-init.mjs",
