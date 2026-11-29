@@ -1,11 +1,11 @@
 # UC-ADMIN-05 — Initialize the system before go-live (one-time job)
-**Status:** DESIGN_APPROVED; NOT_BUILT
+**Status:** JOB_BUILT; NOT_RUN_ON_LIVE_DATA
 **Actor:** Owner, through the manual GitHub Actions workflow (no web button)
 
 ## 1. Authority and scope
 - Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md). Decision: VC-ADR-039 (reset), VC-ADR-060 (paged), VC-ADR-062 (split into UC-ADMIN-04 / UC-ADMIN-05).
 - Job: `system-init` (Cloud Run Job, modes PREVIEW read-only / APPLY) run by the workflow `system-init-job.yml`. No API operation.
-- Implementation (p6vc-core): planned in VC-ADR-062 PR 2 (job) and PR 3 (workflow, backup bucket, IAM). Keep rule ported from the owner's `--init` rule in `backend/gas/scripts/purge-synthetic-residue.mjs`.
+- Implementation (p6vc-core): `backend/core/src/use-cases/system-init.mjs` (job logic, marker / lock, keep rule ported from the owner's `--init` rule in `backend/gas/scripts/purge-synthetic-residue.mjs`), registered in `backend/core/src/facade/jobs.mjs`, inputs in `backend/core/src/job.mjs` (backend 0.9.77). The workflow `system-init-job.yml`, the backup bucket and IAM are VC-ADR-062 PR 3.
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec). Design brief: [BRIEF_TESTDATA_RESET_AND_SYSTEM_INIT_20261129](../../briefs/BRIEF_TESTDATA_RESET_AND_SYSTEM_INIT_20261129.md).
 
 ## 2. Preconditions
@@ -29,7 +29,7 @@ SYSTEM_ALREADY_INITIALIZED; INIT_ADMIN_INVALID; INIT_APPROVAL_INVALID; INIT_PLAN
 
 ## 6. Acceptance trace
 - Test case IDs: `INIT-01`, `INIT-02`, `INIT-03`, `INIT-04`, `INIT-05`, `INIT-06`, `INIT-07`.
-- Not built yet: the test IDs above are the design's acceptance set (VC-ADR-062 PR 2). Live proof: PREVIEW on DEV only; APPLY is run once, on the go-live day, when the owner orders it.
+- Executable: `backend/core/tests/system-init.test.mjs` (INIT-01…07, RESET-G1/G2). Live proof: PREVIEW on DEV only (with PR 3); APPLY is run once, on the go-live day, when the owner orders it.
 
 ## 7. Development notes / explicit gaps
 Owner decisions still open (before APPLY): keep or delete campaigns; backup lifetime (proposed 90 days); live tests after go-live need a separate test database; the list of real organizations is confirmed from the PREVIEW.

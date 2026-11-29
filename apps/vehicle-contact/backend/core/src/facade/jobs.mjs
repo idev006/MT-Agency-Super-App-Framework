@@ -5,6 +5,7 @@ import {drivePhotoHousekeepingFlow} from '../lib/application/flows/DrivePhotoHou
 import {drivePhotoAuditFlow} from '../lib/application/flows/DrivePhotoAuditFlow.js';
 import {runReferenceSeedJob} from './reference-seed.mjs';
 import {runAdminTool} from './admin-tools.mjs';
+import {runSystemInit} from '../use-cases/system-init.mjs';
 
 // name -> ({store, media, apply, nowMs}) -> report
 export const JOBS = Object.freeze({
@@ -20,5 +21,9 @@ export const JOBS = Object.freeze({
   },
   // Manual only (R11, VC-ADR-057): first admin / admin password reset. The temporary password and the pepper arrive as
   // mounted secrets; the report never carries them, a hash or a user id.
-  'admin-tools': ({store, adminTool}) => runAdminTool({store, ...adminTool})
+  'admin-tools': ({store, adminTool}) => runAdminTool({store, ...adminTool}),
+  // Manual only (UC-ADMIN-05, VC-ADR-062): the one-time go-live init. PREVIEW reads only; APPLY needs the typed approval, the
+  // PREVIEW's keep-set digest, a run label and the URI of a SUCCESSFUL Firestore export. The report holds counts and names of
+  // organizations only.
+  'system-init': ({store, media, apply = false, systemInit = {}}) => runSystemInit({store, media, apply, ...systemInit})
 });

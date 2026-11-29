@@ -277,11 +277,13 @@
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [
         "backend/core/src/use-cases/system-reset.mjs",
-        "backend/core/src/lib/application/use-cases/SystemResetOperations.js"
+        "backend/core/src/lib/application/use-cases/SystemResetOperations.js",
+        "backend/core/src/use-cases/system-init.mjs"
       ],
       "testSources": [
         "backend/gas/tests/system-reset.test.mjs",
-        "backend/core/tests/use-cases-n1a.test.mjs"
+        "backend/core/tests/use-cases-n1a.test.mjs",
+        "backend/core/tests/system-init.test.mjs"
       ]
     },
     {
@@ -315,13 +317,17 @@
         "vc_lookup_audit"
       ],
       "notes": "Owner decisions still open (before APPLY): keep or delete campaigns; backup lifetime (proposed 90 days); live tests after go-live need a separate test database; the list of real organizations is confirmed from the PREVIEW.",
-      "kind": "JOB_DESIGN_APPROVED_NOT_BUILT",
-      "status": "DESIGN_APPROVED_NOT_BUILT",
+      "kind": "JOB_BUILT_NOT_RUN_ON_LIVE_DATA",
+      "status": "JOB_BUILT_NOT_RUN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [
-        "backend/gas/scripts/purge-synthetic-residue.mjs"
+        "backend/core/src/use-cases/system-init.mjs",
+        "backend/core/src/facade/jobs.mjs",
+        "backend/core/src/job.mjs"
       ],
-      "testSources": []
+      "testSources": [
+        "backend/core/tests/system-init.test.mjs"
+      ]
     },
     {
       "id": "UC-CAMP-01",

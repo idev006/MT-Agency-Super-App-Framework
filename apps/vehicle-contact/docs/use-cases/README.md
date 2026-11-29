@@ -25,7 +25,7 @@
 | [UC-ADMIN-02](UC-ADMIN-02/specification.md) | Police hierarchy and external organization master | 5 | [sequence](./UC-ADMIN-02/sequence.mmd) | Live API; B1 ancestor-cycle guard delivered |
 | [UC-ADMIN-03](UC-ADMIN-03/specification.md) | System settings and public health check | 3 | [sequence](./UC-ADMIN-03/sequence.mmd) | Public/authenticated live API; release gates open |
 | [UC-ADMIN-04](UC-ADMIN-04/specification.md) | Clear test data (DEV reset, paged) | 2 | [sequence](./UC-ADMIN-04/sequence.mmd) | Live through p6vc-core (0.9.76 preview); permanent runs need the owner's OK |
-| [UC-ADMIN-05](UC-ADMIN-05/specification.md) | Initialize the system before go-live (one-time job `system-init`) | 0 (job) | [sequence](./UC-ADMIN-05/sequence.mmd) | DESIGN_APPROVED, not built (VC-ADR-062 PR 2–3) |
+| [UC-ADMIN-05](UC-ADMIN-05/specification.md) | Initialize the system before go-live (one-time job `system-init`) | 0 (job) | [sequence](./UC-ADMIN-05/sequence.mmd) | Job built (0.9.77), not run on live data; workflow = VC-ADR-062 PR 3 |
 | [UC-CAMP-01](UC-CAMP-01/specification.md) | Create, list and revoke registration campaigns | 3 | [sequence](./UC-CAMP-01/sequence.mmd) | Live API; browser/business UAT open |
 | [UC-CAMP-02](UC-CAMP-02/specification.md) | Validate a public registration campaign token | 1 | [sequence](./UC-CAMP-02/sequence.mmd) | Live through p6vc-core; browser/business UAT open |
 | [UC-PHOTO-01](UC-PHOTO-01/specification.md) | Upload five staged vehicle photos | 1 | [sequence](./UC-PHOTO-01/sequence.mmd) | Live API; device/browser media UAT open |

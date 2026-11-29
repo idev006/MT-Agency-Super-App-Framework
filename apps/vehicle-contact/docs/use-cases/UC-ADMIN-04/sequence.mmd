@@ -27,4 +27,4 @@ sequenceDiagram
     Reset->>DB: ONE SYSTEM_RESET audit row
     Core-->>FE: Deleted counts, Drive status
   end
-  Note over Core,DB: The marker and lock guard is PR 2 of VC-ADR-062 (designed, not built yet)
+  Note over Core,DB: The marker and lock guard runs at the top of both operations (VC-ADR-062, backend 0.9.77)

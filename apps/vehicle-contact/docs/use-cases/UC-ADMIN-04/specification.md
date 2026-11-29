@@ -9,7 +9,7 @@
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec). Design brief: [BRIEF_TESTDATA_RESET_AND_SYSTEM_INIT_20261129](../../briefs/BRIEF_TESTDATA_RESET_AND_SYSTEM_INIT_20261129.md).
 
 ## 2. Preconditions
-A SYSTEM_ADMIN session with system.reset; the host switch P6VC_SYSTEM_RESET=ENABLED; the system is not initialized (no system_initialized marker, no system_init_in_progress lock — guard added in VC-ADR-062 PR 2).
+A SYSTEM_ADMIN session with system.reset; the host switch P6VC_SYSTEM_RESET=ENABLED; the system is not initialized (no system_initialized marker, no system_init_in_progress lock — guard since backend 0.9.77, `backend/core/src/use-cases/system-init.mjs` assertNotInitialized).
 
 ## 3. Successful outcome / postconditions
 Preview counts every table in one round and returns a plan digest. Execute (phrase RESET P6VC + password every call; unchanged plan on the first call) deletes in chunks of 400 for about 35 s per call, saves progress and answers more:true until done; then the Drive photos go to the Drive trash and ONE SYSTEM_RESET audit row is written. Kept: master tables, every user account and organization (keepUsers, default), campaigns when keepCampaigns, the admin's own session.
@@ -34,7 +34,7 @@ OPERATION_DISABLED (switch off, or initialized / init running); RESET_CONFIRMATI
 
 ## 6. Acceptance trace
 - Test case IDs: `ACTOR-SYSTEM-RESET`, `N1A-09`, `N1A-10`, `N1A-11`, `RESET-G1`, `RESET-G2`.
-- Executable: `backend/gas/tests/system-reset.test.mjs` (legacy acceptance, run through the core), `backend/core/tests/use-cases-n1a.test.mjs`. Live 2026-11-29 (0.9.76): a read-only preview on DEV returned a plan of 24,221 rows (645 master rows kept). RESET-G1/G2 are planned with PR 2.
+- Executable: `backend/gas/tests/system-reset.test.mjs` (legacy acceptance, run through the core), `backend/core/tests/use-cases-n1a.test.mjs`. Live 2026-11-29 (0.9.76): a read-only preview on DEV returned a plan of 24,221 rows (645 master rows kept). RESET-G1/G2 in `backend/core/tests/system-init.test.mjs` (0.9.77).
 
 ## 7. Development notes / explicit gaps
 Not for live data: after the go-live init (UC-ADMIN-05) the marker makes both operations answer OPERATION_DISABLED for good, even if the host switch is turned on again. Drive files go to the trash (30-day undo); Firestore rows are deleted permanently.
@@ -74,5 +74,5 @@ sequenceDiagram
     Reset->>DB: ONE SYSTEM_RESET audit row
     Core-->>FE: Deleted counts, Drive status
   end
-  Note over Core,DB: The marker and lock guard is PR 2 of VC-ADR-062 (designed, not built yet)
+  Note over Core,DB: The marker and lock guard runs at the top of both operations (VC-ADR-062, backend 0.9.77)
 ```
