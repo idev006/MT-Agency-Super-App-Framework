@@ -21,6 +21,8 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     { organization_id: 'o3', name: 'บริษัทรักษาความปลอดภัยตัวอย่างจำกัด (มหาชน) สาขาภาคตะวันออกเฉียงเหนือ', org_type: 'EXTERNAL', parent_id: '', status: 'ACTIVE' },
     { organization_id: 'o4', name: 'หน่วยงานเดิม', org_type: 'POLICE', parent_id: '', status: 'DISABLED' },
   ]
+  // VC-ADR-063: DEV default — not initialized, the test-data reset available; a test may change it before opening the page
+  const lifecycle = { init: { status: 'NOT_INITIALIZED', at: '', runLabel: '', backupUri: '' }, testDataReset: { available: true, reason: '' } }
   const orgName = (id) => orgs.find((o) => o.organization_id === id)?.name || ''
   const users = [
     { userId: 'u-admin', username: 'e2e_admin', displayName: 'ผู้ดูแลระบบทดสอบ', organizationId: '', status: 'ACTIVE', roles: ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] },
@@ -100,7 +102,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       else if (p.state) rows = rows.filter((c) => c.state === p.state)
       return page(rows, p)
     },
-    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy }),
+    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle }),
     'system.config.update': (p) => {
       if (p.values?.sticker_categories) stickerConfig = p.values.sticker_categories.map((c) => ({ ...c, hex: c.hex.toLowerCase() }))
       if (p.values?.log_policy) { try { logPolicy = parseLogPolicy(p.values.log_policy) } catch (e) { return { error: e.message } } }
@@ -170,5 +172,5 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       : { ok: false, data: null, error: { code: out.error, message: 'e2e' }, requestId: body.requestId || 'e2e' }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(envelope) })
   }
-  return { handle, calls, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode } }
+  return { handle, calls, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle } }
 }

@@ -22,6 +22,20 @@ export const isTestOrganization = o => /^(P6VC|CR probe)/.test(String(o.name || 
 const pk = t => DATABASE_SCHEMA.tables[t].columns.find(c => c.key === 'primary').name;
 const read = row => { try { return row ? JSON.parse(row.value) : null; } catch { return {}; } };
 
+// the settings screen's view of UC-ADMIN-04 / UC-ADMIN-05 (VC-ADR-063), from the vc_settings rows system.config.get already
+// reads: no extra read, no ids of people. resetEnabled = the server switch P6VC_SYSTEM_RESET; the marker / lock turn it off too.
+export function systemLifecycleView(rows, resetEnabled) {
+  const row = key => (rows || []).find(r => r && r.key === key) || null;
+  const markerRow = row(INIT_MARKER_KEY), m = read(markerRow) || {};
+  const inProgress = Boolean(row(INIT_LOCK_KEY));
+  return {
+    init: markerRow ? {status: 'INITIALIZED', at: String(m.at || ''), runLabel: String(m.label || ''), backupUri: String(m.backupUri || '')}
+      : {status: inProgress ? 'IN_PROGRESS' : 'NOT_INITIALIZED', at: '', runLabel: '', backupUri: ''},
+    testDataReset: {available: Boolean(resetEnabled) && !markerRow && !inProgress,
+      reason: markerRow ? 'SYSTEM_INITIALIZED' : inProgress ? 'INIT_IN_PROGRESS' : resetEnabled ? '' : 'SERVER_SWITCH_OFF'}
+  };
+}
+
 // the guard of UC-ADMIN-04: called at the very top of system.reset.preview / execute (also when an execute resumes)
 export async function assertNotInitialized(store) {
   const [marker, lock] = await store.readMany([{kind: 'one', name: 'vc_settings', filter: {key: INIT_MARKER_KEY}},

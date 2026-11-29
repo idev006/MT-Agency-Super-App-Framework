@@ -11,6 +11,7 @@ import {createSettingsOperations, numericSettings, photoPolicySettings} from '..
 import {stickerSettings} from '../lib/application/use-cases/StickerCategoryOperations.js';
 import {logPolicySettings} from '../lib/application/use-cases/LogPolicyOperations.js';
 import {LOG_SETTING_KEY, readLogPolicy} from '../lib/domain/policies/LogPolicy.js';
+import {systemLifecycleView} from './system-init.mjs';
 
 const SETTINGS = 'vc_settings';
 const WRITABLE = new Set([SETTINGS, 'vc_change_audit']);
@@ -55,7 +56,8 @@ function registryOver(snapshot, counts, {now, id, refreshLogPolicy}) {
 
 export async function configGet(_p, _principal, ctx) {
   const {rows, counts} = await readRound(ctx.store, ctx.logs);
-  return registryOver(settingsSnapshot(rows), counts, ctx)['system.config.get']();
+  // VC-ADR-063: the init / test-data-reset state rides on the same read (the screen shows two use cases, UC-ADMIN-05 / -04)
+  return {...registryOver(settingsSnapshot(rows), counts, ctx)['system.config.get'](), systemLifecycle: systemLifecycleView(rows, ctx.resetEnabled)};
 }
 
 export async function configUpdate(p, principal, ctx) {
