@@ -1,49 +1,31 @@
 sequenceDiagram
   autonumber
   actor Registrant
-  participant FE as Vue Registration Form
-  participant API as GAS API
-  participant Ref as ReferenceOperations
-  participant Reg as VehicleOperations
-  participant DB as Google Sheets
-  opt Assisted intake with verified admin session
-    FE->>API: references.registration
-    API->>Ref: Require vehicle.registration.approve
-    Ref->>DB: Read active canonical values and organizations
-    Ref-->>FE: mode, version, lists, policies
+  actor Admin as REGISTRATION_ADMIN (assisted intake)
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Reg as RegistrationFlows + RegistrationSubmitFlow
+  participant DB as Firestore
+  opt Assisted intake by a signed-in admin
+    Admin->>FE: Open the intake form
+    FE->>Core: references.registration
+    Core->>Core: Session check, require vehicle.registration.approve
+    Reg->>DB: Reference lists (5 min memo), ACTIVE organizations, enforcement setting
+    Core-->>FE: Mode, version, lists, person types
   end
-  Registrant->>FE: Submit vehicle, contact, five photoIds, idempotencyKey
-  FE->>API: registrations.submit(payload,campaignToken)
-  API->>Reg: Validate DTO and business fields
-  Reg->>DB: Acquire ScriptLock
-  Reg->>DB: Check campaign, digest and idempotency
-  opt Retry finds timed-out partial submit without idempotency result
-    Reg->>DB: State-driven reconciliation: remove orphan request and restore CLAIMED photos
-    Reg->>DB: Mark journal RECOVERY_REQUIRED with recovery evidence and quotaCheck MANUAL
-    alt Reconciliation cleanup fails
-      Reg-->>FE: OPERATION_RECOVERY_REQUIRED; use manual recovery runbook
-    else Cleanup completes; retry may continue
-      Note over Reg,DB: Ambiguous campaign quota still requires manual runbook verification
-    end
-  end
-  alt Completed identical submission
-    DB-->>Reg: Stored result
-    Reg-->>FE: Same requestId and vehicleId
+  Registrant->>FE: Submit vehicle, contact, five photo ids, idempotencyKey
+  FE->>Core: registrations.submit(payload)
+  Core->>Reg: registrationSubmitFlow
+  Reg->>DB: One parallel round: campaign, idempotency row, reference lists, vehicles with this plate + province, staged photos
+  alt Same idempotency key already committed
+    Core-->>FE: The same requestId (replay)
   else New valid submission
-    Reg->>DB: Check quota, org, plate+province and five STAGED slots
-    Reg->>DB: Insert vc_operation_journal PREPARED
-    Reg->>DB: Insert PENDING_APPROVAL registration
-    Reg->>DB: Mark five photos CLAIMED and increment quota
-    Reg->>DB: Insert completed idempotency response
-    Reg->>DB: Mark journal APPLIED
-    Reg-->>FE: requestId, vehicleId, PENDING_APPROVAL
-  else Validation conflict
-    Reg-->>FE: CAMPAIGN_INVALID / DUPLICATE_VEHICLE / conflict
+    Reg->>DB: ONE commit: PENDING_APPROVAL request, five photos CLAIMED, quota +1 (campaign version guard), idempotency result, APPLIED journal
+    Core-->>FE: requestId, PENDING_APPROVAL
+  else Campaign changed meanwhile
+    Reg->>DB: Re-read and retry (at most 4 times)
+    Core-->>FE: CAMPAIGN_BUSY if it stays busy
+  else Invalid campaign, values not in the lists or an ACTIVE duplicate vehicle
+    Core-->>FE: CAMPAIGN_INVALID / INVALID_REFERENCE_VALUE / DUPLICATE_VEHICLE / IDEMPOTENCY_CONFLICT
   end
-  opt Caught write exception after PREPARED
-    Reg->>DB: Best-effort reverse compensation under lock
-    Reg->>DB: Journal ROLLED_BACK or RECOVERY_REQUIRED
-    Reg-->>FE: Safe error
-  end
-  Reg->>DB: Release lock and flush
-  Note over Reg,DB: B2 automates retry state cleanup; quota/ambiguous recovery remains manual, not atomic rollback
+  Note over Reg,DB: All or nothing: a submit is never partly written. An orphan from an older engine is reconciled on retry

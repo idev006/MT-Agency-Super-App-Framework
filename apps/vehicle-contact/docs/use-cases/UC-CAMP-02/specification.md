@@ -4,8 +4,8 @@
 
 ## 1. Authority and scope
 - Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md).
-- API operations: `campaigns.validate` (API v1 JSON envelope, GAS POST except public health GET).
-- Implementation: `backend/gas/src/application/use-cases/AdministrationOperations.js`; server permission source `backend/gas/src/api/controllers/OperationController.js`.
+- API operations: `campaigns.validate` (API v1 JSON envelope: POST to p6vc-core `/api/frontend`, `system.health` also GET).
+- Implementation (p6vc-core): `backend/core/src/lib/application/flows/RegistrationFlows.js`; router checks, DTO gate and permissions `backend/core/src/facade/operations.mjs` + `backend/core/src/lib/api/controllers/OperationController.js`.
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec).
 
 ## 2. Preconditions
@@ -23,17 +23,17 @@ Malformed, unknown, expired, revoked or full campaign token returns CAMPAIGN_INV
 ## 6. Acceptance trace
 - Test case IDs: `ACTOR-02`, `EDGE-05`.
 - Executable evidence references: `backend/gas/tests/actor-usecase-acceptance.test.mjs`.
-- Aggregate PR #110 / bf3553d live DEV evidence covers 56/56 API operations (97/97 checks); it does not prove every business branch, external provider/device behavior, destructive retention execution, browser/business UAT or production approval.
+- Live evidence (2026-11-29, backend 0.9.75 / FE 0.9.27, main `e6870af`): the live suite through p6vc-core covers **64/64 operations** (112/112 checks, DATA_PROOF read back from Firestore), plus the live UI journey 11/11 and 58 page views. It does not prove every business branch, an external provider or device, destructive retention execution, business UAT or production approval.
 - FE status: **WIRED_IN_SOURCE / LIVE_API_VERIFIED / BROWSER_UAT_OPEN** through the registration-intake campaign validation flow.
 
 ## 7. Development notes / explicit gaps
-Validation is advisory before form submission; actual quota check repeats inside registrations.submit under ScriptLock.
+Validation is advisory before form submission; the real quota check repeats inside registrations.submit (campaign version guard, re-read on WRITE_CONFLICT).
 
 ## 8. Approval conditions
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
 
 
-**Evidence classification:** Source-reviewed implementation model plus scoped live DEV API evidence (GAS V48, backend 0.9.1). It is NOT browser/business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
+**Evidence classification:** Source-reviewed model of the code that runs today (p6vc-core on Cloud Run, Firestore, GAS media bridge for Drive), plus scoped live DEV evidence through the core (2026-11-29, backend 0.9.75). It is NOT business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
 
 ## 9. GitHub Mermaid Preview
 
@@ -41,20 +41,21 @@ Traceability check PASS; frontend API adapter request/response and errors match 
 sequenceDiagram
   autonumber
   actor Registrant
-  participant FE as Vue Public Registration
-  participant API as GAS API
-  participant Campaign as Campaign Use Case
-  participant DB as Sheets
-  Registrant->>FE: Open shared campaign link
-  FE->>API: campaigns.validate(campaignToken)
-  API->>Campaign: Validate token format / hash digest
-  Campaign->>DB: Read vc_campaigns
-  alt Active, within window, below submission quota
-    Campaign-->>API: valid=true / campaignId
-    API-->>FE: Show registration form
-  else Revoked, expired, invalid, or full
-    API-->>FE: CAMPAIGN_INVALID
-    FE-->>Registrant: Form unavailable / retry later
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Reg as RegistrationFlows
+  participant DB as Firestore
+  Registrant->>FE: Open the shared link (code in the URL fragment)
+  FE->>Core: campaigns.validate(campaignToken)
+  Core->>Core: DTO gate (public, the campaign code is the credential)
+  Core->>Reg: campaignValidateFlow
+  Reg->>DB: Campaign by code digest + ACTIVE person types in one round
+  alt Active, inside its window, below its quota
+    Core-->>FE: valid true, campaignId, person types
+    FE-->>Registrant: Registration form
+  else Revoked, not open, unknown or full
+    Core-->>FE: CAMPAIGN_INVALID
+    FE-->>Registrant: Form not available
   end
-  Note over API,DB: Submit must recheck quota under LockService; never trust this precheck
+  Note over Core,DB: registrations.submit checks the campaign and quota again. This check is only a precheck
 ```

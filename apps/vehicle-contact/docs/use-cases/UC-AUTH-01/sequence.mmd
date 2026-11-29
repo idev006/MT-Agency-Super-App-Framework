@@ -1,33 +1,30 @@
 sequenceDiagram
   autonumber
-  actor User
-  participant FE as Vue Client
-  participant GAS as GAS doPost
-  participant API as Router + Controller
-  participant Auth as IdentityOperations + SessionService
-  participant DB as Sheets
+  actor User as Any signed-in role
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Auth as AuthFlows + SessionAuthorizeFlow
+  participant DB as Firestore
   User->>FE: Enter username and password
-  FE->>GAS: POST auth.login(username,password)
-  GAS->>API: Version + DTO validation / feature gate
-  API->>Auth: login()
-  Auth->>DB: Read recent failures and vc_users
-  Auth->>Auth: B4 select real or equal-cost dummy PBKDF2 hash; always verify password
-  alt User active and password valid; under rate limit
-    Auth->>DB: Record SUCCESS security event
-    Auth->>DB: Insert vc_sessions with token digest
-    Auth-->>API: Session token, expiry, mustChangePassword
-    API-->>FE: ok true / sessionToken
-    FE->>GAS: POST auth.session(sessionToken)
-    GAS->>Auth: Validate token digest, idle, expiry, roles
-    Auth->>DB: Update last_seen_at
-    Auth-->>FE: userId / roles / expiry
-    User->>FE: Logout
-    FE->>GAS: POST auth.logout(sessionToken)
-    GAS->>Auth: Revoke vc_sessions row
-    Auth-->>FE: revoked true
-  else Invalid login or blocked account
-    Auth->>DB: Record FAILED security event where allowed
-    Auth-->>FE: INVALID_CREDENTIALS / LOGIN_RATE_LIMIT
+  FE->>Core: auth.login(username, password)
+  Core->>Core: DTO gate (public operation, no session yet)
+  Core->>Auth: loginFlow
+  Auth->>DB: Read the user and the newest 6 FAILED events of its username digest
+  Auth->>Auth: Verify the peppered PBKDF2 hash (a dummy hash for an unknown user = constant work)
+  alt Active user, valid password, under 6 failures in 15 min
+    Auth->>DB: SUCCESS security event + session row (token digest only, access snapshot)
+    Core-->>FE: sessionToken, expiresAt, mustChangePassword
+    FE->>Core: auth.session(sessionToken)
+    Core->>Auth: sessionAuthorizeFlow (digest, revoked, 8 h expiry, idle timeout)
+    Auth->>DB: Touch last_seen_at at most once a minute
+    Core-->>FE: userId, roles, permissions, expiry
+    User->>FE: Sign out
+    FE->>Core: auth.logout(sessionToken)
+    Core->>Auth: endSessionFlow
+    Auth->>DB: Session REVOKED, cached snapshot dropped
+    Core-->>FE: revoked true
+  else Unknown user, wrong password or rate limited
+    Auth->>DB: FAILED security event
+    Core-->>FE: INVALID_CREDENTIALS / LOGIN_RATE_LIMIT
   end
-  Note over Auth,DB: B4 constant-work negative path delivered; production security signoff remains open
-  Note over FE,GAS: Browser tokens are not trusted roles; live DEV API scope is not browser/production acceptance
+  Note over FE,Core: Roles in the browser only shape menus. The core decides every permission on every call

@@ -1,23 +1,24 @@
 sequenceDiagram
   autonumber
   actor Registrant
-  participant FE as Vue Camera / Upload
-  participant API as GAS API
-  participant Media as MediaRetentionOperations
-  participant Drive as Google Drive
-  participant DB as Sheets
-  loop Each of five required photo slots
-    Registrant->>FE: Capture one image
-    FE->>API: photos.upload(campaignToken,slot,base64Image,mime)
-    API->>Media: Validate token, slot, image type/size
-    Media->>Drive: Upload verified image outside ScriptLock
-    Drive-->>Media: Storage reference
-    Media->>DB: Lock, revalidate campaign, insert vc_photo_staging
-    alt Staging write succeeds
-      API-->>FE: photoId and slot
-    else Staging write fails
-      Media->>Drive: Best-effort trash uploaded file
-      API-->>FE: Safe operation failure
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Reg as RegistrationFlows
+  participant Bridge as GAS media bridge (Drive)
+  participant DB as Firestore
+  loop Each of the five photo slots
+    Registrant->>FE: Take or pick a photo
+    FE->>FE: Apply the admin photo rules on the device (size, orientation, quality, EXIF removed)
+    FE->>Core: photos.upload(campaignToken, slot, base64Image, mimeType)
+    Core->>Reg: photoUploadFlow (campaign, slot, file header and size)
+    Reg->>Bridge: Signed upload to the staging folder
+    Bridge-->>Reg: Drive file id
+    alt Staging row written
+      Reg->>DB: vc_photo_staging row (STAGED)
+      Core-->>FE: photoId, slot
+    else Row write fails
+      Reg->>Bridge: Trash the uploaded file
+      Core-->>FE: Safe error
     end
   end
-  Note over FE,DB: Five staged photo IDs are required by registrations.submit
+  Note over FE,DB: registrations.submit needs the five staged photo ids. Unclaimed staging files are cleaned by the housekeeping job

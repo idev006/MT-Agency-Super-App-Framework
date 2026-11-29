@@ -1,25 +1,28 @@
 sequenceDiagram
   autonumber
   actor Admin as REGISTRATION_ADMIN
-  participant FE as Vue Photo Editor
-  participant API as GAS API
-  participant Photo as MediaRetentionOperations
-  participant Drive as Google Drive
-  participant DB as Sheets
-  Admin->>FE: Replace selected photo slot
-  FE->>API: photos.replace(vehicleId,slot,image,mime)
-  API->>API: Require vehicle.update
-  Photo->>DB: Validate ACTIVE vehicle
-  Photo->>Drive: Upload replacement outside ScriptLock
-  Photo->>DB: Lock, require exactly one ACTIVE photo for slot
-  alt Metadata update succeeds
-    Photo->>DB: Update storage ref, version, audit
-    Photo->>Drive: Trash old file (best effort)
-    opt Old-file trash fails
-      Photo->>DB: Journal OLD_FILE_CLEANUP_REQUIRED
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Photo as use-cases/photos-retention-audit.mjs
+  participant Bridge as GAS media bridge (Drive)
+  participant DB as Firestore
+  Admin->>FE: Replace the photo of one slot
+  FE->>FE: Apply the admin photo rules on the device
+  FE->>Core: photos.replace(vehicleId, slot, base64Image, mimeType)
+  Core->>Core: Session check, require vehicle.update
+  Photo->>Photo: Size and shape rules before any Drive write
+  Photo->>DB: ACTIVE vehicle + the ACTIVE photo of the slot
+  Photo->>Bridge: Upload the new file (into the vehicle folder)
+  alt Commit succeeds
+    Photo->>DB: Slot row (new file) + audit in one commit
+    Photo->>Bridge: Trash the old file
+    opt Old file not trashed
+      Photo->>DB: Journal the cleanup for later
     end
-    API-->>FE: replaced true
-  else Sheets metadata write fails
-    Photo->>Drive: Trash newly uploaded file (best effort)
-    API-->>FE: Safe operation failure
+    Core-->>FE: replaced true
+  else Commit fails
+    Photo->>Bridge: Trash the new file
+    Core-->>FE: Safe error
+  else File breaks the rules
+    Core-->>FE: PHOTO_TOO_LARGE / PHOTO_ORIENTATION_INVALID / INVALID_MEDIA
   end

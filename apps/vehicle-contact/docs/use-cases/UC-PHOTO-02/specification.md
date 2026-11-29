@@ -4,8 +4,8 @@
 
 ## 1. Authority and scope
 - Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md).
-- API operations: `photos.replace` (API v1 JSON envelope, GAS POST except public health GET).
-- Implementation: `backend/gas/src/application/use-cases/MediaRetentionOperations.js`; server permission source `backend/gas/src/api/controllers/OperationController.js`.
+- API operations: `photos.replace` (API v1 JSON envelope: POST to p6vc-core `/api/frontend`, `system.health` also GET).
+- Implementation (p6vc-core): `backend/core/src/use-cases/photos-retention-audit.mjs`; router checks, DTO gate and permissions `backend/core/src/facade/operations.mjs` + `backend/core/src/lib/api/controllers/OperationController.js`.
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec).
 
 ## 2. Preconditions
@@ -26,7 +26,7 @@ Invalid slot/MIME, missing photo row, Drive upload error; on failed Sheet write 
 ## 6. Acceptance trace
 - Test case IDs: `ACTOR-05`, `GAS-FLOW.REPLACE_PHOTO`.
 - Executable evidence references: `backend/gas/tests/actor-usecase-acceptance.test.mjs`.
-- Aggregate PR #110 / bf3553d live DEV evidence covers 56/56 API operations (97/97 checks); it does not prove every business branch, external provider/device behavior, destructive retention execution, browser/business UAT or production approval.
+- Live evidence (2026-11-29, backend 0.9.75 / FE 0.9.27, main `e6870af`): the live suite through p6vc-core covers **64/64 operations** (112/112 checks, DATA_PROOF read back from Firestore), plus the live UI journey 11/11 and 58 page views. It does not prove every business branch, an external provider or device, destructive retention execution, business UAT or production approval.
 - FE status: **WIRED_IN_SOURCE / LIVE_API_VERIFIED / BROWSER_UAT_OPEN** for C3 photo replacement; browser/device media and Drive privacy acceptance remain open.
 
 ## 7. Development notes / explicit gaps
@@ -36,7 +36,7 @@ Listing is covered by UC-VEH-01 as photos.list; outside-app Drive folder link ac
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
 
 
-**Evidence classification:** Source-reviewed implementation model plus scoped live DEV API evidence (GAS V48, backend 0.9.1). It is NOT browser/business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
+**Evidence classification:** Source-reviewed model of the code that runs today (p6vc-core on Cloud Run, Firestore, GAS media bridge for Drive), plus scoped live DEV evidence through the core (2026-11-29, backend 0.9.75). It is NOT business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
 
 ## 9. GitHub Mermaid Preview
 
@@ -44,26 +44,29 @@ Traceability check PASS; frontend API adapter request/response and errors match 
 sequenceDiagram
   autonumber
   actor Admin as REGISTRATION_ADMIN
-  participant FE as Vue Photo Editor
-  participant API as GAS API
-  participant Photo as MediaRetentionOperations
-  participant Drive as Google Drive
-  participant DB as Sheets
-  Admin->>FE: Replace selected photo slot
-  FE->>API: photos.replace(vehicleId,slot,image,mime)
-  API->>API: Require vehicle.update
-  Photo->>DB: Validate ACTIVE vehicle
-  Photo->>Drive: Upload replacement outside ScriptLock
-  Photo->>DB: Lock, require exactly one ACTIVE photo for slot
-  alt Metadata update succeeds
-    Photo->>DB: Update storage ref, version, audit
-    Photo->>Drive: Trash old file (best effort)
-    opt Old-file trash fails
-      Photo->>DB: Journal OLD_FILE_CLEANUP_REQUIRED
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Photo as use-cases/photos-retention-audit.mjs
+  participant Bridge as GAS media bridge (Drive)
+  participant DB as Firestore
+  Admin->>FE: Replace the photo of one slot
+  FE->>FE: Apply the admin photo rules on the device
+  FE->>Core: photos.replace(vehicleId, slot, base64Image, mimeType)
+  Core->>Core: Session check, require vehicle.update
+  Photo->>Photo: Size and shape rules before any Drive write
+  Photo->>DB: ACTIVE vehicle + the ACTIVE photo of the slot
+  Photo->>Bridge: Upload the new file (into the vehicle folder)
+  alt Commit succeeds
+    Photo->>DB: Slot row (new file) + audit in one commit
+    Photo->>Bridge: Trash the old file
+    opt Old file not trashed
+      Photo->>DB: Journal the cleanup for later
     end
-    API-->>FE: replaced true
-  else Sheets metadata write fails
-    Photo->>Drive: Trash newly uploaded file (best effort)
-    API-->>FE: Safe operation failure
+    Core-->>FE: replaced true
+  else Commit fails
+    Photo->>Bridge: Trash the new file
+    Core-->>FE: Safe error
+  else File breaks the rules
+    Core-->>FE: PHOTO_TOO_LARGE / PHOTO_ORIENTATION_INVALID / INVALID_MEDIA
   end
 ```

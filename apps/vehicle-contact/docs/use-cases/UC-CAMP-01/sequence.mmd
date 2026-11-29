@@ -1,25 +1,25 @@
 sequenceDiagram
   autonumber
   actor Admin as SYSTEM_ADMIN
-  participant FE as Vue Campaign UI
-  participant API as GAS API
-  participant Campaign as AdministrationOperations
-  participant DB as Sheets
-  Admin->>FE: Set campaign window and quota
-  FE->>API: campaigns.create(session,dates,limit)
-  API->>API: Require campaigns.manage
-  alt Valid future end and quota
-    API->>Campaign: Generate opaque campaign token
-    Campaign->>DB: Store SHA-256 token digest and metadata
-    Campaign->>DB: Append campaign audit
-    API-->>FE: campaignId, campaignToken, name
-    FE->>API: campaigns.list
-    API->>DB: Read bounded campaign list
-    API-->>FE: Items with name and campaignToken (VC-ADR-031)
-    Admin->>FE: Copy link / share / show QR
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Campaigns as use-cases/identity-admin.mjs
+  participant DB as Firestore
+  Admin->>FE: Set the window, quota and an optional name
+  FE->>Core: campaigns.create(startsAt, endsAt, maxSubmissions, name)
+  Core->>Core: Session check, require campaigns.manage
+  alt Valid window and quota
+    Core->>Campaigns: campaignsCreate
+    Campaigns->>DB: Campaign (code digest for lookup + the shareable code) + audit in one commit
+    Core-->>FE: campaignId, campaignToken, name
+    FE->>Core: campaigns.list(state, q)
+    Campaigns->>DB: Campaigns, state from the server clock (OPEN / UPCOMING / ENDED / REVOKED)
+    Core-->>FE: Items with name and code (VC-ADR-031)
+    Admin->>FE: Copy the link, share it or show its QR
     Admin->>FE: Revoke a campaign
-    FE->>API: campaigns.revoke(campaignId)
-    API->>DB: Mark REVOKED, revoked_at + audit
-  else Invalid period or unauthorized
-    API-->>FE: INVALID_CAMPAIGN / FORBIDDEN
+    FE->>Core: campaigns.revoke(campaignId)
+    Campaigns->>DB: REVOKED + audit
+    Core-->>FE: revoked true
+  else Invalid window or quota, or not allowed
+    Core-->>FE: INVALID_CAMPAIGN / FORBIDDEN
   end

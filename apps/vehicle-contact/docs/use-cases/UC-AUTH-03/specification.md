@@ -4,8 +4,8 @@
 
 ## 1. Authority and scope
 - Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md).
-- API operations: `auth.linkGoogle`, `auth.googleLogin` (API v1 JSON envelope, GAS POST except public health GET).
-- Implementation: `backend/gas/src/application/use-cases/IdentityOperations.js`; server permission source `backend/gas/src/api/controllers/OperationController.js`.
+- API operations: `auth.linkGoogle`, `auth.googleLogin` (API v1 JSON envelope: POST to p6vc-core `/api/frontend`, `system.health` also GET).
+- Implementation (p6vc-core): `backend/core/src/lib/application/flows/AuthFlows.js`; router checks, DTO gate and permissions `backend/core/src/facade/operations.mjs` + `backend/core/src/lib/api/controllers/OperationController.js`.
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec).
 
 ## 2. Preconditions
@@ -26,7 +26,7 @@ Unknown/unlinked sub, invalid Google token, reused sub, wrong local password or 
 ## 6. Acceptance trace
 - Test case IDs: `ACTOR-07`, `TC-AUTH-02`.
 - Executable evidence references: `backend/gas/tests/auth-session-integration.test.mjs`.
-- Aggregate PR #110 / bf3553d live DEV evidence covers 56/56 API operations (97/97 checks); it does not prove every business branch, external provider/device behavior, destructive retention execution, browser/business UAT or production approval.
+- Live evidence (2026-11-29, backend 0.9.75 / FE 0.9.27, main `e6870af`): the live suite through p6vc-core covers **64/64 operations** (112/112 checks, DATA_PROOF read back from Firestore), plus the live UI journey 11/11 and 58 page views. It does not prove every business branch, an external provider or device, destructive retention execution, business UAT or production approval.
 - FE status: **NOT_WIRED**; design must align Vue 3, Pinia, Router and API adapter per Master Web Blueprint.
 
 ## 7. Development notes / explicit gaps
@@ -36,35 +36,35 @@ Google token validation uses UrlFetchApp to Google tokeninfo and must check audi
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
 
 
-**Evidence classification:** Source-reviewed implementation model plus scoped live DEV API evidence (GAS V48, backend 0.9.1). It is NOT browser/business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
+**Evidence classification:** Source-reviewed model of the code that runs today (p6vc-core on Cloud Run, Firestore, GAS media bridge for Drive), plus scoped live DEV evidence through the core (2026-11-29, backend 0.9.75). It is NOT business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
 
 ## 9. GitHub Mermaid Preview
 
 ```mermaid
 sequenceDiagram
   autonumber
-  actor User
-  participant FE as Vue Client
-  participant API as GAS API
-  participant IdP as Google OIDC tokeninfo
-  participant Identity as IdentityOperations
-  participant DB as Sheets
-  User->>FE: Link Google while locally signed in
-  FE->>API: auth.linkGoogle(password,idToken,session)
-  API->>Identity: Authorize session; verify local password
-  Identity->>IdP: Verify Google token audience / issuer / expiry
-  alt Token valid and sub unused
-    Identity->>DB: Insert vc_user_identities mapping
-    Identity->>DB: Append GOOGLE_LINKED audit
-    API-->>FE: linked true
-    User->>FE: Later Google sign-in
-    FE->>API: auth.googleLogin(idToken)
-    API->>IdP: Verify token claims
-    API->>DB: Resolve existing linked sub to ACTIVE vc_users
-    API->>DB: Issue digest-only vc_sessions
-    API-->>FE: Session token / expiry
-  else Invalid token or unknown/duplicate sub
-    API-->>FE: Safe authentication or link error
+  actor User as Signed-in user
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Auth as AuthFlows
+  participant IdP as Google OIDC verifier
+  participant DB as Firestore
+  User->>FE: Link a Google account while signed in
+  FE->>Core: auth.linkGoogle(password, idToken)
+  Core->>Core: Session check
+  Core->>Auth: linkGoogleFlow (verify the local password)
+  Auth->>IdP: Verify audience, issuer and expiry of the token
+  alt Token valid and the Google subject not linked yet
+    Auth->>DB: vc_user_identities mapping + GOOGLE_LINKED audit
+    Core-->>FE: linked true
+    User->>FE: Later, sign in with Google
+    FE->>Core: auth.googleLogin(idToken)
+    Core->>Auth: googleLoginFlow
+    Auth->>IdP: Verify the token claims
+    Auth->>DB: Linked subject to an ACTIVE user, then a new session (digest only)
+    Core-->>FE: sessionToken, expiresAt
+  else Invalid token or subject already linked
+    Core-->>FE: INVALID_GOOGLE_TOKEN / IDENTITY_ALREADY_LINKED
   end
-  Note over API,IdP: External OIDC verifier requires separate live provider evidence
+  Note over Core,IdP: The web app does not offer Google sign-in yet (OIDC client is a go-live item)
 ```

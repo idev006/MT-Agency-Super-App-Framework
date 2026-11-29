@@ -1,37 +1,36 @@
 sequenceDiagram
   autonumber
-  actor Owner
+  actor Owner as OWNER
   actor Admin as REGISTRATION_ADMIN
-  participant FE as Vue Change Request
-  participant API as GAS API
-  participant Changes as VehicleOperations
-  participant DB as Sheets
-  Owner->>FE: Open my vehicles and request history
-  FE->>API: vehicles.listMine / changes.listMine(session,page,pageSize)
-  API->>API: Require vehicle.own.read; derive owner/submitter from session
-  Changes->>DB: Bounded snapshots filtered by owner_user_id / submitted_by
-  API-->>FE: Minimal own ACTIVE vehicles and own change requests
-  Owner->>FE: Propose vehicle/contact correction
-  FE->>API: changes.submit(session,vehicleId,delta)
-  API->>Changes: Check ACTIVE vehicle and owner_user_id
-  alt Ownership verified and nonempty delta
-    Changes->>DB: Insert PENDING vc_change_requests and audit
-    API-->>FE: requestId PENDING
-  else Owner not verified or invalid
-    API-->>FE: OWNERSHIP_NOT_VERIFIED / validation error
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Changes as use-cases/vehicle-admin.mjs + vehicle-own-list.mjs
+  participant DB as Firestore
+  Owner->>FE: Open my vehicles and my requests
+  FE->>Core: vehicles.listMine / changes.listMine(page, pageSize)
+  Core->>Core: Session check, require vehicle.own.read, owner taken from the session
+  Changes->>DB: Own ACTIVE vehicles or own requests: page window + COUNT in one round
+  Core-->>FE: My vehicles, my requests
+  Owner->>FE: Propose a correction
+  FE->>Core: changes.submit(vehicleId, delta)
+  alt Owner of the ACTIVE vehicle and a non-empty delta
+    Changes->>DB: PENDING request + audit in one commit
+    Core-->>FE: requestId, PENDING
+  else Not the owner or nothing changed
+    Core-->>FE: OWNERSHIP_NOT_VERIFIED / NO_CHANGES
   end
-  Admin->>FE: Open change-review queue
-  FE->>API: changes.listPending(session)
-  API->>API: Require vehicle.change.approve
-  API->>DB: Read pending requests
-  API-->>FE: Paginated queue including proposedDelta
-  Admin->>FE: Inspect proposed delta diff then approve or reject
-  FE->>API: changes.review(requestId,APPROVE/REJECT)
-  Changes->>DB: Lock and reread request
+  Admin->>FE: Open the change-review queue
+  FE->>Core: changes.listPending(page, pageSize)
+  Core->>Core: Require vehicle.change.approve
+  Changes->>DB: Page window + COUNT
+  Core-->>FE: Queue with proposedDelta
+  Admin->>FE: Compare and decide
+  FE->>Core: changes.review(requestId, APPROVE or REJECT)
   alt APPROVE
-    Changes->>DB: Update vehicle and/or primary contact, increment version
+    Changes->>DB: ONE version-guarded commit: vehicle and or contact, request reviewed, audit
   else REJECT
-    Changes->>DB: Keep existing vehicle/contact values
+    Changes->>DB: Request reviewed + audit, vehicle unchanged
+  else A concurrent review committed first
+    Changes->>DB: Re-read: the same decision replays, a different one is refused
   end
-  Changes->>DB: Mark request reviewed and append audit
-  API-->>Admin: Reviewed status
+  Core-->>FE: Reviewed status

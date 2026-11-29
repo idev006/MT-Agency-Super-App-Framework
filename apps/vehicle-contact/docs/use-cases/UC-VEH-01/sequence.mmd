@@ -1,38 +1,45 @@
 sequenceDiagram
   autonumber
-  actor Staff
-  actor Admin as SYSTEM_ADMIN / REGISTRATION_ADMIN
-  participant FE as Vue Search + Registry
-  participant API as GAS API / Session RBAC
-  participant Search as VehicleOperations
-  participant DB as Sheets
-  opt C6 approved-vehicle admin registry
-    Admin->>FE: Browse ACTIVE vehicle registry
-    FE->>API: vehicles.list(session,page,pageSize)
-    API->>API: Require vehicle.list; reject status/ownerUserId spoof filters
-    Search->>DB: Single bounded vc_vehicles snapshot; ACTIVE only; no join
-    API-->>FE: Paginated minimal non-PII DTO; no contacts or owner id
+  actor Staff as STAFF / REGISTRATION_ADMIN / SYSTEM_ADMIN
+  actor Admin as SYSTEM_ADMIN / REGISTRATION_ADMIN (registry)
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Read as VehicleReadFlows + use-cases/vehicle-list.mjs
+  participant DB as Firestore
+  participant Bridge as GAS media bridge (Drive)
+  opt Approved-vehicle registry
+    Admin->>FE: Browse and filter the registry
+    FE->>Core: vehicles.list(filters, page, withFilterOptions)
+    Core->>Core: Session check, require vehicle.list
+    Read->>DB: Round 1: page window + COUNT + person types, round 2: labels
+    Core-->>FE: One page, no contacts
   end
   Staff->>FE: Enter plate and province
-  FE->>API: vehicles.lookup(session,plate,province)
-  API->>API: Validate session + vehicle.lookup
-  Search->>DB: Find unique ACTIVE normalized vehicle
+  FE->>Core: vehicles.lookup(plate, province)
+  Core->>Core: Session check, require vehicle.lookup
+  Read->>DB: ACTIVE vehicle by business key + lookup audit in the same round
   alt Vehicle found
-    Search->>DB: Append lookup audit
-    opt Contact and photos permissions exist
-      Search->>DB: Read active contact and five photo metadata
+    Core-->>FE: Vehicle view (permitted fields only)
+    FE->>Core: vehicles.detail(vehicleId)
+    Read->>DB: Round 1: vehicle, sticker list, audit. Round 2: 360 view by permission
+    Core-->>FE: Detail with contacts, photo links, sticker, history summary
+    opt Contact needed separately
+      FE->>Core: contacts.read(vehicleId)
+      Read->>DB: ACTIVE contacts + CONTACT audit (always kept)
     end
-    API-->>FE: Vehicle DTO with permitted fields
-    FE->>API: vehicles.detail / contacts.read / photos.list / vehicles.photo
-    API->>DB: Recheck active vehicle, access and audit
-    API-->>FE: Authorized details
-    Staff->>FE: Tap phone number to call
-    FE-->>Staff: Launch dialer via user gesture, not automatic call
-  else Not found / unauthorized / ambiguous
-    API-->>FE: Safe null / forbidden / conflict
-    FE-->>Staff: Manual fallback SOP
-  end
-  opt History permission
-    FE->>API: vehicles.history
-    API-->>FE: Limited change audit
+    opt Photos
+      FE->>Core: photos.list(vehicleId)
+      Read->>DB: ACTIVE photo rows with Drive links
+      FE->>Core: vehicles.photo(vehicleId, photoId)
+      Read->>Bridge: Read one photo + PHOTO audit (log policy)
+    end
+    opt History permission
+      FE->>Core: vehicles.history(vehicleId)
+      Read->>DB: Last 100 change-audit entries
+    end
+    Staff->>FE: Tap the phone number
+    FE-->>Staff: The dialer opens by the user tap, never by itself
+  else Not found or not allowed
+    Core-->>FE: null (the miss is logged too) / FORBIDDEN
+    FE-->>Staff: Manual fallback
   end

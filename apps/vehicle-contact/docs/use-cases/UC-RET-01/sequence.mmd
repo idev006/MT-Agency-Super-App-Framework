@@ -2,25 +2,24 @@ sequenceDiagram
   autonumber
   actor Admin as REGISTRATION_ADMIN
   actor Sys as SYSTEM_ADMIN
-  participant FE as Vue Admin
-  participant API as GAS API
-  participant Vehicle as VehicleOperations
-  participant Retention as MediaRetentionOperations
-  participant DB as Sheets
-  Admin->>FE: Cancel registered vehicle
-  FE->>API: vehicles.cancel(vehicleId,session)
-  API->>API: Require vehicle.update
-  Vehicle->>DB: Lock, require ACTIVE and retention_days
-  alt Valid cancellation
-    Vehicle->>DB: Set INACTIVE and increment version
-    Vehicle->>DB: Revoke all active QR and create WAITING_RETENTION job
-    Vehicle->>DB: Append cancellation audit
-    API-->>FE: vehicle INACTIVE
-  else Invalid state or policy
-    API-->>FE: Error, do not expose cancelled vehicle
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Vehicle as use-cases/vehicle-admin.mjs
+  participant Retention as use-cases/photos-retention-audit.mjs
+  participant DB as Firestore
+  Admin->>FE: Cancel a registered vehicle
+  FE->>Core: vehicles.cancel(vehicleId)
+  Core->>Core: Session check, require vehicle.update
+  Vehicle->>DB: ACTIVE vehicle with its version + its ACTIVE QR rows
+  alt Cancellable
+    Vehicle->>DB: ONE commit: vehicle INACTIVE, every ACTIVE QR revoked, WAITING_RETENTION job, audit
+    Core-->>FE: INACTIVE
+  else Not an ACTIVE vehicle or no retention policy
+    Core-->>FE: NOT_FOUND / RETENTION_POLICY_NOT_CONFIGURED
   end
-  Sys->>API: retention.listDue(limit)
-  API->>API: Require retention.read
-  Retention->>DB: Read due jobs, exclude legal_hold
-  API-->>Sys: Due jobs list
-  Note over API,DB: Automatic scheduler/notification specified in baseline is not implemented
+  Sys->>FE: Open retention
+  FE->>Core: retention.listDue(limit)
+  Core->>Core: Require retention.read
+  Retention->>DB: Due WAITING_RETENTION jobs without a legal hold
+  Core-->>FE: Due jobs
+  Note over Core,DB: No scheduler or notification yet: an admin opens the list
