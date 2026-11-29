@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createSyncFetch} from '../../cloudrun/sync-fetch.mjs';
 import {withMetadataToken, TOKEN_ENDPOINT, METADATA_TOKEN_URL} from '../../cloudrun/runtime.mjs';
-import {createRequestProfiler} from '../src/infrastructure/profiling/RequestProfiler.js';
+import {createRequestProfiler} from '../../core/src/lib/infrastructure/profiling/RequestProfiler.js';
 
 // The sync fetch blocks this thread (Atomics.wait), so the test server runs in a child process.
 const SERVER = `const http=require('http');const s=http.createServer((q,r)=>{setTimeout(()=>{r.writeHead(200);r.end(q.url)},300)});

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createVehicleOperations} from '../src/application/use-cases/VehicleOperations.js';
+import {createVehicleOperations} from '../../core/src/lib/application/use-cases/VehicleOperations.js';
 
 // TUNEUP R1 (2026-11-25): vehicles.lookup is an EQUALITY QUERY on the business key
 // (plate_normalized + province_code + status) instead of a full read of vc_vehicles.

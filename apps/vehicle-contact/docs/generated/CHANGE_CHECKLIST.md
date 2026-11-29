@@ -8,12 +8,12 @@ Every file that wires the reference operation `qr.markPrinted` — a new operati
 
 - [ ] `apps/vehicle-contact/backend/cloudrun/frontend-gateway.mjs`
 - [ ] `apps/vehicle-contact/backend/core/src/facade/operations.mjs`
+- [ ] `apps/vehicle-contact/backend/core/src/lib/api/controllers/OperationController.js`
+- [ ] `apps/vehicle-contact/backend/core/src/lib/api/dto/OperationPayloadValidator.js`
+- [ ] `apps/vehicle-contact/backend/core/src/lib/application/use-cases/VehicleListOperations.js`
 - [ ] `apps/vehicle-contact/backend/core/src/use-cases/vehicle-list.mjs`
 - [ ] `apps/vehicle-contact/backend/core/tests/use-cases-n1a.test.mjs`
 - [ ] `apps/vehicle-contact/backend/gas/scripts/run-live-owner-dev-regression.mjs`
-- [ ] `apps/vehicle-contact/backend/gas/src/api/controllers/OperationController.js`
-- [ ] `apps/vehicle-contact/backend/gas/src/api/dto/OperationPayloadValidator.js`
-- [ ] `apps/vehicle-contact/backend/gas/src/application/use-cases/VehicleListOperations.js`
 - [ ] `apps/vehicle-contact/backend/gas/tests/index-coverage.test.mjs`
 - [ ] `apps/vehicle-contact/backend/gas/tests/print-filters.test.mjs`
 - [ ] `apps/vehicle-contact/contracts/api-inventory.v1.json`
@@ -37,8 +37,8 @@ Hard-coded operation counts (update them, or better: derive from the inventory):
 
 | Changed | What | Deploy / follow-up |
 |---|---|---|
-| `apps/vehicle-contact/backend/gas/src` | backend | GAS push (`PUSH_VEHICLE_GAS`) + `clasp update-deployment -V <new>` + Cloud Run deploy; then live suite + DATA_PROOF |
-| `apps/vehicle-contact/backend/core` | Node core (VC-ADR-046) | `deploy-vehicle-core.yml` (`DEPLOY_VEHICLE_CORE`); a change in backend/cloudrun or backend/gas/src also reaches the core (it imports them) — deploy both; then `deploy-vehicle-jobs.yml` (`DEPLOY_VEHICLE_JOBS`) so the Cloud Run Jobs run the new core image (a job keeps the image it was deployed with) |
+| `apps/vehicle-contact/backend/core/src/lib` | backend | GAS push (`PUSH_VEHICLE_GAS`) + `clasp update-deployment -V <new>` + Cloud Run deploy; then live suite + DATA_PROOF |
+| `apps/vehicle-contact/backend/core` | Node core (VC-ADR-046) | `deploy-vehicle-core.yml` (`DEPLOY_VEHICLE_CORE`); a change in backend/cloudrun or backend/core/src/lib also reaches the core (it imports them) — deploy both; then `deploy-vehicle-jobs.yml` (`DEPLOY_VEHICLE_JOBS`) so the Cloud Run Jobs run the new core image (a job keeps the image it was deployed with) |
 | `apps/vehicle-contact/backend/cloudrun` | shared HTTP handler + browser gateway | used by the legacy service AND the core: deploy both |
 | `apps/vehicle-contact/schema/database.schema.json` | new field | a backfill script for existing rows if a filter or rule depends on it |
 | `apps/vehicle-contact/contracts/firestore-indexes.v1.json` | indexes | `ensure-firestore-indexes.mjs --apply` BEFORE the backend deploy |
@@ -55,13 +55,14 @@ Each fact has one owner; these files still carry a copy. CI fails when a count g
 
 | Fact | Owner | Copies |
 |---|---|---|
-| photo-slots | `apps/vehicle-contact/backend/gas/src/domain/policies/VehicleLifecycle.js` | 11 |
+| photo-slots | `apps/vehicle-contact/backend/core/src/lib/domain/policies/VehicleLifecycle.js` | 11 |
 | gas-webapp-url | `apps/vehicle-contact/contracts/trusted-endpoints.v1.json` | 3 |
 | cloud-run-core-url | `apps/vehicle-contact/contracts/trusted-endpoints.v1.json` | 0 |
 | backend-version | `apps/vehicle-contact/backend/gas/package.json` | 2 |
 
 <details><summary>photo-slots (11)</summary>
 
+- `apps/vehicle-contact/backend/core/src/lib/application/use-cases/MediaRetentionOperations.js`
 - `apps/vehicle-contact/backend/gas/scripts/measure-intake-upload-timing.mjs`
 - `apps/vehicle-contact/backend/gas/scripts/reset-dev-data.mjs`
 - `apps/vehicle-contact/backend/gas/scripts/run-live-concurrency.mjs`
@@ -70,7 +71,6 @@ Each fact has one owner; these files still carry a copy. CI fails when a count g
 - `apps/vehicle-contact/backend/gas/scripts/run-live-ssot-scenarios.mjs`
 - `apps/vehicle-contact/backend/gas/scripts/synthetic-vehicle-image.mjs`
 - `apps/vehicle-contact/backend/gas/scripts/verify-live-gateway.mjs`
-- `apps/vehicle-contact/backend/gas/src/application/use-cases/MediaRetentionOperations.js`
 - `apps/vehicle-contact/frontend/src/features/registrations/useRegistrationIntake.js`
 - `apps/vehicle-contact/frontend/src/infrastructure/vehicles/gas-vehicle-maintenance-repository.js`
 
@@ -86,8 +86,8 @@ Each fact has one owner; these files still carry a copy. CI fails when a count g
 
 <details><summary>backend-version (2)</summary>
 
+- `apps/vehicle-contact/backend/core/src/lib/api/groups/system/SystemGroup.js`
 - `apps/vehicle-contact/backend/gas/scripts/expected-live-version.json`
-- `apps/vehicle-contact/backend/gas/src/api/groups/system/SystemGroup.js`
 
 </details>
 

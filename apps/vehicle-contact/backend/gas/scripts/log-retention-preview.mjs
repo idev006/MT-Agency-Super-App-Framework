@@ -7,7 +7,7 @@
 import './load-env.mjs';
 import fs from 'node:fs';
 import {GoogleAuth} from 'google-auth-library';
-import {LOG_TABLES, LOG_SETTING_KEY, LOG_EXPIRE_FIELD, readLogPolicy, logDecision} from '../src/domain/policies/LogPolicy.js';
+import {LOG_TABLES, LOG_SETTING_KEY, LOG_EXPIRE_FIELD, readLogPolicy, logDecision} from '../../core/src/lib/domain/policies/LogPolicy.js';
 
 const key = JSON.parse(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, 'utf8'));
 const http = await new GoogleAuth({credentials: key, scopes: ['https://www.googleapis.com/auth/datastore']}).getClient();

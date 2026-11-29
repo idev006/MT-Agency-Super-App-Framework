@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness,assertOk,assertError,PHOTO_SLOTS} from './acceptance-fixture.mjs';
-import {createDrivePhotos} from '../src/infrastructure/media/DrivePhotos.js';
+import {createDrivePhotos} from '../../core/src/lib/infrastructure/media/DrivePhotos.js';
 const submitted=(h,override={})=>{
  const org=h.createOrganization(),campaign=h.createCampaign(),photos=h.stagePhotos(campaign.campaignToken);
  const payload=h.registrationPayload(campaign.campaignToken,org,photos,override);

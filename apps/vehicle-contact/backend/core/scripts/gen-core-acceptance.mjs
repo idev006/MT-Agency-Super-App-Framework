@@ -125,7 +125,7 @@ export function transform(source, file = 'input') {
     const spec = lit.value;
     let to = null;
     if (spec === './acceptance-fixture.mjs') to = '../support/core-harness.mjs';
-    else if (spec.startsWith('../src/')) to = '../../../gas/src/' + spec.slice('../src/'.length);
+    else if (spec.startsWith('../src/')) to = '../../src/lib/' + spec.slice('../src/'.length);
     else if (spec.startsWith('./')) to = '../../../gas/tests/' + spec.slice(2);
     else if (spec.startsWith('../../')) to = '../../../' + spec.slice('../../'.length); // backend-relative (cloudrun/, core/): one level deeper
     if (to) edits.push([lit.start, null, lit.end, JSON.stringify(to).replace(/"/g, "'")]);

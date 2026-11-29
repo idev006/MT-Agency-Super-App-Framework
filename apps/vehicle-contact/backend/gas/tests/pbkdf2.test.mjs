@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash,createHmac,pbkdf2Sync} from 'node:crypto';
-import {pbkdf2Sha256} from '../src/infrastructure/security/Pbkdf2.js';
-import {createGasSecurity} from '../src/infrastructure/security/GasSecurity.js';
+import {pbkdf2Sha256} from '../../core/src/lib/infrastructure/security/Pbkdf2.js';
+import {createGasSecurity} from '../../core/src/lib/infrastructure/security/GasSecurity.js';
 const encode=s=>Buffer.from(s,'utf8');
 for(const [password,salt,rounds] of [
  ['password','salt',1],['password','salt',2],['password','salt',4096],

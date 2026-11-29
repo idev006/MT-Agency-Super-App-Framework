@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normalizePlate,vehicleBusinessKey,validateFivePhotos,assertVehicleTransition,assertApproval,canDeleteVehicle,assertSingleActiveQr} from '../src/domain/policies/VehicleLifecycle.js';
+import {normalizePlate,vehicleBusinessKey,validateFivePhotos,assertVehicleTransition,assertApproval,canDeleteVehicle,assertSingleActiveQr} from '../../core/src/lib/domain/policies/VehicleLifecycle.js';
 assert.equal(normalizePlate(' กข- 1234 '),'กข1234');
 assert.equal(vehicleBusinessKey('กข 1234','TH-10'),'กข1234|TH-10');
 assert.throws(()=>vehicleBusinessKey('กข',''),/province/);

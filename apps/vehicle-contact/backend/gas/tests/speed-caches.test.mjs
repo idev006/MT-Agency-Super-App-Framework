@@ -4,9 +4,9 @@
 // verify the password read live rows; last_seen is written at most once per minute.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createFirestoreStore} from '../src/infrastructure/persistence/firestore/FirestoreStore.js';
-import {createFirestoreRestGateway} from '../src/infrastructure/persistence/firestore/FirestoreRestGateway.js';
-import {createSessionService} from '../src/application/security/SessionService.js';
+import {createFirestoreStore} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreRestGateway} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js';
+import {createSessionService} from '../../core/src/lib/application/security/SessionService.js';
 import {createFakeFirestoreRest,makeFakeUtilities,fakeServiceAccountKey,PROJECT,DATABASE} from './fake-firestore-rest-server.mjs';
 
 function memoryCache(){const m=new Map();return {m,get:k=>m.has(k)?m.get(k):null,put:(k,v)=>m.set(k,v),remove:k=>m.delete(k)};}

@@ -1,7 +1,7 @@
 // VC-ADR-049 photo size policy: one domain module; the admin sets it, the form receives it, the server enforces it.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PHOTO_POLICY_KEY, DEFAULT_PHOTO_POLICY, parsePhotoPolicy, readPhotoPolicy, imageInfo, checkPhotoSize, fitsOrientation} from '../src/domain/policies/PhotoPolicy.js';
+import {PHOTO_POLICY_KEY, DEFAULT_PHOTO_POLICY, parsePhotoPolicy, readPhotoPolicy, imageInfo, checkPhotoSize, fitsOrientation} from '../../core/src/lib/domain/policies/PhotoPolicy.js';
 import {createAcceptanceHarness, assertOk, assertError} from './acceptance-fixture.mjs';
 
 // synthetic image headers (no real photo): PNG IHDR, baseline JPEG (APP0 then SOF0), WebP VP8X

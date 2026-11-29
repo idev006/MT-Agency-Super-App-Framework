@@ -3,7 +3,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness,assertOk,assertError,PHOTO_SLOTS} from '../support/core-harness.mjs';
-import {createDrivePhotos} from '../../../gas/src/infrastructure/media/DrivePhotos.js';
+import {createDrivePhotos} from '../../../core/src/lib/infrastructure/media/DrivePhotos.js';
 const submitted=async (h,override={})=>{
  const org=(await h.createOrganization()),campaign=(await h.createCampaign()),photos=(await h.stagePhotos(campaign.campaignToken));
  const payload=h.registrationPayload(campaign.campaignToken,org,photos,override);

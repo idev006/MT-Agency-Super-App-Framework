@@ -1,7 +1,7 @@
 // VC-ADR-051 N1a: the legacy reset's pure plan, digest and response rules on the core's async Firestore store.
 // The host switch stays off by default. A capped Firestore list must never silently produce a partial reset plan.
 import {RESET_PHRASE, RESET_TABLES, planReset, resetOptions, resetDigest, resetCounts, resetDeleteOps,
-  resetPreviewResponse, resetAuditRow} from '../../../gas/src/application/use-cases/SystemResetOperations.js';
+  resetPreviewResponse, resetAuditRow} from '../lib/application/use-cases/SystemResetOperations.js';
 
 const CHUNK = 400; // Firestore accepts at most 500 writes per commit
 const RESET_READ_LIMIT = 4000; // a deliberate safety ceiling below the store's 5,000-row list limit

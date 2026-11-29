@@ -1,8 +1,8 @@
 // Phase-1 API readiness gates: tests the code that EXISTS, not imagined CRUD.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createApiRouter} from '../src/api/routes/Router.js';
-import {DATABASE_SCHEMA,VEHICLE_SCHEMA_V1} from '../src/domain/ports/SchemaRepository.js';
+import {createApiRouter} from '../../core/src/lib/api/routes/Router.js';
+import {DATABASE_SCHEMA,VEHICLE_SCHEMA_V1} from '../../core/src/lib/domain/ports/SchemaRepository.js';
 
 const router=createApiRouter();
 function call(group,action,payload={},overrides={}) {

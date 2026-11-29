@@ -2,10 +2,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError} from './acceptance-fixture.mjs';
-import {LOG_CATEGORIES, defaultLogPolicy, logCategory, logCountSpecs, logDecision, parseLogPolicy, readLogPolicy} from '../src/domain/policies/LogPolicy.js';
-import {withLogPolicyStore} from '../src/application/use-cases/LogPolicyOperations.js';
-import {createFirestoreStore, TTL_FIELD} from '../src/infrastructure/persistence/firestore/FirestoreStore.js';
-import {createFirestoreRestGateway} from '../src/infrastructure/persistence/firestore/FirestoreRestGateway.js';
+import {LOG_CATEGORIES, defaultLogPolicy, logCategory, logCountSpecs, logDecision, parseLogPolicy, readLogPolicy} from '../../core/src/lib/domain/policies/LogPolicy.js';
+import {withLogPolicyStore} from '../../core/src/lib/application/use-cases/LogPolicyOperations.js';
+import {createFirestoreStore, TTL_FIELD} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreRestGateway} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js';
 import {createFakeFirestoreRest, makeFakeUtilities, fakeServiceAccountKey, PROJECT, DATABASE} from './fake-firestore-rest-server.mjs';
 
 const listOf = policy => LOG_CATEGORIES.map(c => ({code: c.code, ...policy[c.code]}));

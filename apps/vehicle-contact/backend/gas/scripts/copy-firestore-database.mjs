@@ -9,7 +9,7 @@
 import './load-env.mjs';
 import fs from 'node:fs';
 import {GoogleAuth} from 'google-auth-library';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
 
 export const COPY_GATE = 'COPY_SYNTHETIC_FIRESTORE_DEV';
 export const COLLECTIONS = Object.freeze([...Object.keys(DATABASE_SCHEMA.tables), '__p6vc_seq']);

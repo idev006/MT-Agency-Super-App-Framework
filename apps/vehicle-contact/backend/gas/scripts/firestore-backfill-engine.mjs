@@ -6,7 +6,7 @@
 // Divergence repair: backfill overwrites snapshot rows, deletes extras, and resets the
 // __p6vc_seq counter so dual-write ordering parity is restored. Run in a quiesced window.
 import {createHash} from 'node:crypto';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
 
 const SEQ_COLLECTION='__p6vc_seq';
 const SEQ_FIELD='_seq';

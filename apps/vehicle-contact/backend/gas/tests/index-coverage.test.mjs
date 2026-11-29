@@ -4,11 +4,11 @@
 // knows ONLY the indexes declared in contracts/firestore-indexes.v1.json, exactly like live Firestore.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createFirestoreStore} from '../src/infrastructure/persistence/firestore/FirestoreStore.js';
-import {createFirestoreRestGateway} from '../src/infrastructure/persistence/firestore/FirestoreRestGateway.js';
-import {createVehicleOperations} from '../src/application/use-cases/VehicleOperations.js';
-import {createVehicleListOperations} from '../src/application/use-cases/VehicleListOperations.js';
-import {createMediaRetentionOperations} from '../src/application/use-cases/MediaRetentionOperations.js';
+import {createFirestoreStore} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreRestGateway} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js';
+import {createVehicleOperations} from '../../core/src/lib/application/use-cases/VehicleOperations.js';
+import {createVehicleListOperations} from '../../core/src/lib/application/use-cases/VehicleListOperations.js';
+import {createMediaRetentionOperations} from '../../core/src/lib/application/use-cases/MediaRetentionOperations.js';
 import {INDEX_SSOT} from '../scripts/ensure-firestore-indexes.mjs';
 import {createFakeFirestoreRest, makeFakeUtilities, fakeServiceAccountKey, PROJECT, DATABASE} from './fake-firestore-rest-server.mjs';
 

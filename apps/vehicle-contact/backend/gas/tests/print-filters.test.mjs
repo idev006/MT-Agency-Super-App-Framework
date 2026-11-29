@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError} from './acceptance-fixture.mjs';
-import {withPrintStateStore} from '../src/application/use-cases/VehicleListOperations.js';
+import {withPrintStateStore} from '../../core/src/lib/application/use-cases/VehicleListOperations.js';
 
 function approved(h, org, camp, plate, type) {
   const r = assertOk(assert, h.call('registrations.submit', h.registrationPayload(camp.campaignToken, org, h.stagePhotos(camp.campaignToken),

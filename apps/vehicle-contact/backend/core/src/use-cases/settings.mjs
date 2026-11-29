@@ -7,10 +7,10 @@
 //           entry; the planned writes go out in ONE batch (all or nothing); this instance's log-policy memo is refreshed;
 //           the answer is a fresh get (round 2)
 // Unlike the legacy view, log_policy is read from the row itself, not from the one-minute memo (never older).
-import {createSettingsOperations, numericSettings, photoPolicySettings} from '../../../gas/src/application/settings/SettingsRegistry.js';
-import {stickerSettings} from '../../../gas/src/application/use-cases/StickerCategoryOperations.js';
-import {logPolicySettings} from '../../../gas/src/application/use-cases/LogPolicyOperations.js';
-import {LOG_SETTING_KEY, readLogPolicy} from '../../../gas/src/domain/policies/LogPolicy.js';
+import {createSettingsOperations, numericSettings, photoPolicySettings} from '../lib/application/settings/SettingsRegistry.js';
+import {stickerSettings} from '../lib/application/use-cases/StickerCategoryOperations.js';
+import {logPolicySettings} from '../lib/application/use-cases/LogPolicyOperations.js';
+import {LOG_SETTING_KEY, readLogPolicy} from '../lib/domain/policies/LogPolicy.js';
 
 const SETTINGS = 'vc_settings';
 const WRITABLE = new Set([SETTINGS, 'vc_change_audit']);

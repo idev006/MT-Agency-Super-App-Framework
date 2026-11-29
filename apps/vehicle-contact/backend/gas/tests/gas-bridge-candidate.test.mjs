@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import vm from 'node:vm';
 import {nodeUtilities} from '../../cloudrun/runtime.mjs';
-import {mediaBridgeSignature} from '../src/infrastructure/media/MediaBridgeSignature.js';
+import {mediaBridgeSignature} from '../../core/src/lib/infrastructure/media/MediaBridgeSignature.js';
 import packageInfo from '../package.json' with {type: 'json'};
 
 const gas = resolve(import.meta.dirname, '..');

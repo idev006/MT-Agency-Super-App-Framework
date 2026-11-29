@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import vm from 'node:vm';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
-import {createFirestoreStore} from '../src/infrastructure/persistence/firestore/FirestoreStore.js';
-import {createFirestoreRestGateway} from '../src/infrastructure/persistence/firestore/FirestoreRestGateway.js';
-import {createGasSecurity} from '../src/infrastructure/security/GasSecurity.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
+import {createFirestoreStore} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreRestGateway} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js';
+import {createGasSecurity} from '../../core/src/lib/infrastructure/security/GasSecurity.js';
 import {createFakeFirestoreRest,makeFakeUtilities,fakeServiceAccountKey,PROJECT,DATABASE} from './fake-firestore-rest-server.mjs';
-import {createRequestProfiler,isProfiled} from '../src/infrastructure/profiling/RequestProfiler.js';
+import {createRequestProfiler,isProfiled} from '../../core/src/lib/infrastructure/profiling/RequestProfiler.js';
 
 const root=resolve(import.meta.dirname,'..'),NOW=new Date().toISOString(),PEPPER='synthetic-vm-pepper-0123456789-abcdefghijklmn',PASSWORD='Synthetic-Vm-Passw0rd-2026!';
 const row=(t,o)=>Object.fromEntries(DATABASE_SCHEMA.tables[t].columns.map(c=>[c.name,o[c.name]!==undefined?o[c.name]:'']));

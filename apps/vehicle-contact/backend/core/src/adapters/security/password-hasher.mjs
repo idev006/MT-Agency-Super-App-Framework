@@ -3,7 +3,7 @@
 // Same bytes as the legacy pure-JS PBKDF2 (59 ms vs 1,375 ms per hash): hashes written by either engine verify on both.
 import {pbkdf2, randomBytes, createHmac} from 'node:crypto';
 import {promisify} from 'node:util';
-import {createPasswordHasher} from '../../../../gas/src/application/security/PasswordHash.js';
+import {createPasswordHasher} from '../../lib/application/security/PasswordHash.js';
 
 const pbkdf2Async = promisify(pbkdf2);
 // pepper: the p6vc-auth-pepper secret (env P6VC_AUTH_PEPPER, mounted by name) — new hashes peppered, 60,000 rounds

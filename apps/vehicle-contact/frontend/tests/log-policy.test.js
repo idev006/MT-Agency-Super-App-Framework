@@ -4,7 +4,7 @@ import { renderToString } from 'vue/server-renderer'
 import LogPolicySettings from '../src/features/settings/components/LogPolicySettings.vue'
 import { daysText, toLogCounts, toLogPolicy, validLogDays } from '../src/domain/settings/log-policy.js'
 import { createGasSystemSettingsRepository } from '../src/infrastructure/settings/gas-system-settings-repository.js'
-import { defaultLogPolicy, logPolicyList } from '../../backend/gas/src/domain/policies/LogPolicy.js'
+import { defaultLogPolicy, logPolicyList } from '../../backend/core/src/lib/domain/policies/LogPolicy.js'
 
 const serverList = () => logPolicyList(defaultLogPolicy())
 

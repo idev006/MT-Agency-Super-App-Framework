@@ -1,4 +1,4 @@
-// VC-ADR-036 S3: mirrors backend/gas/src/domain/policies/QrReasonPolicy.js (drift-tested).
+// VC-ADR-036 S3: mirrors backend/core/src/lib/domain/policies/QrReasonPolicy.js (drift-tested).
 export const QR_REASONS = Object.freeze({
   issue: Object.freeze(['NEW', 'LOST', 'DAMAGED', 'STOLEN', 'OTHER']),
   replace: Object.freeze(['LOST', 'DAMAGED', 'STOLEN', 'OTHER']),

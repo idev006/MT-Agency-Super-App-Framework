@@ -7,7 +7,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
 import {runBackfill,checksumRows} from '../scripts/firestore-backfill-engine.mjs';
 
 const COLS=DATABASE_SCHEMA.tables.vc_users.columns.map(c=>c.name);

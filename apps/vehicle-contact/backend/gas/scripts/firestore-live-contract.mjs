@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {performance} from 'node:perf_hooks';
 import './load-env.mjs';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
 import {runStorePortContract} from '../tests/store-port-contract.test.mjs';
 import {createNodeFirestore} from './node-firestore-bridge.mjs';
 import {attachIndexProvisioner} from './firestore-index-provisioner.mjs';

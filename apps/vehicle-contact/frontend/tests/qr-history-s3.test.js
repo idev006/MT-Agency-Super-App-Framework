@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { QR_REASONS as UI_REASONS, qrReasonProblem, qrReasonLabel } from '../src/domain/reference/qr-reasons.js'
-import { QR_REASONS as SERVER_REASONS } from '../../backend/gas/src/domain/policies/QrReasonPolicy.js'
+import { QR_REASONS as SERVER_REASONS } from '../../backend/core/src/lib/domain/policies/QrReasonPolicy.js'
 import { createGasQrGovernanceRepository } from '../src/infrastructure/qr/gas-qr-governance-repository.js'
 import QrHistoryTable from '../src/features/qr-governance/components/QrHistoryTable.vue'
 

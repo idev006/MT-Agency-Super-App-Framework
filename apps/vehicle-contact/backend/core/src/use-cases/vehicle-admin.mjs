@@ -5,11 +5,11 @@
 //  - every write path is ONE all-or-nothing commit (cancel: vehicle + QR revokes + retention job + audit; contact update +
 //    audit; submit + audit), the vehicle write guarded by its version;
 //  - the pending / own change lists read one window + COUNT instead of every row.
-import {pageWindow, pageOf} from '../../../gas/src/application/pagination/Pagination.js';
-import {assertVehicleTransition, vehicleBusinessKey} from '../../../gas/src/domain/policies/VehicleLifecycle.js';
-import {QR_SYSTEM_REASONS} from '../../../gas/src/domain/policies/QrReasonPolicy.js';
+import {pageWindow, pageOf} from '../lib/application/pagination/Pagination.js';
+import {assertVehicleTransition, vehicleBusinessKey} from '../lib/domain/policies/VehicleLifecycle.js';
+import {QR_SYSTEM_REASONS} from '../lib/domain/policies/QrReasonPolicy.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, stickerCategory, stickerCode}
-  from '../../../gas/src/domain/policies/StickerCategoryPolicy.js';
+  from '../lib/domain/policies/StickerCategoryPolicy.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const need = (v, name, max = 200) => {

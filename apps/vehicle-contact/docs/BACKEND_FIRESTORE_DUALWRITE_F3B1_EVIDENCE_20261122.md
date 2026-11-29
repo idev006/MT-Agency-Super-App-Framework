@@ -8,7 +8,7 @@
 
 ## 1. What was built
 
-[DualWriteStore.js](https://github.com/idev006/MT-Agency-Super-App-Framework/blob/3c845f1/apps/vehicle-contact/backend/gas/src/infrastructure/persistence/firestore/DualWriteStore.js) — `createDualWriteStore({primary,secondary,journal,clock})` implements the SAME 8-method store port:
+[DualWriteStore.js](https://github.com/idev006/MT-Agency-Super-App-Framework/blob/3c845f1/apps/vehicle-contact/backend/core/src/lib/infrastructure/persistence/firestore/DualWriteStore.js) — `createDualWriteStore({primary,secondary,journal,clock})` implements the SAME 8-method store port:
 
 | Port method | Behavior |
 |---|---|
@@ -20,7 +20,7 @@
 
 **Honest boundary — cross-store atomicity is NOT claimed.** Sheets and Firestore cannot share a transaction. The design is deliberately: SoR write always wins → shadow best-effort → journal divergence → **audit/backfill is the safety net** (it detects divergence even if journaling itself fails; a journal failure is swallowed so it can never break a SoR write). This matches E1 §5.3 "dual-write journal phase … reconcile mismatches before cutover".
 
-## 2. Selection flag ([StoreSelector.js](../backend/gas/src/composition/StoreSelector.js))
+## 2. Selection flag ([StoreSelector.js](../backend/core/src/lib/composition/StoreSelector.js))
 
 | `VEHICLE_PERSISTENCE_BACKEND` | `VEHICLE_FIRESTORE_DUALWRITE` | Result |
 |---|---|---|

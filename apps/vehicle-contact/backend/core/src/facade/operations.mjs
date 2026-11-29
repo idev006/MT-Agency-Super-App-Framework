@@ -4,22 +4,22 @@
 // To port an operation: add its flow to FLOWS, or (VC-ADR-051, from N1a) its native async use case to USE_CASES. To roll it
 // back: remove it (the legacy engine answers again).
 import {createHash, randomBytes} from 'node:crypto';
-import {routeFailure, requestIdOf} from '../../../gas/src/api/routes/Router.js';
-import {validateOperationPayload} from '../../../gas/src/api/dto/OperationPayloadValidator.js';
-import {OPERATION_PERMISSIONS, PUBLIC_OPERATIONS, authOptionsFor, publicErrorCode} from '../../../gas/src/api/controllers/OperationController.js';
-import {apiSuccess, apiFailure} from '../../../gas/src/api/responses/ResponseFactory.js';
-import {systemHealth} from '../../../gas/src/api/groups/system/SystemGroup.js';
-import {runFlowAsync} from '../../../gas/src/application/flows/FlowRunner.js';
-import {sessionAuthorizeFlow} from '../../../gas/src/application/flows/SessionAuthorizeFlow.js';
+import {routeFailure, requestIdOf} from '../lib/api/routes/Router.js';
+import {validateOperationPayload} from '../lib/api/dto/OperationPayloadValidator.js';
+import {OPERATION_PERMISSIONS, PUBLIC_OPERATIONS, authOptionsFor, publicErrorCode} from '../lib/api/controllers/OperationController.js';
+import {apiSuccess, apiFailure} from '../lib/api/responses/ResponseFactory.js';
+import {systemHealth} from '../lib/api/groups/system/SystemGroup.js';
+import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
+import {sessionAuthorizeFlow} from '../lib/application/flows/SessionAuthorizeFlow.js';
 import {vehicleHistoryFlow, vehicleLookupFlow, vehicleDetailFlow, contactReadFlow, qrResolveFlow, vehiclePhotoFlow}
-  from '../../../gas/src/application/flows/VehicleReadFlows.js';
+  from '../lib/application/flows/VehicleReadFlows.js';
 import {loginFlow, googleLoginFlow, changePasswordFlow, logoutFlow, sessionInfoFlow, linkGoogleFlow}
-  from '../../../gas/src/application/flows/AuthFlows.js';
-import {campaignValidateFlow, referencesRegistrationFlow, photoUploadFlow} from '../../../gas/src/application/flows/RegistrationFlows.js';
-import {registrationSubmitFlow} from '../../../gas/src/application/flows/RegistrationSubmitFlow.js';
+  from '../lib/application/flows/AuthFlows.js';
+import {campaignValidateFlow, referencesRegistrationFlow, photoUploadFlow} from '../lib/application/flows/RegistrationFlows.js';
+import {registrationSubmitFlow} from '../lib/application/flows/RegistrationSubmitFlow.js';
 import {REFERENCE_CACHE_MS} from '../../../cloudrun/runtime.mjs';
-import {createLogManager} from '../../../gas/src/application/logging/LogManager.js';
-import {LOG_SETTING_KEY, defaultLogPolicy, readLogPolicy} from '../../../gas/src/domain/policies/LogPolicy.js';
+import {createLogManager} from '../lib/application/logging/LogManager.js';
+import {LOG_SETTING_KEY, defaultLogPolicy, readLogPolicy} from '../lib/domain/policies/LogPolicy.js';
 import {withPrintState} from '../use-cases/print-state.mjs';
 import {vehiclesList, qrMarkPrinted} from '../use-cases/vehicle-list.mjs';
 import {configGet, configUpdate} from '../use-cases/settings.mjs';

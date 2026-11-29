@@ -4,10 +4,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createNodePasswordHasher} from '../src/adapters/security/password-hasher.mjs';
-import {createGasSecurity} from '../../gas/src/infrastructure/security/GasSecurity.js';
+import {createGasSecurity} from '../src/lib/infrastructure/security/GasSecurity.js';
 import {nodeUtilities} from '../../cloudrun/runtime.mjs';
-import {PBKDF2_ROUNDS, parsePasswordHash} from '../../gas/src/application/security/PasswordHash.js';
-import {runFlowSync, runFlowAsync} from '../../gas/src/application/flows/FlowRunner.js';
+import {PBKDF2_ROUNDS, parsePasswordHash} from '../src/lib/application/security/PasswordHash.js';
+import {runFlowSync, runFlowAsync} from '../src/lib/application/flows/FlowRunner.js';
 
 const PW = 'Synthetic-Passw0rd!';
 const legacy = createGasSecurity({utilities: nodeUtilities(), clock: () => '2026-11-27T00:00:00.000Z',
@@ -86,7 +86,7 @@ test('HASH-06 old plain hashes still verify on a peppered engine and are marked 
 });
 
 test('HASH-07 login upgrades an old hash once, then the user logs in with the new one; timing work is the new cost', async () => {
-  const {loginFlow} = await import('../../gas/src/application/flows/AuthFlows.js');
+  const {loginFlow} = await import('../src/lib/application/flows/AuthFlows.js');
   const rows = {vc_users: [{user_id: 'u1', username_normalized: 'staff', status: 'ACTIVE', password_hash: legacy.hashPassword(PW), password_change_required: false}],
     vc_settings: [{key: 'idle_timeout_minutes', value: '30'}], vc_user_roles: [{user_id: 'u1', role_id: 'STAFF', status: 'ACTIVE'}],
     vc_user_permissions: [], vc_security_events: [], vc_sessions: []};

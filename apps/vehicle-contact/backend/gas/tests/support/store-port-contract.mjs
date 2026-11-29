@@ -1,6 +1,6 @@
 // Adapter-agnostic contract for the persistence "black box" (store port) — ONE contract for every store, synchronous
 // (legacy engine) or asynchronous (Node core, VC-ADR-046 phase 2b). Moved here from store-port-contract.test.mjs.
-import {DATABASE_SCHEMA} from '../../src/domain/ports/SchemaRepository.js';
+import {DATABASE_SCHEMA} from '../../../core/src/lib/domain/ports/SchemaRepository.js';
 
 const COLS=DATABASE_SCHEMA.tables.vc_users.columns.map(c=>c.name);
 function row(id,over={}){

@@ -146,7 +146,7 @@ test('synthetic classifiers', () => {
 test('R7 re-seed uses reference-catalog codes and visible synthetic PNGs, and stays recognisably synthetic', async () => {
   const {seedVehicleFields} = await import('../scripts/reset-dev-data.mjs');
   const {syntheticVehiclePng} = await import('../scripts/synthetic-vehicle-image.mjs');
-  const {REFERENCE_SEED_V1} = await import('../src/domain/reference/ReferenceSeedV1.js');
+  const {REFERENCE_SEED_V1} = await import('../../core/src/lib/domain/reference/ReferenceSeedV1.js');
   const has = (catalog, code) => REFERENCE_SEED_V1.rows.some(r => r.catalog === catalog && r.code === code);
   for (let i = 0; i < 10; i++) {
     const f = seedVehicleFields(i);

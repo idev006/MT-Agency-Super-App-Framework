@@ -1,5 +1,5 @@
 // Cloud Run runtime for the P6VC API (VC-ADR-033). Runs the UNCHANGED application
-// (backend/gas/src: Router/Controller/UseCases/FirestoreStore) by giving it GAS-shaped services
+// (backend/core/src/lib: Router/Controller/UseCases/FirestoreStore) by giving it GAS-shaped services
 // built from Node + environment variables:
 // - Script Properties  -> environment (pepper comes from Secret Manager, mounted as an env var)
 // - UrlFetchApp        -> synchronous fetch (worker thread)
@@ -16,7 +16,7 @@
 // - Photos             -> the owner's Google Drive through the signed GAS media bridge (VC-ADR-034);
 //                         fails closed (DRIVE_NOT_CONFIGURED) when the bridge env is absent.
 import {createHash, createHmac, createSign, generateKeyPairSync, randomUUID} from 'node:crypto';
-import {createApplication} from '../gas/src/composition/Container.js';
+import {createApplication} from '../core/src/lib/composition/Container.js';
 import {createSyncFetch} from './sync-fetch.mjs';
 import {createMediaBridgePhotos} from './media-bridge-client.mjs';
 

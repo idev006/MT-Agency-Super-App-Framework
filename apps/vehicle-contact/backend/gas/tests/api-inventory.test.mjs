@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {OPERATION_PERMISSIONS,PUBLIC_OPERATIONS} from '../src/api/controllers/OperationController.js';
+import {OPERATION_PERMISSIONS,PUBLIC_OPERATIONS} from '../../core/src/lib/api/controllers/OperationController.js';
 const root=new URL('../../../contracts/',import.meta.url);
 const inventory=JSON.parse(readFileSync(new URL('api-inventory.v1.json',root),'utf8'));
 const permissions=JSON.parse(readFileSync(new URL('api-permissions.v1.json',root),'utf8'));

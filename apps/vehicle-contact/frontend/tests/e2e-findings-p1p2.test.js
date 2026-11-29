@@ -110,7 +110,7 @@ describe('P1.4 maintenance page', () => {
 describe('P1.2 labels instead of codes', () => {
   it('relationship labels mirror the backend reference seed exactly', async () => {
     const { RELATIONSHIP_LABELS } = await import('../src/domain/reference/vehicle-presentation.js')
-    const seed = read('../../backend/gas/src/domain/reference/ReferenceSeedV1.js')
+    const seed = read('../../backend/core/src/lib/domain/reference/ReferenceSeedV1.js')
     const block = seed.match(/const RELATIONSHIPS=Object\.freeze\(\[([\s\S]*?)\]\);/)[1]
     const backend = Object.fromEntries([...block.matchAll(/\['([A-Z_]+)','([^']+)'\]/g)].map(([, c, l]) => [c, l]))
     expect(RELATIONSHIP_LABELS).toEqual(backend)

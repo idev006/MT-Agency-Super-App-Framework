@@ -8,13 +8,15 @@ import { transform } from 'esbuild';
 const root=resolve(import.meta.dirname,'..');
 const appRoot=resolve(root,'../..');
 const out=join(root,'dist');
+// N4 (2026-11-29): the shared rules live in the core now (backend/core/src/lib); the full GAS artifact is built from there
+const srcDir=join(appRoot,'backend','core','src','lib');
 const maxLines=800;
-const entryFile='backend/gas/src/entrypoints/WebApp.js';
+const entryFile='backend/core/src/lib/entrypoints/WebApp.js';
 const allowedFolders=['entrypoints','api','application','domain','infrastructure','composition'];
 // Derive global GAS wrappers from the actual exported entrypoints so a newly added
 // editor function can never be compiled into the module body yet remain uncallable
 // from the GAS Editor (the stale hardcoded-list bug that hid normalizeVehicleNumberFormats).
-const entrySource=readFileSync(join(root,'src/entrypoints/WebApp.js'),'utf8');
+const entrySource=readFileSync(join(srcDir,'entrypoints','WebApp.js'),'utf8');
 const entrypoints=[...entrySource.matchAll(/export\s+function\s+([A-Za-z0-9_]+)/g)].map(m=>m[1]);
 if(!entrypoints.includes('doGet')||!entrypoints.includes('doPost'))
   throw new Error('WebApp entrypoints must export doGet and doPost');
@@ -25,12 +27,12 @@ function scan(dir) {
     return d.isDirectory()?scan(full):d.isFile() && d.name.endsWith('.js')?[full]:[];
   });
 }
-const sources=scan(join(root,'src')).sort();
+const sources=scan(srcDir).sort();
 const schemaFile=join(appRoot,'schema','database.schema.json');
 if(!sources.length) throw new Error('No GAS modules found');
 const logical=full=>relative(appRoot,full).split(sep).join('/');
 function outputName(file) {
-  const parts=relative(join(root,'src'),file).split(sep);
+  const parts=relative(srcDir,file).split(sep);
   if(!allowedFolders.includes(parts[0])) throw new Error('Unsupported GAS source layer');
   const [layer,...rest]=parts;
   return layer.toUpperCase()+'$'+rest.join('$').replace(/\.js$/,'.gs');

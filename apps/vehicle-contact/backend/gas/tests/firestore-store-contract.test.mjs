@@ -5,8 +5,8 @@
 // (FirestoreRestGateway.js), proven offline in firestore-store-rest-contract.test.mjs.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
-import {createFirestoreStore} from '../src/infrastructure/persistence/firestore/FirestoreStore.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
+import {createFirestoreStore} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
 import {runStorePortContract} from './store-port-contract.test.mjs';
 
 const COLS=DATABASE_SCHEMA.tables.vc_users.columns.map(c=>c.name);

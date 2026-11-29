@@ -82,8 +82,8 @@ test('N1A-06 the generated acceptance copies are current (node scripts/gen-core-
 
 test('N1A-07 system.config.* on the core: one read round, one batch write, all or nothing, memo refreshed after the commit', async () => {
   const {configGet, configUpdate} = await import('../src/use-cases/settings.mjs');
-  const {createLogManager} = await import('../../gas/src/application/logging/LogManager.js');
-  const {defaultLogPolicy} = await import('../../gas/src/domain/policies/LogPolicy.js');
+  const {createLogManager} = await import('../src/lib/application/logging/LogManager.js');
+  const {defaultLogPolicy} = await import('../src/lib/domain/policies/LogPolicy.js');
   const logs = createLogManager({policy: () => defaultLogPolicy(), now: () => '2026-11-27T00:00:00.000Z'});
   const rows = [{key: 'idle_timeout_minutes', value: '30'}];
   const log = [];
@@ -111,8 +111,8 @@ test('N1A-08 system.config.* are answered by the core; a COUNT the store cannot 
   const h = createAcceptanceHarness();
   assert.equal(h.engineFor('system.config.get'), 'core'); assert.equal(h.engineFor('system.config.update'), 'core');
   const {configGet} = await import('../src/use-cases/settings.mjs');
-  const {createLogManager} = await import('../../gas/src/application/logging/LogManager.js');
-  const {defaultLogPolicy} = await import('../../gas/src/domain/policies/LogPolicy.js');
+  const {createLogManager} = await import('../src/lib/application/logging/LogManager.js');
+  const {defaultLogPolicy} = await import('../src/lib/domain/policies/LogPolicy.js');
   const store = {readMany: async () => { throw new Error('COUNT_UNSUPPORTED'); }, list: async () => [{key: 'retention_days', value: '90'}]};
   const got = await configGet({}, null, {store, logs: createLogManager({policy: () => defaultLogPolicy(), now: () => ''}), now: () => '', id: () => 'x'});
   assert.equal(got.retention_days, '90'); assert.equal(got.log_counts, null);

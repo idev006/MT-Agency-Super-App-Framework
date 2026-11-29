@@ -4,9 +4,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {DTO_OPERATIONS,DTO_SCHEMAS,validateOperationPayload} from '../../../gas/src/api/dto/OperationPayloadValidator.js';
-import {OPERATION_PERMISSIONS,PUBLIC_OPERATIONS} from '../../../gas/src/api/controllers/OperationController.js';
-import {ROLE_PERMISSIONS} from '../../../gas/src/application/security/SessionService.js';
+import {DTO_OPERATIONS,DTO_SCHEMAS,validateOperationPayload} from '../../../core/src/lib/api/dto/OperationPayloadValidator.js';
+import {OPERATION_PERMISSIONS,PUBLIC_OPERATIONS} from '../../../core/src/lib/api/controllers/OperationController.js';
+import {ROLE_PERMISSIONS} from '../../../core/src/lib/application/security/SessionService.js';
 import {createAcceptanceHarness} from '../support/core-harness.mjs';
 const inventory=JSON.parse(readFileSync(new URL('../../../contracts/api-inventory.v1.json',new URL('../../../gas/tests/actor-rbac-matrix.test.mjs', import.meta.url).href),'utf8'));
 const declared=inventory.operations.map(x=>x.group+'.'+x.action);

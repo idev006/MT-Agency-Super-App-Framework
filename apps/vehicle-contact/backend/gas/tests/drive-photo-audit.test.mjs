@@ -2,10 +2,10 @@
 // editor runs it on Drive directly (sync); the core's job runs it async through the SIGNED bridge — same report.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {drivePhotoAuditFlow} from '../src/application/flows/DrivePhotoAuditFlow.js';
-import {runFlowSync} from '../src/application/flows/FlowRunner.js';
-import {createDrivePhotos} from '../src/infrastructure/media/DrivePhotos.js';
-import {createMediaBridgeServer} from '../src/infrastructure/media/MediaBridgeServer.js';
+import {drivePhotoAuditFlow} from '../../core/src/lib/application/flows/DrivePhotoAuditFlow.js';
+import {runFlowSync} from '../../core/src/lib/application/flows/FlowRunner.js';
+import {createDrivePhotos} from '../../core/src/lib/infrastructure/media/DrivePhotos.js';
+import {createMediaBridgeServer} from '../../core/src/lib/infrastructure/media/MediaBridgeServer.js';
 import {nodeUtilities} from '../../cloudrun/runtime.mjs';
 import {createMediaBridgeGateway} from '../../core/src/adapters/outbound/gateways/media-bridge.mjs';
 import {JOBS} from '../../core/src/facade/jobs.mjs';

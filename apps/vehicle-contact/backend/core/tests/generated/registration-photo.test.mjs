@@ -4,7 +4,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness,assertOk,assertError} from '../support/core-harness.mjs';
-import {createDrivePhotos} from '../../../gas/src/infrastructure/media/DrivePhotos.js';
+import {createDrivePhotos} from '../../../core/src/lib/infrastructure/media/DrivePhotos.js';
 
 async function pendingRegistration(h){
  const org=(await h.createOrganization()),camp=(await h.createCampaign()),photos=(await h.stagePhotos(camp.campaignToken));

@@ -70,7 +70,7 @@ for(const uc of catalog.cases){
   assert(text.includes('`'+op+'`'),id+': API operation not shown in spec '+op);
  }
  for(const p of [...uc.source,...uc.testSources]){
-  assert(p.startsWith('backend/gas/')&&existsSync(file(app+p)),id+': missing source/test file '+p);
+  assert((p.startsWith('backend/gas/')||p.startsWith('backend/core/'))&&existsSync(file(app+p)),id+': missing source/test file '+p);
  }
 }
 for(const op of ops){

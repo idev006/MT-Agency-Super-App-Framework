@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash,createHmac} from 'node:crypto';
-import {benchmarkStagingPasswordHash} from '../src/infrastructure/security/HashDiagnostics.js';
+import {benchmarkStagingPasswordHash} from '../../core/src/lib/infrastructure/security/HashDiagnostics.js';
 const encode=t=>Buffer.from(t,'utf8');
 const utils={
  newBlob(value){return{getBytes(){return [...encode(value)].map(x=>x>127?x-256:x)}};},

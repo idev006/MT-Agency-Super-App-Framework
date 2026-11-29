@@ -1,10 +1,10 @@
 // Synthetic backend acceptance fixture: real Router/Controller/UseCases/SessionService;
 // in-memory Sheets-shaped repository and fake Drive only. No live PII or credentials.
 import {createHash} from 'node:crypto';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
-import {createApiRouter} from '../src/api/routes/Router.js';
-import {createOperationController} from '../src/api/controllers/OperationController.js';
-import {createSessionService} from '../src/application/security/SessionService.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
+import {createApiRouter} from '../../core/src/lib/api/routes/Router.js';
+import {createOperationController} from '../../core/src/lib/api/controllers/OperationController.js';
+import {createSessionService} from '../../core/src/lib/application/security/SessionService.js';
 export const PHOTO_SLOTS=['FRONT','REAR','LEFT','RIGHT','FRONT_ANGLE'];
 export const SAMPLE_PASSWORD='Synthetic-Staging-Password-2026!';
 export const FIXED_NOW='2026-11-17T12:00:00.000Z';

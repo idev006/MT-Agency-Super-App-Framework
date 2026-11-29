@@ -7,7 +7,7 @@ import {createAcceptanceHarness, asyncStoreOver} from './support/core-harness.mj
 import {runAdminTool, passwordPolicyOk} from '../src/facade/admin-tools.mjs';
 import {JOBS} from '../src/facade/jobs.mjs';
 import {createNodePasswordHasher} from '../src/adapters/security/password-hasher.mjs';
-import {parsePasswordHash} from '../../gas/src/application/security/PasswordHash.js';
+import {parsePasswordHash} from '../src/lib/application/security/PasswordHash.js';
 
 const STRONG = 'Synthetic-Admin-Temp-Pass-2026!', STRONG2 = 'Another-Synthetic-Temp-Pass-77#';
 const passwords = createNodePasswordHasher({pepper: 'synthetic-test-pepper-not-a-secret'});

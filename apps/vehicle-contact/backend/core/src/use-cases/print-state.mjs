@@ -2,7 +2,7 @@
 // NOT_PRINTED, and a new vehicle row starts NOT_PRINTED — on every write path (insert / writeMany / readMany inserts /
 // sequence), so no use case knows about it. The rule itself is the legacy engine's (VehicleListOperations.js); only the
 // awaiting is new.
-import {isNewQr, printStateRow, printStateOps, printStateResetOp} from '../../../gas/src/application/use-cases/VehicleListOperations.js';
+import {isNewQr, printStateRow, printStateOps, printStateResetOp} from '../lib/application/use-cases/VehicleListOperations.js';
 
 export function withPrintState(store) {
   const wrap = s => {

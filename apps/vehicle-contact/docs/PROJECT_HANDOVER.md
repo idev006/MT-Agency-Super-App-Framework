@@ -22,7 +22,7 @@ links; uploads go through the core (owner chose option A); image processing on t
 
 Where things stand: backend 0.9.72 / FE 0.9.24 are live and proven (suite 112/112 + DATA_PROOF 7/7 after every slice); GAS is the photo bridge only and the bridge is the deploy default (#348). The Node core (p6vc-core) answers ALL 64 operations itself (health too) and forwards nothing to
 the frozen legacy engine (p6vc-api). The owner decided (VC-ADR-051) to move the whole backend to native async Node:
-N1a, N1b, N2, N3, N4a, N4 PR 1, W1, G1, R11 complete → rest of N4 (remove p6vc-api from Cloud Run and the deploy chain, move the shared rules the core imports from backend/gas/src into the core, delete the legacy engine) — that removal needs the owner's confirmation first. Each DEV item = small PRs → green CI →
+N1a, N1b, N2, N3, N4a, N4 PR 1, W1, G1, R11 complete → rest of N4 (remove p6vc-api from Cloud Run and the deploy chain, move the shared rules the core imports from backend/gas/src into the core — done 0.9.75: backend/core/src/lib) — that removal needs the owner's confirmation first. Each DEV item = small PRs → green CI →
 deploy → proof → evidence in DECISION_LOG → ROADMAP + issue updated.
 
 Hard rules (owner): every merge and every deploy needs the owner's OK for that round (owner prompt 2026-11-28 — stricter
@@ -48,7 +48,7 @@ If two sources disagree, the higher one wins; fix the lower one in the same PR o
 ```mermaid
 flowchart LR
   WEB[frontend/ Vue 3 + Vite<br/>GitHub Pages] --> CORE
-  API[p6vc-api<br/>backend/cloudrun + backend/gas/src<br/>legacy engine, frozen]
+  API[p6vc-api<br/>backend/cloudrun + backend/core/src/lib<br/>deleted 2026-11-28]
   CORE[p6vc-core<br/>backend/core<br/>native async Node] -. forwards ops it has not taken over .-> API
   CORE --> FS[(Firestore)]
   API --> FS
@@ -66,7 +66,7 @@ flowchart LR
 | `backend/core/src/adapters/` | Firestore gRPC store + transactions, photo bridge client, node:crypto hasher, runtime monitor |
 | `backend/core/tests/` | core tests; `support/core-harness.mjs` = the legacy acceptance harness with the core in front; `generated/` = async copies of legacy tests (do not edit) |
 | `backend/core/scripts/gen-core-acceptance.mjs` | writes `tests/generated/` (list `FILES`); `--check` runs inside `npm test` (CI) |
-| `backend/gas/src/` | legacy engine + shared code still used by the core: `domain/policies`, `application/flows`, pure rules exported from `application/use-cases/*` |
+| `backend/core/src/lib/` | the shared rules (moved from `backend/gas/src` in N4, 0.9.75): `domain/policies`, `application/flows`, pure rules exported from `application/use-cases/*`, DTO validator, router checks, store rules; also the sources of the GAS full / bridge builds |
 | `backend/gas/tests/` | ~900 legacy tests = the behaviour specification |
 | `scripts/gen-system-maps.mjs` | the generated maps + ratchet (`--check` in CI) |
 | `scripts/p6vc-deploy-backend.sh` | the deploy chain (refuses without `P6VC_OWNER_OK=MERGE_AND_DEPLOY`) |
@@ -133,7 +133,7 @@ The AI never sees the password. Workflow **P6 Vehicle Contact admin tools (manua
 
 Plan approved 2026-11-28 (VC-ADR-056), in this order — status on [KANBAN_BOARD.md](KANBAN_BOARD.md):
 0. **Done 2026-11-28:** R03, T1, L1, W1, R11, G1 (#348 bridge default proven "Pushed 2 files"), **N1b** #312 (0.9.67–0.9.69), **N2** #313 (0.9.70), **N3** #314 (0.9.71), **N4 PR 1** (0.9.72: health on the core, 64/64). Evidence: CURRENT_DELIVERY_STATUS §2, DECISION_LOG VC-ADR-051.
-1. **N4 rest #255 (code only):** move the rules the core still imports from `backend/gas/src` (policies, flows, pagination, DTO validator, router checks) into `backend/core`, keep the legacy acceptance tests as the specification; the runtime part is done (p6vc-api deleted 2026-11-28).
+1. **N4 rest #255 (code only): done 0.9.75** — `backend/gas/src` moved into the core as `backend/core/src/lib` (git mv, history kept); the legacy acceptance tests in `backend/gas/tests` stay as the specification and import from there.
 2. R10 recovery gate (#303). Photos R04 (#297, dry run first). Go-live R14 / R16 / R17 are owner decisions.
 
 ## 7. Working notes (things that bit before)
@@ -145,8 +145,8 @@ Plan approved 2026-11-28 (VC-ADR-056), in this order — status on [KANBAN_BOARD
 - Squash merges: `git branch --merged` does not show merged branches; use the PR state (`gh pr list --state all --head <branch>`).
 - Stop the local dev servers (`p6vc-core-dev` :8787, `p6vc-frontend-local` :5175) before `npm run check` in backend/gas: a test there listens on a fixed port and fails while they run.
 - Kanban: after an issue changes status run `node scripts/gen-kanban.mjs` (draws docs/KANBAN_BOARD.md from the issues; needs `gh`) and commit it in the same docs PR.
-- LSP: `jsconfig.json` in backend/core (reaches the shared `../gas/src` rules), backend/gas (also lists `../core/src`) and frontend. A jsconfig change is picked up by a new session.
-- Code maps: `scripts/gen-system-maps.mjs` scans backend/gas/src/application + security and backend/core/src (not adapters); a table name held in a constant (`const SETTINGS = 'vc_settings'`) is followed; names built at run time are not.
+- LSP: `jsconfig.json` in backend/core (the shared rules are in `src/lib`), backend/gas (also lists `../core/src`) and frontend. A jsconfig change is picked up by a new session.
+- Code maps: `scripts/gen-system-maps.mjs` scans backend/core/src/lib/application + security and backend/core/src (not adapters); a table name held in a constant (`const SETTINGS = 'vc_settings'`) is followed; names built at run time are not.
 - `.claude/launch.json` has the frontend preview servers (`p6vc-frontend` :5173, `p6vc-frontend-preview` :5174).
 
 ## 8. Safety rules (summary — the owner's rules in section 1 win)

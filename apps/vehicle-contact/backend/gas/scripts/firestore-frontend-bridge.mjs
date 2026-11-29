@@ -42,7 +42,7 @@ if(process.env.P6VC_BRIDGE_WIPE_ALL!=='WIPE_ALL_DOCUMENTS_OF_DISPOSABLE_FIRESTOR
     'set P6VC_BRIDGE_WIPE_ALL=WIPE_ALL_DOCUMENTS_OF_DISPOSABLE_FIRESTORE_DEV only for a disposable database');
   process.exit(2);
 }
-const {DATABASE_SCHEMA}=await import('../src/domain/ports/SchemaRepository.js');
+const {DATABASE_SCHEMA}=await import('../../core/src/lib/domain/ports/SchemaRepository.js');
 for(const coll of [...Object.keys(DATABASE_SCHEMA.tables),'__p6vc_seq']){
   const docs=await sdk.collection(coll).listDocuments();
   for(let i=0;i<docs.length;i+=400){

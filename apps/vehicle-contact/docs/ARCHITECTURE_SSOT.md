@@ -95,7 +95,7 @@ Source root `apps/vehicle-contact/backend/gas/src/`; each `.js` mirrors one flat
 ## 6. Persistence black-box architecture (Sheets + Firestore)
 
 - **Runtime today:** `SheetStore` (one bounded snapshot/read, text-preserving writes, lock/invalidation). System of record **V49 / 0.9.2**.
-- **F2 delivered (offline):** [FirestoreStore.js](../backend/gas/src/infrastructure/persistence/firestore/FirestoreStore.js) — table→collection, record→document (doc id = primary key), persisted `_seq` ordering, `sequence`→real transaction. Passes the identical F1 contract via an in-memory fake gateway. **Bundled but not wired** (Container still `createSheetStore`).
+- **F2 delivered (offline):** [FirestoreStore.js](../backend/core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js) — table→collection, record→document (doc id = primary key), persisted `_seq` ordering, `sequence`→real transaction. Passes the identical F1 contract via an in-memory fake gateway. **Bundled but not wired** (Container still `createSheetStore`).
 - **F3 (next):** composition-root flag selects the adapter; dual-write journal → checksum backfill → cutover → rollback window.
 - **F4 (owner infra):** live REST gateway via `UrlFetchApp` + service-account OAuth; GCP project + Firestore DB (Bangkok `asia-southeast3`) + creds in gitignored `.env`; **independent document read-back audit** after each live suite.
 - **Verification directive (owner, binding):** every API call must be confirmed against the **actually-persisted data** (Sheets gviz audit / Firestore read-back) — API `OK` ≠ data proof.

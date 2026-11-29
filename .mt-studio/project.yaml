@@ -29,7 +29,7 @@ commands:
 versioning:
   files:
     - apps/vehicle-contact/backend/gas/package.json
-    - apps/vehicle-contact/backend/gas/src/api/groups/system/SystemGroup.js
+    - apps/vehicle-contact/backend/core/src/lib/api/groups/system/SystemGroup.js
     - apps/vehicle-contact/backend/gas/scripts/expected-live-version.json   # the deploy smoke asserts this
     - apps/vehicle-contact/frontend/package.json                            # frontend version (FE)
 deploy:
@@ -38,7 +38,7 @@ deploy:
     - "GitHub Pages: workflow 'Build and deploy Pages from SSOT' runs on every push to main (also docs-only PRs)"
   by_path:
     - { path: apps/vehicle-contact/contracts/firestore-indexes.v1.json, steps: [indexes] }
-    - { path: apps/vehicle-contact/backend/gas/src, steps: [gas_push, gas_pin, core] }   # the core imports the shared rules
+    - { path: apps/vehicle-contact/backend/core/src/lib, steps: [gas_push, gas_pin, core] }   # the core imports the shared rules
     - { path: apps/vehicle-contact/backend/cloudrun, steps: [core] }   # the HTTP handler the core uses
     - { path: apps/vehicle-contact/backend/core, steps: [core] }
     - { path: apps/vehicle-contact/frontend/src, steps: [] }   # Pages on merge

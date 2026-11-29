@@ -2,9 +2,9 @@
 // for a freshly approved vehicle (the approval was audited under the REQUEST id only).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createFirestoreStore} from '../src/infrastructure/persistence/firestore/FirestoreStore.js';
-import {createFirestoreRestGateway} from '../src/infrastructure/persistence/firestore/FirestoreRestGateway.js';
-import {createVehicleOperations} from '../src/application/use-cases/VehicleOperations.js';
+import {createFirestoreStore} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreRestGateway} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js';
+import {createVehicleOperations} from '../../core/src/lib/application/use-cases/VehicleOperations.js';
 import {createFakeFirestoreRest,makeFakeUtilities,fakeServiceAccountKey,PROJECT,DATABASE} from './fake-firestore-rest-server.mjs';
 
 const AT='2026-11-24T00:00:00.000Z';
@@ -49,7 +49,7 @@ test('VIEW-02 no history permission → no history field; unknown codes → empt
   assert.equal(view.labels.vehicleType,'รถยนต์นั่งส่วนบุคคลไม่เกิน 7 คน');
 });
 
-import {createMediaRetentionOperations} from '../src/application/use-cases/MediaRetentionOperations.js';
+import {createMediaRetentionOperations} from '../../core/src/lib/application/use-cases/MediaRetentionOperations.js';
 test('VIEW-03 vehicles.photo returns an ACTIVE photo of an ACTIVE vehicle, logs the view as an access (not history)',()=>{
   const {store,ops}=boot();
   ops['registrations.review']({requestId:'r1',decision:'APPROVE',stickerCategory:'NCO',platePhotoVerified:true},{userId:'admin',permissions:['vehicle.registration.approve']});

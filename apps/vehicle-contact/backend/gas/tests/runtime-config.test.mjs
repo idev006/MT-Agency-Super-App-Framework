@@ -1,7 +1,7 @@
 // P1 (VC-ADR-028): Script Properties catalog + names-only inspection + one-read snapshot.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SCRIPT_PROPERTIES,snapshotScriptProperties,inspectScriptProperties} from '../src/composition/RuntimeConfig.js';
+import {SCRIPT_PROPERTIES,snapshotScriptProperties,inspectScriptProperties} from '../../core/src/lib/composition/RuntimeConfig.js';
 
 const SECRET='s3cr3t-value-that-must-never-appear-in-a-report-0123456789';
 
@@ -26,7 +26,7 @@ test('missing required / API disabled / destructive retention on => not ok',()=>
 test('every property name read by source is catalogued',async()=>{
   const {readdirSync,readFileSync,statSync}=await import('node:fs');
   const {join}=await import('node:path');
-  const files=[];(function walk(d){for(const f of readdirSync(d)){const p=join(d,f);statSync(p).isDirectory()?walk(p):p.endsWith('.js')&&files.push(p);}})('src');
+  const files=[];(function walk(d){for(const f of readdirSync(d)){const p=join(d,f);statSync(p).isDirectory()?walk(p):p.endsWith('.js')&&files.push(p);}})('../core/src/lib');
   const read=new Set();
   for(const f of files){
     const s=readFileSync(f,'utf8');

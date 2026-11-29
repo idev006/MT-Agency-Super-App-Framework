@@ -15,8 +15,9 @@ const target = (f, spec) => {
   if (spec.startsWith('node:')) return 'node';
   if (!spec.startsWith('.')) return 'package:' + spec;
   const abs = path.resolve(path.dirname(f), spec);
-  if (abs.includes(`${path.sep}gas${path.sep}src${path.sep}domain${path.sep}`)) return 'domain'; // domain lives in gas/src until phase 9
   if (!abs.startsWith(src)) return 'outside-core';
+  // lib = the shared rules moved in from the legacy tree (N4, 2026-11-29); its domain folder still counts as domain
+  if (abs.startsWith(path.join(src, 'lib', 'domain') + path.sep)) return 'domain';
   return layerOf(abs);
 };
 // layer -> what it may depend on (root = server.mjs / main.mjs = composition root: anything)
@@ -24,11 +25,13 @@ const ALLOWED = {
   domain: ['domain'],
   ports: [],
   application: ['domain', 'ports', 'application'],
-  // VC-ADR-051 native async use cases; outside-core: the legacy engine's pure rules (gas/src/application) until N4
-  'use-cases': ['use-cases', 'domain', 'ports', 'outside-core'],
-  facade: ['application', 'use-cases', 'domain', 'ports', 'facade', 'node', 'outside-core'], // outside-core: legacy api rules + shared flows until phase 9
+  // VC-ADR-051 native async use cases; lib: the shared rules (pagination, flows, policies) moved into the core in N4
+  'use-cases': ['use-cases', 'domain', 'ports', 'lib'],
+  facade: ['application', 'use-cases', 'domain', 'ports', 'facade', 'node', 'lib', 'outside-core'], // lib: api rules + shared flows; outside-core: the shared cloudrun runtime
   http: ['http', 'ports', 'application', 'facade', 'domain', 'outside-core'], // outside-core: the shared cloudrun handler
-  adapters: ['adapters', 'ports', 'domain', 'node', 'outside-core', 'package:@google-cloud/firestore']
+  adapters: ['adapters', 'ports', 'domain', 'node', 'lib', 'package:@google-cloud/firestore'],
+  // the shared rules: self-contained (plus node built-ins and the schema / contracts files outside src)
+  lib: ['lib', 'domain', 'node', 'outside-core']
 };
 
 test('DEP-01 every import follows the Dependency Rule', () => {
@@ -43,7 +46,8 @@ test('DEP-01 every import follows the Dependency Rule', () => {
 });
 
 test('DEP-02 only adapters/outbound/http-client.mjs calls fetch', () => {
-  const callers = files.filter(f => /\bfetch(Impl)?\s*\(/.test(code(f))).map(f => path.relative(src, f).split(path.sep).join('/'));
+  // lib is not checked here: its fetch calls are the GAS runtime's UrlFetchApp.fetch, never reached on Cloud Run
+  const callers = files.filter(f => layerOf(f) !== 'lib').filter(f => /\bfetch(Impl)?\s*\(/.test(code(f))).map(f => path.relative(src, f).split(path.sep).join('/'));
   assert.deepEqual(callers, ['adapters/outbound/http-client.mjs']);
 });
 

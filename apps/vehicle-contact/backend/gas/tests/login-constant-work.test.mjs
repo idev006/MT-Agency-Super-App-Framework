@@ -36,7 +36,7 @@ test('LOGIN-CONST-04: valid credentials perform one verification and succeed',()
 });
 
 test('LOGIN-CONST-05: the dummy check costs exactly what a new hash costs on that engine (plain and peppered)',async()=>{
- const {createPasswordHasher,PBKDF2_ROUNDS,PEPPERED_ROUNDS}=await import('../src/application/security/PasswordHash.js');
+ const {createPasswordHasher,PBKDF2_ROUNDS,PEPPERED_ROUNDS}=await import('../../core/src/lib/application/security/PasswordHash.js');
  const {createHmac}=await import('node:crypto');
  for(const pepper of [null,'p'.repeat(40)]){
   const rounds=[];

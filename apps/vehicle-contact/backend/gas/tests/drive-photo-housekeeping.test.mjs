@@ -2,10 +2,10 @@
 // network. The GAS editor runs it on Drive directly (sync runner); the core's job runs it async through the signed bridge.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {drivePhotoHousekeepingFlow, STAGING_TTL_DAYS, MIN_ORPHAN_AGE_HOURS} from '../src/application/flows/DrivePhotoHousekeepingFlow.js';
-import {runFlowSync, runFlowAsync} from '../src/application/flows/FlowRunner.js';
-import {createDrivePhotos} from '../src/infrastructure/media/DrivePhotos.js';
-import {createMediaBridgeServer} from '../src/infrastructure/media/MediaBridgeServer.js';
+import {drivePhotoHousekeepingFlow, STAGING_TTL_DAYS, MIN_ORPHAN_AGE_HOURS} from '../../core/src/lib/application/flows/DrivePhotoHousekeepingFlow.js';
+import {runFlowSync, runFlowAsync} from '../../core/src/lib/application/flows/FlowRunner.js';
+import {createDrivePhotos} from '../../core/src/lib/infrastructure/media/DrivePhotos.js';
+import {createMediaBridgeServer} from '../../core/src/lib/infrastructure/media/MediaBridgeServer.js';
 import {nodeUtilities} from '../../cloudrun/runtime.mjs';
 import {createMediaBridgeGateway} from '../../core/src/adapters/outbound/gateways/media-bridge.mjs';
 import {JOBS} from '../../core/src/facade/jobs.mjs';

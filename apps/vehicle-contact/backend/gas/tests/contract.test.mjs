@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
-import {createApiRouter} from '../src/api/routes/Router.js';
+import {createApiRouter} from '../../core/src/lib/api/routes/Router.js';
 const router=createApiRouter(), call=(group,action,apiVersion='v1')=>router.dispatch({apiVersion,group,action,payload:{}},'POST');
 assert.equal(call('system','health').ok,true);
 assert.equal(call('vehicles','lookup').ok,false);
@@ -26,8 +26,8 @@ function walkSources(dir){
   return entry.isDirectory()?walkSources(full):entry.isFile()&&entry.name.endsWith('.js')?[full]:[];
  });
 }
-const expected=[...walkSources(join(root,'src')).map(file=>{
- const parts=relative(join(root,'src'),file).split(/[\\/]/);
+const expected=[...walkSources(join(root,'../core/src/lib')).map(file=>{
+ const parts=relative(join(root,'../core/src/lib'),file).split(/[\\/]/);
  return parts[0].toUpperCase()+'$'+parts.slice(1).join('$').replace(/\.js$/,'.gs');
 }),'SCHEMA$database.schema.gs'].sort();
 assert.deepEqual(gasFiles,expected);

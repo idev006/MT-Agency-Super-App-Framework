@@ -3,8 +3,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {loginFlow, LOGIN_FAILURE_LIMIT, LOGIN_WINDOW_MS} from '../src/application/flows/AuthFlows.js';
-import {runFlowSync} from '../src/application/flows/FlowRunner.js';
+import {loginFlow, LOGIN_FAILURE_LIMIT, LOGIN_WINDOW_MS} from '../../core/src/lib/application/flows/AuthFlows.js';
+import {runFlowSync} from '../../core/src/lib/application/flows/FlowRunner.js';
 
 const NOW = Date.parse('2026-11-27T12:00:00.000Z');
 const sha256 = x => createHash('sha256').update(String(x)).digest('hex');

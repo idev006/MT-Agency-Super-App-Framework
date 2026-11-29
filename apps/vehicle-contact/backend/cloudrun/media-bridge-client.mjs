@@ -1,7 +1,7 @@
 // Cloud Run side of the Drive media bridge (VC-ADR-034): implements the application's photo port
 // (upload/read/trash, same contract as gas/src/infrastructure/media/DrivePhotos.js) by sending a
 // signed request to the GAS Web App, which stores the file in the owner's Google Drive.
-import {mediaBridgeSignature} from '../gas/src/infrastructure/media/MediaBridgeSignature.js';
+import {mediaBridgeSignature} from '../core/src/lib/infrastructure/media/MediaBridgeSignature.js';
 
 export function createMediaBridgePhotos({fetchSync, url, secret, utilities, now = () => new Date().toISOString()}) {
   if (!url || !secret || secret.length < 32) throw new Error('MEDIA_BRIDGE_NOT_CONFIGURED');

@@ -4,9 +4,9 @@
 // On the core: issue / revoke / replace = one read round (vehicle + its ACTIVE QR rows) and ONE commit (revokes + the new
 // QR + audit; the QR print-state rule of the core store resets the vehicle to NOT_PRINTED on the new ACTIVE QR); export =
 // one read round for every selected vehicle and the person-type list, then one batch of QR_EXPORTED audit rows.
-import {qrReason} from '../../../gas/src/domain/policies/QrReasonPolicy.js';
-import {QR_EXPORT_MAX} from '../../../gas/src/application/use-cases/QrExportOperation.js';
-import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker} from '../../../gas/src/domain/policies/StickerCategoryPolicy.js';
+import {qrReason} from '../lib/domain/policies/QrReasonPolicy.js';
+import {QR_EXPORT_MAX} from '../lib/application/use-cases/QrExportOperation.js';
+import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker} from '../lib/domain/policies/StickerCategoryPolicy.js';
 
 const need = (v, name, max = 200) => {
   if (typeof v !== 'string' || !v.trim() || v.length > max || /^[=+@]/.test(v.trim())) throw new Error('INVALID_' + name);

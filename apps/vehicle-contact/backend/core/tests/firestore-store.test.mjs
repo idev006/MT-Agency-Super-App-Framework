@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from '@google-cloud/firestore';
 import {runStorePortContract} from '../../gas/tests/support/store-port-contract.mjs';
-import {createFirestoreStore} from '../../gas/src/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreStore} from '../src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
 import {createFirestoreStoreAsync} from '../src/adapters/firestore/store.mjs';
 import {toFirestore, fromFirestore} from '../src/adapters/firestore/sdk-gateway.mjs';
 
