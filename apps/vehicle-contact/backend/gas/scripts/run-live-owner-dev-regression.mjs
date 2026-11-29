@@ -73,11 +73,12 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    assert.equal(Number(data.idle_timeout_minutes),idle);assert.equal(Number(data.retention_days),retention);
   });
   // VC-ADR-039: the reset is checked WITHOUT ever resetting the live DB — preview only counts; execute is sent with a
-  // wrong phrase (refused before anything is read or deleted). Disabled host → OPERATION_DISABLED for both.
+  // wrong phrase (refused before anything is read or deleted). Disabled host → OPERATION_DISABLED for both. A table at the
+  // reset read ceiling (4,000 rows, e.g. after a load test) → RESET_PLAN_TOO_LARGE: refused whole, nothing deleted (safe).
   await test('SYSTEM.RESET.PREVIEW','system.reset.preview',async()=>{
    const r=await request('system.reset.preview',{},adminToken);
    if(r.ok){assert.equal(r.data.phrase,'RESET P6VC');assert.match(r.data.planDigest,/^[a-f0-9]{64}$/);assert.ok(r.data.keptByTable.vc_reference_values>0,'master kept');}
-   else assert.equal(r.error?.code,'OPERATION_DISABLED');
+   else assert.ok(['OPERATION_DISABLED','RESET_PLAN_TOO_LARGE'].includes(r.error?.code),r.error?.code);
   });
   await test('SYSTEM.RESET.EXECUTE','system.reset.execute',async()=>{
    const r=await request('system.reset.execute',{confirmation:'NOT THE PHRASE',password:'x',planDigest:'0'.repeat(64)},adminToken);

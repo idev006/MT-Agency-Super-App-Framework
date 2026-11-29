@@ -28,15 +28,16 @@ test('OUT-01 retry only idempotent calls; a write is sent once; 4xx is never ret
 });
 
 test('OUT-02 timeout → UPSTREAM_TIMEOUT; circuit opens after N failures and fails fast; half-open after openMs', async () => {
-  const slow = await listen(() => {}); // never answers
+  let received = 0;
+  const slow = await listen(() => { received++; }); // never answers
   const c = createHttpClient({name: 'slow', url: base(slow), timeoutMs: 100, breaker: {failures: 2, openMs: 60000}, log: () => {}});
   try {
     await assert.rejects(c.request({}), e => e.code === 'UPSTREAM_TIMEOUT');
     await assert.rejects(c.request({}), e => e.code === 'UPSTREAM_TIMEOUT');
     assert.equal(c.state(), 'open');
-    const t0 = Date.now();
     await assert.rejects(c.request({}), e => e.code === 'UPSTREAM_UNAVAILABLE');
-    assert.ok(Date.now() - t0 < 50, 'open circuit does not wait for the upstream');
+    // the behaviour, not a wall-clock bound (a busy CI machine broke '< 50 ms'): an open circuit never reaches the upstream
+    assert.equal(received, 2, 'open circuit does not call the upstream');
   } finally { slow.closeAllConnections?.(); slow.close(); }
   let t = 0; const b = createCircuitBreaker({failures: 1, openMs: 1000, now: () => t});
   b.failure(); assert.equal(b.allow(), false); t = 1001; assert.equal(b.allow(), true, 'half-open'); b.success(); assert.equal(b.state(), 'closed');
