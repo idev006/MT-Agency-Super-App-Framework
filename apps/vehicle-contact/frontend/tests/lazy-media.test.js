@@ -17,3 +17,14 @@ describe('media ports load their libraries on first use', () => {
     await expect(lazyPhotoProcessor.compress(new File(['x'], 'a.pdf', { type: 'application/pdf' }))).rejects.toMatchObject({ code: 'INVALID_MEDIA' })
   })
 })
+
+describe('the QR library is fetched in the background after start-up', () => {
+  it('preload schedules the import once; the renderer then answers at once', async () => {
+    const { preloadQrImageRenderer, lazyQrImageRenderer: renderer } = await import('../src/infrastructure/media/lazy-media.js')
+    const scheduled = []
+    preloadQrImageRenderer((fn) => scheduled.push(fn))
+    expect(scheduled).toHaveLength(1)
+    scheduled[0]()
+    await expect.poll(() => renderer.dataUrl('https://x/#/q/abc')).toMatch(/^data:image\/gif;base64,/)
+  })
+})

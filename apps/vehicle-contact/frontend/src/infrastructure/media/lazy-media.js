@@ -14,6 +14,12 @@ export const lazyQrImageRenderer = Object.freeze({
   },
 })
 
+// fetch the QR library in the background once the first page is up (idle time), so a QR card or a print sheet shows its
+// images at once — the first download stays small, the library is just not waited for (FE 0.9.28)
+export function preloadQrImageRenderer(schedule = globalThis.requestIdleCallback || ((fn) => setTimeout(fn, 1500))) {
+  schedule(() => { qrLoading ||= import('./qr-image.js').then((module) => { qrModule.value = module }) })
+}
+
 const photos = () => import('./image-compress.js')
 export const lazyPhotoProcessor = Object.freeze({
   inspect: async (file, policy) => (await photos()).inspectPhoto(file, policy),

@@ -28,7 +28,7 @@ import { createCoreVehicleRegistryRepository } from './infrastructure/vehicles/c
 import { createCoreVehicleMaintenanceRepository } from './infrastructure/vehicles/core-vehicle-maintenance-repository.js'
 import { createCoreQrResolveRepository } from './infrastructure/vehicles/core-qr-resolve-repository.js'
 import { createHtml5QrCodeScannerAdapter } from './infrastructure/scanner/html5-qrcode-scanner-adapter.js'
-import { lazyPhotoProcessor, lazyQrImageRenderer } from './infrastructure/media/lazy-media.js'
+import { lazyPhotoProcessor, lazyQrImageRenderer, preloadQrImageRenderer } from './infrastructure/media/lazy-media.js'
 import { photoProcessorKey } from './application/media/photo-processor-port.js'
 import { qrImageKey } from './application/qr/qr-image-port.js'
 import { createCoreUserDirectoryRepository } from './infrastructure/users/core-user-directory-repository.js'
@@ -79,6 +79,7 @@ provide(qrResolveRepositoryKey, createCoreQrResolveRepository({
 provide(qrScannerKey, createHtml5QrCodeScannerAdapter())
 provide(photoProcessorKey, lazyPhotoProcessor)
 provide(qrImageKey, lazyQrImageRenderer)
+preloadQrImageRenderer()
 provide(userDirectoryRepositoryKey, createCoreUserDirectoryRepository({
   callOperation: session.callProtected,
 }))
