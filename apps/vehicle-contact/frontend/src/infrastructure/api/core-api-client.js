@@ -1,4 +1,5 @@
 import trustedEndpoints from '../../../../contracts/trusted-endpoints.v1.json'
+import { READ_ONLY_OPERATIONS } from './read-only-operations.js'
 
 const coreOrigin = trustedEndpoints.endpoints.find((item) => item.id === 'cloud-run-core')?.url
 const CORE_GATEWAY_URL = coreOrigin ? `${coreOrigin}/api/frontend` : ''
@@ -14,10 +15,20 @@ export class CoreApiError extends Error {
   }
 }
 
+// P3 (2026-11-29): one automatic retry, after a short random wait, when the request most likely never reached the core:
+// Cloud Run refused it while adding an instance (HTTP 429 — never processed, so safe for every operation), or the
+// network / gateway failed (connection error, HTTP 502 / 503 / 504 — the core may have processed it, so only read-only
+// operations retry and a write is never sent twice). A timeout does not retry (the user would wait twice as long).
+const RETRY_ANY = new Set(['HTTP_429'])
+const RETRY_READ = new Set(['NETWORK_ERROR', 'HTTP_502', 'HTTP_503', 'HTTP_504'])
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
 export class CoreApiClient {
-  constructor({ endpoint, timeoutMs = 20_000, fetchImpl = globalThis.fetch } = {}) {
+  constructor({ endpoint, timeoutMs = 20_000, fetchImpl = globalThis.fetch, sleep = defaultSleep, retryDelayMs = () => 400 + Math.random() * 800 } = {}) {
     this.endpoint = endpoint
     this.timeoutMs = timeoutMs
+    this.sleep = sleep
+    this.retryDelayMs = retryDelayMs
     // Native window.fetch requires Window as its receiver in some browsers.
     this.fetchImpl = fetchImpl.bind(globalThis)
   }
@@ -26,7 +37,18 @@ export class CoreApiClient {
     this.endpoint = String(endpoint || '').trim()
   }
 
-  async call(operation, payload = {}, { sessionToken, signal } = {}) {
+  async call(operation, payload = {}, options = {}) {
+    try {
+      return await this.callOnce(operation, payload, options)
+    } catch (error) {
+      const retryable = RETRY_ANY.has(error?.code) || (RETRY_READ.has(error?.code) && READ_ONLY_OPERATIONS.has(operation))
+      if (!retryable || options.signal?.aborted) throw error
+      await this.sleep(this.retryDelayMs())
+      return this.callOnce(operation, payload, options)
+    }
+  }
+
+  async callOnce(operation, payload = {}, { sessionToken, signal } = {}) {
     if (!isValidApiEndpoint(this.endpoint)) {
       throw new CoreApiError('URL ของ API endpoint ไม่ถูกต้อง', { code: 'INVALID_ENDPOINT' })
     }

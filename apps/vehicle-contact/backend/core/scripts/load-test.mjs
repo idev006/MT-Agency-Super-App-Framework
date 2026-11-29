@@ -27,7 +27,8 @@ const levels = levelsArg.split(',').map(Number).filter(n => Number.isInteger(n) 
 async function post(group, action, payload, token) {
   const r = await fetch(endpoint.url + '/', {method: 'POST', headers: {'content-type': 'application/json'}, signal: AbortSignal.timeout(60000),
     body: JSON.stringify({apiVersion: 'v1', group, action, payload, ...(token ? {sessionToken: token} : {}), requestId: 'load_' + randomBytes(6).toString('hex')})});
-  return {status: r.status, body: await r.json(), answeredBy: r.headers.get('x-p6vc-answered-by')};
+  const text = await r.text(); let body = null; try { body = JSON.parse(text); } catch { /* a non-JSON answer (e.g. a platform error page) */ }
+  return {status: r.status, body: body || {}, answeredBy: r.headers.get('x-p6vc-answered-by')};
 }
 
 let request, signOut = async () => {}, afterLevel = async () => {};
@@ -42,7 +43,7 @@ if (probe === 'validate') {
   const opened = [];
   request = async () => { const r = await post('auth', 'login', {username: user, password});
     if (r.body?.data?.sessionToken) opened.push(r.body.data.sessionToken);
-    return {ok: r.status === 200 && r.body?.ok === true, answeredBy: r.answeredBy}; };
+    return {ok: r.status === 200 && r.body?.ok === true, answeredBy: r.answeredBy, kind: failureKind(r)}; };
   afterLevel = async () => { const all = opened.splice(0); for (let i = 0; i < all.length; i += 10) await Promise.all(all.slice(i, i + 10).map(t => post('auth', 'logout', {}, t).catch(() => {}))); };
   signOut = afterLevel;
 } else {
@@ -57,12 +58,14 @@ if (probe === 'validate') {
   const v = (await post('vehicles', 'list', {page: 1, pageSize: 1}, token)).body.data?.items?.[0];
   if (!v) { await signOut(); console.error('NO_SYNTHETIC_VEHICLE'); process.exit(1); }
   request = async () => { const r = await post('vehicles', 'lookup', {plate: v.plate, province: v.province}, token);
-    return {ok: r.status === 200 && r.body?.ok === true && !!r.body.data, answeredBy: r.answeredBy}; };
+    return {ok: r.status === 200 && r.body?.ok === true && !!r.body.data, answeredBy: r.answeredBy, kind: failureKind(r)}; };
 }
 
+// what a failed request was: HTTP status + API error code, or the client exception (timeout, network) — counts only, no data
+function failureKind(r) { return r.status === 200 && r.body?.ok !== false ? '' : 'http ' + r.status + (r.body?.error?.code ? ' ' + r.body.error.code : ''); }
 async function one() {
   const t = performance.now();
-  try { const r = await request(); return {ms: performance.now() - t, ...r}; } catch { return {ms: performance.now() - t, ok: false}; }
+  try { const r = await request(); return {ms: performance.now() - t, ...r}; } catch (error) { return {ms: performance.now() - t, ok: false, kind: 'client ' + (error?.name || 'Error')}; }
 }
 const pct = (xs, p) => { const s = [...xs].sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor(p / 100 * s.length))]); };
 
@@ -81,11 +84,12 @@ try {
     // sustained runs: the last third of the waves shows the steady state (after any scale-out)
     const tail = perWave.slice(Math.floor(perWave.length * 2 / 3)).flat();
     const row = {concurrency: c, waves: WAVES, requests: results.length, errors: results.filter(r => !r.ok).length, answeredBy: by,
+      errorKinds: results.filter(r => !r.ok).reduce((m, r) => ({...m, [r.kind || 'unknown']: (m[r.kind || 'unknown'] || 0) + 1}), {}),
       tailP50: pct(tail, 50),
       p50: pct(ms, 50), p95: pct(ms, 95), max: Math.round(Math.max(...ms)), seconds: Math.round((performance.now() - t0) / 100) / 10};
     report.levels.push(row);
     await afterLevel();
-    console.log(`LOAD ${probe} c=${c} n=${row.requests} errors=${row.errors} p50=${row.p50}ms p95=${row.p95}ms max=${row.max}ms total=${row.seconds}s answered-by=${by}${WAVES > 3 ? ' last-third-p50=' + row.tailP50 + 'ms' : ''}`);
+    console.log(`LOAD ${probe} c=${c} n=${row.requests} errors=${row.errors} p50=${row.p50}ms p95=${row.p95}ms max=${row.max}ms total=${row.seconds}s answered-by=${by}${row.errors ? ' errors-by-kind=' + JSON.stringify(row.errorKinds) : ''}${WAVES > 3 ? ' last-third-p50=' + row.tailP50 + 'ms' : ''}`);
   }
 } finally { await signOut(); }
 report.finishedAt = new Date().toISOString();
