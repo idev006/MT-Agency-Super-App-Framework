@@ -58,7 +58,7 @@ jobs:
         if: inputs.artifact != 'bridge'
         run: |
           test -s dist/appsscript.json
-          expected_gs=$(( $(find src -type f -name '*.js' | wc -l) + 1 ))
+          expected_gs=$(( $(find ../core/src/lib -type f -name '*.js' | wc -l) + 1 ))
           actual_gs=$(find dist -maxdepth 1 -type f -name '*.gs' | wc -l)
           test "$actual_gs" -eq "$expected_gs"
           test "$(find dist -maxdepth 1 -type f | wc -l)" -eq "$((expected_gs + 1))"
