@@ -7,6 +7,7 @@ import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import SystemSettingsForm from '../features/settings/components/SystemSettingsForm.vue'
 import StickerCategorySettings from '../features/settings/components/StickerCategorySettings.vue'
 import SystemResetPanel from '../features/settings/components/SystemResetPanel.vue'
+import SystemLifecycleCards from '../features/settings/components/SystemLifecycleCards.vue'
 import LogPolicySettings from '../features/settings/components/LogPolicySettings.vue'
 import PhotoPolicySettings from '../features/settings/components/PhotoPolicySettings.vue'
 import { useSystemSettings } from '../features/settings/useSystemSettings.js'
@@ -18,6 +19,8 @@ const settingsRepository = inject(systemSettingsRepositoryKey)
 const systemSettings = useSystemSettings({ repository: settingsRepository, permissions })
 // VC-ADR-039: shown only to sessions with system.reset (the server also checks it and its own switch)
 const canReset = computed(() => (permissions.value || []).includes('system.reset') && typeof settingsRepository?.resetPreview === 'function')
+// VC-ADR-063: the two data use cases apart — init (UC-ADMIN-05, state only) and the test-data reset (UC-ADMIN-04)
+const lifecycle = computed(() => systemSettings.settings.value?.systemLifecycle || null)
 onMounted(() => systemSettings.load())
 async function saveStickers(list, done) { if (await systemSettings.saveStickerCategories(list)) done() }
 async function saveLogPolicy(list, done) { if (await systemSettings.saveLogPolicy(list)) done() }
@@ -44,7 +47,8 @@ async function savePhotoPolicy(policy) { await systemSettings.savePhotoPolicy(po
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.logPhase.value" :failure-code="systemSettings.logFailure.value?.code || ''" @save="saveLogPolicy" />
       <PhotoPolicySettings v-if="systemSettings.settings.value?.photoPolicy" class="mt-6" :policy="systemSettings.settings.value.photoPolicy"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.photoPhase.value" :failure-code="systemSettings.photoFailure.value?.code || ''" @save="savePhotoPolicy" />
-      <SystemResetPanel v-if="canReset" class="mt-6" :repository="settingsRepository" />
+      <SystemLifecycleCards v-if="lifecycle" class="mt-6" :lifecycle="lifecycle" :show-reset-card="canReset" />
+      <SystemResetPanel v-if="canReset && (!lifecycle || lifecycle.testDataReset.available)" class="mt-6" :repository="settingsRepository" />
     </template>
   </PageTemplateComponent>
 </template>

@@ -1,6 +1,7 @@
 import { DEFAULT_STICKER_CATEGORIES, toSticker, toStickerList } from '../../domain/reference/sticker-categories.js'
 import { toLogCounts, toLogPolicy } from '../../domain/settings/log-policy.js'
 import { toPhotoPolicy } from '../../domain/media/photo-policy.js'
+import { toSystemLifecycle } from '../../domain/settings/system-lifecycle.js'
 
 const MAX_RESET_CALLS = 60 // 60 x ~35 s of deleting: far beyond any DEV data set
 export class SystemSettingsContractError extends Error {
@@ -30,6 +31,8 @@ function mapSettings(value) {
     logCounts: toLogCounts(value.log_counts),
     // VC-ADR-049/055: the photo rules (backend ≥0.9.54; null before that → the card is hidden)
     photoPolicy: toPhotoPolicy(value.photo_policy),
+    // VC-ADR-063: init (UC-ADMIN-05) / test-data reset (UC-ADMIN-04) state (backend ≥0.9.78; null before that)
+    systemLifecycle: toSystemLifecycle(value.systemLifecycle),
   })
 }
 

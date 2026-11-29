@@ -51,7 +51,9 @@ test('audit: 64-character ids wrap inside their column; the page never scrolls s
 test('system reset (VC-ADR-039): check first → phrase + password → reset; wrong password refused', async ({ page, api }) => {
   await signIn(page, '/#/app/admin/settings')
   const panel = page.locator('[data-system-reset]')
-  await expect(panel.getByRole('heading', { name: /รีเซ็ตข้อมูลระบบ/ })).toBeVisible()
+  await expect(panel.getByRole('heading', { name: /ล้างข้อมูลทดสอบ/ })).toBeVisible()
+  await expect(page.locator('[data-system-init] [data-init-status="NOT_INITIALIZED"]')).toContainText('ยังไม่ได้ตั้งต้นระบบ')
+  await expect(page.locator('[data-system-reset-off]')).toHaveCount(0)
   await expect(panel.getByRole('checkbox', { name: 'เก็บบัญชีผู้ใช้และหน่วยงานทั้งหมด' })).toBeChecked()
   await panel.getByRole('button', { name: '1. ตรวจสอบก่อนลบ' }).click()
   await expect(panel.locator('[data-reset-total]')).toContainText('จะลบ 21 รายการ · ภาพใน Drive 15 ไฟล์ไปถังขยะ')
@@ -70,6 +72,21 @@ test('system reset (VC-ADR-039): check first → phrase + password → reset; wr
   await expect(panel.locator('[data-reset-result]')).toContainText('ย้ายภาพใน Drive ไปถังขยะ 15 ไฟล์')
   const sent = api.calls.filter((c) => c.op === 'system.reset.execute').at(-1).payload
   expect(sent).toEqual({ confirmation: 'RESET P6VC', password: 'e2e-password-123', planDigest: 'd'.repeat(64), keepUsers: true, keepCampaigns: false })
+})
+
+test('after the system init (VC-ADR-063): UC-ADMIN-05 shows when and the backup; UC-ADMIN-04 is off for good, no reset button', async ({ page, api }) => {
+  api.data.lifecycle.init = { status: 'INITIALIZED', at: '2026-11-29T13:14:20.085Z', runLabel: 'init-20261129', backupUri: 'gs://p6vc-init-backup-x/init-20261129' }
+  api.data.lifecycle.testDataReset = { available: false, reason: 'SYSTEM_INITIALIZED' }
+  await signIn(page, '/#/app/admin/settings')
+  const init = page.locator('[data-system-init]')
+  await expect(init.getByRole('heading', { name: /ตั้งต้นระบบก่อนใช้งานจริง/ })).toBeVisible()
+  await expect(init.locator('[data-init-status="INITIALIZED"]')).toContainText('ตั้งต้นระบบแล้ว เมื่อ 29 พ.ย. 2569 20:14 น.')
+  await expect(init).toContainText('init-20261129')
+  await expect(init).toContainText('gs://p6vc-init-backup-x/init-20261129')
+  await expect(page.locator('[data-system-reset-off] [data-reset-off-reason]')).toContainText('ปิดถาวร เพราะระบบตั้งต้นแล้ว')
+  await expect(page.locator('[data-system-reset]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '1. ตรวจสอบก่อนลบ' })).toHaveCount(0)
+  expect(api.calls.some((c) => c.op.startsWith('system.reset.'))).toBe(false)
 })
 
 test('log policy (VC-ADR-040): required logs locked; switching a log off asks first; days checked; the whole list is sent', async ({ page, api }) => {

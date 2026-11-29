@@ -119,3 +119,25 @@ test('RESET-G1/G2 the test-data reset refuses for good after the init marker, an
     assert.equal(writes.n, 0);
   }
 });
+
+// VC-ADR-063: the settings screen shows the two use cases from the rows system.config.get already reads
+test('INIT-08 system.config.get carries the lifecycle view: init status (no ids of people) and whether the test-data reset is available', async () => {
+  const {systemLifecycleView} = await import('../src/use-cases/system-init.mjs');
+  const marker = {key: INIT_MARKER_KEY, value: JSON.stringify({at: '2026-11-29T13:14:20.085Z', label: 'init-20261129', adminUserId: 'admin', backupUri: 'gs://b/init-20261129'})};
+  const done = systemLifecycleView([marker], true);
+  assert.deepEqual(done, {init: {status: 'INITIALIZED', at: '2026-11-29T13:14:20.085Z', runLabel: 'init-20261129', backupUri: 'gs://b/init-20261129'},
+    testDataReset: {available: false, reason: 'SYSTEM_INITIALIZED'}});
+  assert.ok(!JSON.stringify(done).includes('admin'), 'no user id in the view');
+  assert.deepEqual(systemLifecycleView([{key: INIT_LOCK_KEY, value: '{}'}], true).testDataReset, {available: false, reason: 'INIT_IN_PROGRESS'});
+  assert.equal(systemLifecycleView([{key: INIT_LOCK_KEY, value: '{}'}], true).init.status, 'IN_PROGRESS');
+  assert.deepEqual(systemLifecycleView([], true), {init: {status: 'NOT_INITIALIZED', at: '', runLabel: '', backupUri: ''}, testDataReset: {available: true, reason: ''}});
+  assert.deepEqual(systemLifecycleView([], false).testDataReset, {available: false, reason: 'SERVER_SWITCH_OFF'});
+
+  const {configGet} = await import('../src/use-cases/settings.mjs');
+  const {createLogManager} = await import('../src/lib/application/logging/LogManager.js');
+  const {defaultLogPolicy} = await import('../src/lib/domain/policies/LogPolicy.js');
+  const store = {readMany: async () => { throw new Error('COUNT_UNSUPPORTED'); }, list: async () => [{key: 'retention_days', value: '90'}, marker]};
+  const got = await configGet({}, null, {store, logs: createLogManager({policy: () => defaultLogPolicy(), now: () => ''}), now: () => '', id: () => 'x', resetEnabled: true});
+  assert.equal(got.retention_days, '90', 'the settings view is unchanged');
+  assert.deepEqual(got.systemLifecycle, done);
+});
