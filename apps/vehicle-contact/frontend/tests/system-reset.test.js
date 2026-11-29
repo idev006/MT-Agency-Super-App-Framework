@@ -23,4 +23,17 @@ describe('system reset', () => {
     expect(panel).toContain('onBeforeUnmount(clearSecret)')
     expect(panel).toContain('phrase.value === plan.value.phrase && password.value.length > 0')
   })
+  it('paged reset (VC-ADR-060): calls again with the same values while the core answers more:true, reporting progress', async () => {
+    const page = (deleted, more) => ({ data: { deleted, more, drive: more ? { status: 'PENDING', trashed: 0, more: true } : { status: 'DONE', trashed: 5, more: false } } })
+    const callOperation = vi.fn().mockResolvedValueOnce(page(800, true)).mockResolvedValueOnce(page(1600, true)).mockResolvedValueOnce(page(1950, false))
+    const seen = []
+    const out = await createCoreSystemSettingsRepository({ callOperation }).resetExecute({ confirmation: 'RESET P6VC', password: 'pw', planDigest: 'd', onProgress: (n) => seen.push(n) })
+    expect(callOperation).toHaveBeenCalledTimes(3)
+    expect(new Set(callOperation.mock.calls.map((c) => JSON.stringify(c[1]))).size).toBe(1)
+    expect(seen).toEqual([800, 1600, 1950])
+    expect(out).toEqual({ deleted: 1950, drive: { status: 'DONE', trashed: 5, more: false } })
+    const endless = vi.fn().mockResolvedValue(page(1, true))
+    await expect(createCoreSystemSettingsRepository({ callOperation: endless }).resetExecute({ confirmation: 'RESET P6VC', password: 'pw', planDigest: 'd' })).rejects.toMatchObject({ code: 'RESET_NOT_FINISHED' })
+    expect(endless).toHaveBeenCalledTimes(60)
+  })
 })

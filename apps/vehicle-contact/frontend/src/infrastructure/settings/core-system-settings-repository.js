@@ -1,6 +1,8 @@
 import { DEFAULT_STICKER_CATEGORIES, toSticker, toStickerList } from '../../domain/reference/sticker-categories.js'
 import { toLogCounts, toLogPolicy } from '../../domain/settings/log-policy.js'
 import { toPhotoPolicy } from '../../domain/media/photo-policy.js'
+
+const MAX_RESET_CALLS = 60 // 60 x ~35 s of deleting: far beyond any DEV data set
 export class SystemSettingsContractError extends Error {
   constructor() {
     super('System settings response does not match the contract')
@@ -52,10 +54,18 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
       return { phrase: d.phrase, planDigest: d.planDigest, deleteByTable: counts(d.deleteByTable), keptByTable: counts(d.keptByTable),
         deleteTotal: Number(d.deleteTotal) || 0, driveFiles: Number(d.driveFiles) || 0 }
     },
-    async resetExecute({ confirmation, password, planDigest, keepUsers = true, keepCampaigns = false }) {
-      const response = await callOperation('system.reset.execute', { confirmation, password, planDigest, keepUsers, keepCampaigns })
-      const d = response.data
-      if (!d || !Number.isSafeInteger(d.deleted)) throw new SystemSettingsContractError()
+    // paged reset (VC-ADR-060): the core deletes for ~35 s per call and answers more:true until done — call again with the
+    // same values (at most MAX_RESET_CALLS times); onProgress(deletedSoFar) lets the page show the count
+    async resetExecute({ confirmation, password, planDigest, keepUsers = true, keepCampaigns = false, onProgress = () => {} }) {
+      let d
+      for (let call = 0; call < MAX_RESET_CALLS; call++) {
+        const response = await callOperation('system.reset.execute', { confirmation, password, planDigest, keepUsers, keepCampaigns })
+        d = response.data
+        if (!d || !Number.isSafeInteger(d.deleted)) throw new SystemSettingsContractError()
+        onProgress(d.deleted)
+        if (d.more !== true) break
+      }
+      if (d.more === true) throw Object.assign(new Error('RESET_NOT_FINISHED'), { code: 'RESET_NOT_FINISHED' })
       return { deleted: d.deleted, drive: { status: String(d.drive?.status || ''), trashed: Number(d.drive?.trashed) || 0, more: d.drive?.more === true } }
     },
     async updateLogPolicy({ policy, signal }) {
