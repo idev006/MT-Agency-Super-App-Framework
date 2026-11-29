@@ -4,8 +4,8 @@
 
 ## 1. Authority and scope
 - Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md).
-- API operations: `vehicles.cancel`, `retention.listDue` (API v1 JSON envelope, GAS POST except public health GET).
-- Implementation: `backend/gas/src/application/use-cases/VehicleOperations.js`, `backend/gas/src/application/use-cases/MediaRetentionOperations.js`; server permission source `backend/gas/src/api/controllers/OperationController.js`.
+- API operations: `vehicles.cancel`, `retention.listDue` (API v1 JSON envelope: POST to p6vc-core `/api/frontend`, `system.health` also GET).
+- Implementation (p6vc-core): `backend/core/src/use-cases/vehicle-admin.mjs`, `backend/core/src/use-cases/photos-retention-audit.mjs`; router checks, DTO gate and permissions `backend/core/src/facade/operations.mjs` + `backend/core/src/lib/api/controllers/OperationController.js`.
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec).
 
 ## 2. Preconditions
@@ -27,7 +27,7 @@ Unauthorized cancel, missing policy, already inactive vehicle, legal hold or not
 ## 6. Acceptance trace
 - Test case IDs: `ACTOR-06`, `EDGE-07`, `GAS-FLOW.CANCEL`.
 - Executable evidence references: `backend/gas/tests/actor-usecase-acceptance.test.mjs`, `backend/gas/tests/acceptance-failures.test.mjs`.
-- Aggregate PR #110 / bf3553d live DEV evidence covers 56/56 API operations (97/97 checks); it does not prove every business branch, external provider/device behavior, destructive retention execution, browser/business UAT or production approval.
+- Live evidence (2026-11-29, backend 0.9.75 / FE 0.9.27, main `e6870af`): the live suite through p6vc-core covers **64/64 operations** (112/112 checks, DATA_PROOF read back from Firestore), plus the live UI journey 11/11 and 58 page views. It does not prove every business branch, an external provider or device, destructive retention execution, business UAT or production approval.
 - FE status: **C3_CANCEL_WIRED / LIVE_API_VERIFIED / BROWSER_UAT_OPEN**; retention scheduling/notification and business acceptance are not delivered by that wiring.
 
 ## 7. Development notes / explicit gaps
@@ -37,7 +37,7 @@ Baseline envisions DELETION_PENDING_APPROVAL + notification trigger; current imp
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
 
 
-**Evidence classification:** Source-reviewed implementation model plus scoped live DEV API evidence (GAS V48, backend 0.9.1). It is NOT browser/business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
+**Evidence classification:** Source-reviewed model of the code that runs today (p6vc-core on Cloud Run, Firestore, GAS media bridge for Drive), plus scoped live DEV evidence through the core (2026-11-29, backend 0.9.75). It is NOT business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
 
 ## 9. GitHub Mermaid Preview
 
@@ -46,26 +46,25 @@ sequenceDiagram
   autonumber
   actor Admin as REGISTRATION_ADMIN
   actor Sys as SYSTEM_ADMIN
-  participant FE as Vue Admin
-  participant API as GAS API
-  participant Vehicle as VehicleOperations
-  participant Retention as MediaRetentionOperations
-  participant DB as Sheets
-  Admin->>FE: Cancel registered vehicle
-  FE->>API: vehicles.cancel(vehicleId,session)
-  API->>API: Require vehicle.update
-  Vehicle->>DB: Lock, require ACTIVE and retention_days
-  alt Valid cancellation
-    Vehicle->>DB: Set INACTIVE and increment version
-    Vehicle->>DB: Revoke all active QR and create WAITING_RETENTION job
-    Vehicle->>DB: Append cancellation audit
-    API-->>FE: vehicle INACTIVE
-  else Invalid state or policy
-    API-->>FE: Error, do not expose cancelled vehicle
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Vehicle as use-cases/vehicle-admin.mjs
+  participant Retention as use-cases/photos-retention-audit.mjs
+  participant DB as Firestore
+  Admin->>FE: Cancel a registered vehicle
+  FE->>Core: vehicles.cancel(vehicleId)
+  Core->>Core: Session check, require vehicle.update
+  Vehicle->>DB: ACTIVE vehicle with its version + its ACTIVE QR rows
+  alt Cancellable
+    Vehicle->>DB: ONE commit: vehicle INACTIVE, every ACTIVE QR revoked, WAITING_RETENTION job, audit
+    Core-->>FE: INACTIVE
+  else Not an ACTIVE vehicle or no retention policy
+    Core-->>FE: NOT_FOUND / RETENTION_POLICY_NOT_CONFIGURED
   end
-  Sys->>API: retention.listDue(limit)
-  API->>API: Require retention.read
-  Retention->>DB: Read due jobs, exclude legal_hold
-  API-->>Sys: Due jobs list
-  Note over API,DB: Automatic scheduler/notification specified in baseline is not implemented
+  Sys->>FE: Open retention
+  FE->>Core: retention.listDue(limit)
+  Core->>Core: Require retention.read
+  Retention->>DB: Due WAITING_RETENTION jobs without a legal hold
+  Core-->>FE: Due jobs
+  Note over Core,DB: No scheduler or notification yet: an admin opens the list
 ```

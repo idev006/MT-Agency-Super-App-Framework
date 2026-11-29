@@ -1,25 +1,32 @@
 sequenceDiagram
   autonumber
   actor Admin as SYSTEM_ADMIN
-  participant FE as Vue Admin UI
-  participant API as GAS API / RBAC
-  participant Users as IdentityOperations
-  participant DB as Sheets
-  Admin->>FE: Manage user account
-  FE->>API: users.list / users.create
-  API->>API: Require users.manage
-  alt Authorized create
-    API->>Users: Hash temp password; normalize username
-    Users->>DB: Script lock, deduplicate vc_users
-    Users->>DB: Insert vc_users + default STAFF role
-    Users->>DB: Append vc_change_audit
-    API-->>FE: userId
-    FE->>API: users.update / users.assignRoles
-    API->>Users: Verify role allowlist and self-demotion
-    Users->>DB: Replace vc_user_roles; revoke user sessions
-    API-->>FE: Updated roles
-    FE->>API: users.suspend
-    Users->>DB: Suspend vc_users; revoke all sessions; audit
-  else Duplicate / unauthorized / invalid role
-    API-->>FE: DUPLICATE_USERNAME / FORBIDDEN / INVALID_ROLES
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Users as use-cases/identity-admin.mjs
+  participant DB as Firestore
+  Admin->>FE: Open users and roles
+  FE->>Core: users.list(page, pageSize, status, role, q)
+  Core->>Core: Session check, require users.manage
+  Core->>Users: usersList
+  Users->>DB: Users, roles and organization names
+  Core-->>FE: One page of users
+  Admin->>FE: Create a user
+  FE->>Core: users.create(username, displayName, temporaryPassword)
+  alt New username
+    Users->>DB: User (peppered hash, change required) + default STAFF role + audit in one commit
+    Core-->>FE: userId
+    FE->>Core: users.update(userId, displayName, organizationId)
+    Users->>DB: Updated user + audit in one commit
+    FE->>Core: users.assignRoles(userId, roles)
+    Users->>DB: Journal PREPARED, replace vc_user_roles, journal APPLIED
+    Users->>DB: Revoke every session of the user (new roles at next sign-in)
+    Core-->>FE: roles
+    FE->>Core: users.suspend(userId)
+    Users->>DB: SUSPENDED + audit, every session revoked
+    FE->>Core: users.reactivate(userId)
+    Users->>DB: SUSPENDED to ACTIVE + audit (old sessions stay revoked)
+  else Duplicate username, invalid role or not allowed
+    Core-->>FE: DUPLICATE_USERNAME / INVALID_ROLES / SELF_DEMOTION_DENIED / FORBIDDEN
   end
+  Note over Users,DB: A role write that stops halfway is converged on the next call (B2B journal recovery)

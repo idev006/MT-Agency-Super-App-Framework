@@ -1,17 +1,24 @@
 {
   "documentId": "P6VC-UC-CATALOG-001",
-  "version": "1.1.0-handoff",
-  "date": "2026-11-22",
-  "source": "API v1 inventory; verified PR #110 / main bf3553d; live DEV GAS V48 backend 0.9.1",
+  "version": "1.2.0",
+  "date": "2026-11-29",
+  "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 56,
-    "sessionProtectedOperations": 50,
-    "rbacChecks": 250,
-    "testsPassed": "97/97 = 11 public + 14 Worker + 72 authenticated direct-GAS",
-    "operationCoverage": "56/56",
-    "cleanup": "7/7",
-    "scope": "DEV synthetic API verification; not browser/business UAT, destructive retention execution, real OIDC provider, physical QR, PDPA/security or production release approval"
+    "operations": 64,
+    "sessionProtectedOperations": 58,
+    "publicOperations": [
+      "system.health",
+      "auth.login",
+      "auth.googleLogin",
+      "campaigns.validate",
+      "registrations.submit",
+      "photos.upload"
+    ],
+    "testsPassed": "live suite 112/112 through p6vc-core + DATA_PROOF (Firestore read-back); live UI journey 11/11 + 58 page views",
+    "operationCoverage": "64/64",
+    "verifiedOn": "2026-11-29 (full test PASS 12/12)",
+    "scope": "DEV synthetic data; not business UAT, destructive retention execution, real OIDC provider, physical QR, PDPA/security or production release approval"
   },
   "cases": [
     {
@@ -47,7 +54,8 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/IdentityOperations.js"
+        "backend/core/src/lib/application/flows/AuthFlows.js",
+        "backend/core/src/lib/application/flows/SessionAuthorizeFlow.js"
       ],
       "testSources": [
         "backend/gas/tests/auth-session-integration.test.mjs"
@@ -80,7 +88,8 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/IdentityOperations.js"
+        "backend/core/src/lib/application/flows/AuthFlows.js",
+        "backend/core/src/use-cases/identity-admin.mjs"
       ],
       "testSources": [
         "backend/gas/tests/auth-session-integration.test.mjs",
@@ -113,7 +122,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/IdentityOperations.js"
+        "backend/core/src/lib/application/flows/AuthFlows.js"
       ],
       "testSources": [
         "backend/gas/tests/auth-session-integration.test.mjs"
@@ -151,7 +160,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/IdentityOperations.js"
+        "backend/core/src/use-cases/identity-admin.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -161,7 +170,7 @@
     {
       "id": "UC-ADMIN-02",
       "title": "Police hierarchy and external organization master",
-      "actor": "SYSTEM_ADMIN (write) / STAFF or REGISTRATION_ADMIN (read)",
+      "actor": "SYSTEM_ADMIN (write) / every role with organizations.read: SYSTEM_ADMIN, REGISTRATION_ADMIN, STAFF (read)",
       "ops": [
         "organizations.list",
         "organizations.create",
@@ -185,7 +194,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/AdministrationOperations.js"
+        "backend/core/src/use-cases/identity-admin.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -223,8 +232,9 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/api/routes/Router.js",
-        "backend/core/src/lib/application/use-cases/AdministrationOperations.js"
+        "backend/core/src/lib/api/groups/system/SystemGroup.js",
+        "backend/core/src/use-cases/settings.mjs",
+        "backend/core/src/use-cases/system-reset.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-rbac-matrix.test.mjs"
@@ -256,7 +266,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/AdministrationOperations.js"
+        "backend/core/src/use-cases/identity-admin.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -284,7 +294,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/AdministrationOperations.js"
+        "backend/core/src/lib/application/flows/RegistrationFlows.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -316,7 +326,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/lib/application/flows/RegistrationFlows.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -357,8 +367,8 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/ReferenceOperations.js",
-        "backend/core/src/lib/application/use-cases/VehicleOperations.js"
+        "backend/core/src/lib/application/flows/RegistrationFlows.js",
+        "backend/core/src/lib/application/flows/RegistrationSubmitFlow.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
@@ -396,9 +406,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/VehicleOperations.js",
-        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js",
-        "backend/core/src/lib/infrastructure/media/DrivePhotos.js"
+        "backend/core/src/use-cases/registration-review.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -408,7 +416,7 @@
     {
       "id": "UC-VEH-01",
       "title": "Authorized vehicle registry, plate search, details and disclosure",
-      "actor": "STAFF / REGISTRATION_ADMIN with read permissions; SYSTEM_ADMIN / REGISTRATION_ADMIN with vehicle.list for the admin registry",
+      "actor": "STAFF / REGISTRATION_ADMIN / SYSTEM_ADMIN (lookup, detail, contacts, photos, history); SYSTEM_ADMIN / REGISTRATION_ADMIN with vehicle.list for the registry",
       "ops": [
         "vehicles.lookup",
         "vehicles.list",
@@ -444,8 +452,9 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/VehicleOperations.js",
-        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/lib/application/flows/VehicleReadFlows.js",
+        "backend/core/src/use-cases/vehicle-list.mjs",
+        "backend/core/src/use-cases/photos-retention-audit.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
@@ -478,7 +487,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/VehicleOperations.js"
+        "backend/core/src/use-cases/vehicle-admin.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -514,7 +523,8 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/VehicleOperations.js"
+        "backend/core/src/use-cases/vehicle-admin.mjs",
+        "backend/core/src/use-cases/vehicle-own-list.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -524,7 +534,7 @@
     {
       "id": "UC-QR-01",
       "title": "Authenticated QR scan and resolve",
-      "actor": "STAFF / REGISTRATION_ADMIN",
+      "actor": "Anyone scanning a sticker (landing page, no vehicle data); STAFF / REGISTRATION_ADMIN / SYSTEM_ADMIN with vehicle.lookup (qr.resolve)",
       "ops": [
         "qr.resolve"
       ],
@@ -547,7 +557,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/VehicleOperations.js"
+        "backend/core/src/lib/application/flows/VehicleReadFlows.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -587,8 +597,9 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/VehicleOperations.js",
-        "backend/core/src/lib/application/use-cases/VehicleListOperations.js"
+        "backend/core/src/use-cases/qr-manage.mjs",
+        "backend/core/src/use-cases/qr-history.mjs",
+        "backend/core/src/use-cases/vehicle-list.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
@@ -620,7 +631,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/use-cases/photos-retention-audit.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -654,8 +665,8 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/VehicleOperations.js",
-        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/use-cases/vehicle-admin.mjs",
+        "backend/core/src/use-cases/photos-retention-audit.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
@@ -694,7 +705,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/use-cases/photos-retention-audit.mjs"
       ],
       "testSources": [
         "backend/gas/tests/acceptance-failures.test.mjs"
@@ -725,7 +736,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/use-cases/photos-retention-audit.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"

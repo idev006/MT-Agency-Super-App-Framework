@@ -1,11 +1,11 @@
 # UC-VEH-01 — Authorized vehicle registry, plate search, details and disclosure
 **Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN
-**Actor:** STAFF / REGISTRATION_ADMIN with read permissions; SYSTEM_ADMIN / REGISTRATION_ADMIN with `vehicle.list` for the admin registry
+**Actor:** STAFF / REGISTRATION_ADMIN / SYSTEM_ADMIN (lookup, detail, contacts, photos, history); SYSTEM_ADMIN / REGISTRATION_ADMIN with vehicle.list for the registry
 
 ## 1. Authority and scope
 - Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md).
-- API operations: `vehicles.lookup`, `vehicles.list`, `vehicles.detail`, `vehicles.history`, `contacts.read`, `photos.list`, `vehicles.photo` (API v1 JSON envelope, GAS POST except public health GET).
-- Implementation: `backend/gas/src/application/use-cases/VehicleOperations.js`, `backend/gas/src/application/use-cases/MediaRetentionOperations.js`; server permission source `backend/gas/src/api/controllers/OperationController.js`.
+- API operations: `vehicles.lookup`, `vehicles.list`, `vehicles.detail`, `vehicles.history`, `contacts.read`, `photos.list`, `vehicles.photo` (API v1 JSON envelope: POST to p6vc-core `/api/frontend`, `system.health` also GET).
+- Implementation (p6vc-core): `backend/core/src/lib/application/flows/VehicleReadFlows.js`, `backend/core/src/use-cases/vehicle-list.mjs`, `backend/core/src/use-cases/photos-retention-audit.mjs`; router checks, DTO gate and permissions `backend/core/src/facade/operations.mjs` + `backend/core/src/lib/api/controllers/OperationController.js`.
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec).
 
 ## 2. Preconditions
@@ -25,9 +25,9 @@ Unknown/inactive vehicle, missing permission, revoked session or ambiguous activ
 - `vc_change_audit`
 
 ## 6. Acceptance trace
-- Test case IDs: `ACTOR-03`, `ACTOR-04`, `GAS-AUTH-LOOKUP.STAFF`, `GAS-AUTH-CONTACT.READ`, `REG-01`…`REG-05`; aggregate live inventory `56/56`.
+- Test case IDs: `ACTOR-03`, `ACTOR-04`, `GAS-AUTH-LOOKUP.STAFF`, `GAS-AUTH-CONTACT.READ`, `REG-01`…`REG-05`; aggregate live inventory `64/64`.
 - Executable evidence references: `backend/gas/tests/actor-usecase-acceptance.test.mjs`; PR #110 live API evidence baseline `bf3553d`.
-- Aggregate PR #110 / bf3553d live DEV evidence covers 56/56 API operations (97/97 checks); it does not prove every business branch, external provider/device behavior, destructive retention execution, browser/business UAT or production approval.
+- Live evidence (2026-11-29, backend 0.9.75 / FE 0.9.27, main `e6870af`): the live suite through p6vc-core covers **64/64 operations** (112/112 checks, DATA_PROOF read back from Firestore), plus the live UI journey 11/11 and 58 page views. It does not prove every business branch, an external provider or device, destructive retention execution, business UAT or production approval.
 - FE status: **WIRED_IN_SOURCE / LIVE_API_VERIFIED / BROWSER_UAT_OPEN**; C2 search/detail and C6 permission-gated registry are wired, with drill-down conditional on `vehicle.lookup`.
 
 ## 7. Development notes / explicit gaps
@@ -37,47 +37,54 @@ Approved business baseline permits immediate contact/5-photo visibility to autho
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
 
 
-**Evidence classification:** Source-reviewed implementation model plus scoped live DEV API evidence (GAS V48, backend 0.9.1). It is NOT browser/business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
+**Evidence classification:** Source-reviewed model of the code that runs today (p6vc-core on Cloud Run, Firestore, GAS media bridge for Drive), plus scoped live DEV evidence through the core (2026-11-29, backend 0.9.75). It is NOT business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
 
 ## 9. GitHub Mermaid Preview
 
 ```mermaid
 sequenceDiagram
   autonumber
-  actor Staff
-  actor Admin as SYSTEM_ADMIN / REGISTRATION_ADMIN
-  participant FE as Vue Search + Registry
-  participant API as GAS API / Session RBAC
-  participant Search as VehicleOperations
-  participant DB as Sheets
-  opt C6 approved-vehicle admin registry
-    Admin->>FE: Browse ACTIVE vehicle registry
-    FE->>API: vehicles.list(session,page,pageSize)
-    API->>API: Require vehicle.list; reject status/ownerUserId spoof filters
-    Search->>DB: Single bounded vc_vehicles snapshot; ACTIVE only; no join
-    API-->>FE: Paginated minimal non-PII DTO; no contacts or owner id
+  actor Staff as STAFF / REGISTRATION_ADMIN / SYSTEM_ADMIN
+  actor Admin as SYSTEM_ADMIN / REGISTRATION_ADMIN (registry)
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Read as VehicleReadFlows + use-cases/vehicle-list.mjs
+  participant DB as Firestore
+  participant Bridge as GAS media bridge (Drive)
+  opt Approved-vehicle registry
+    Admin->>FE: Browse and filter the registry
+    FE->>Core: vehicles.list(filters, page, withFilterOptions)
+    Core->>Core: Session check, require vehicle.list
+    Read->>DB: Round 1: page window + COUNT + person types, round 2: labels
+    Core-->>FE: One page, no contacts
   end
   Staff->>FE: Enter plate and province
-  FE->>API: vehicles.lookup(session,plate,province)
-  API->>API: Validate session + vehicle.lookup
-  Search->>DB: Find unique ACTIVE normalized vehicle
+  FE->>Core: vehicles.lookup(plate, province)
+  Core->>Core: Session check, require vehicle.lookup
+  Read->>DB: ACTIVE vehicle by business key + lookup audit in the same round
   alt Vehicle found
-    Search->>DB: Append lookup audit
-    opt Contact and photos permissions exist
-      Search->>DB: Read active contact and five photo metadata
+    Core-->>FE: Vehicle view (permitted fields only)
+    FE->>Core: vehicles.detail(vehicleId)
+    Read->>DB: Round 1: vehicle, sticker list, audit. Round 2: 360 view by permission
+    Core-->>FE: Detail with contacts, photo links, sticker, history summary
+    opt Contact needed separately
+      FE->>Core: contacts.read(vehicleId)
+      Read->>DB: ACTIVE contacts + CONTACT audit (always kept)
     end
-    API-->>FE: Vehicle DTO with permitted fields
-    FE->>API: vehicles.detail / contacts.read / photos.list / vehicles.photo
-    API->>DB: Recheck active vehicle, access and audit
-    API-->>FE: Authorized details
-    Staff->>FE: Tap phone number to call
-    FE-->>Staff: Launch dialer via user gesture, not automatic call
-  else Not found / unauthorized / ambiguous
-    API-->>FE: Safe null / forbidden / conflict
-    FE-->>Staff: Manual fallback SOP
-  end
-  opt History permission
-    FE->>API: vehicles.history
-    API-->>FE: Limited change audit
+    opt Photos
+      FE->>Core: photos.list(vehicleId)
+      Read->>DB: ACTIVE photo rows with Drive links
+      FE->>Core: vehicles.photo(vehicleId, photoId)
+      Read->>Bridge: Read one photo + PHOTO audit (log policy)
+    end
+    opt History permission
+      FE->>Core: vehicles.history(vehicleId)
+      Read->>DB: Last 100 change-audit entries
+    end
+    Staff->>FE: Tap the phone number
+    FE-->>Staff: The dialer opens by the user tap, never by itself
+  else Not found or not allowed
+    Core-->>FE: null (the miss is logged too) / FORBIDDEN
+    FE-->>Staff: Manual fallback
   end
 ```

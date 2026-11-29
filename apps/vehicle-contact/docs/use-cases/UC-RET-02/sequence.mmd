@@ -2,39 +2,37 @@ sequenceDiagram
   autonumber
   actor Sys as SYSTEM_ADMIN
   actor Worker as RETENTION_WORKER
-  participant API as GAS API / RBAC
-  participant Retention as MediaRetentionOperations
-  participant DB as Sheets
-  participant Drive as Google Drive
-  Sys->>API: retention.approve(jobId)
-  API->>API: Require retention.delete.approve
-  Retention->>DB: Lock, check due and legal_hold false
-  alt Authorized approval
-    Retention->>DB: Set DELETION_APPROVED and append audit
-    API-->>Sys: approved true
-  else Hold, not due or invalid state
-    API-->>Sys: RETENTION_NOT_APPROVABLE
+  participant Core as p6vc-core /api/frontend
+  participant Retention as use-cases/photos-retention-audit.mjs
+  participant DB as Firestore
+  participant Bridge as GAS media bridge (Drive)
+  Sys->>Core: retention.approve(jobId)
+  Core->>Core: Session check, require retention.delete.approve
+  alt Due and no legal hold
+    Retention->>DB: DELETION_APPROVED + audit
+    Core-->>Sys: approved true
+  else Hold, not due or wrong state
+    Core-->>Sys: RETENTION_NOT_APPROVABLE
   end
-  Worker->>API: retention.listExecutable(session,page,pageSize)
-  API->>API: Require retention.worker
-  Retention->>DB: Bounded approved/failed, due, non-hold job snapshot
-  API-->>Worker: Job IDs, status, attempts and lastError
-  Worker->>API: retention.execute(jobId)
-  API->>API: Require retention.worker and destructive feature flag
-  alt Destructive execution disabled
-    API-->>Worker: RETENTION_EXECUTION_DISABLED; no Drive/Sheets deletion
-  else Explicitly enabled isolated staging execution
-    Retention->>DB: Mark DELETION_IN_PROGRESS and increment attempts
-    alt Deletion completes
-      Retention->>Drive: Trash all linked photo files
-      Retention->>DB: Delete dependent rows; preserve required audit
-      Retention->>DB: Mark DELETION_COMPLETED
-      API-->>Worker: DELETION_COMPLETED
-    else Storage or write failure
-      Retention->>DB: Mark DELETION_FAILED and persist last_error
-      API-->>Worker: DELETION_RETRY_REQUIRED
+  Worker->>Core: retention.listExecutable(page, pageSize)
+  Core->>Core: Require retention.worker
+  Retention->>DB: Approved or failed, approved by someone, due, no hold
+  Core-->>Worker: Job ids, status, attempts, lastError
+  Worker->>Core: retention.execute(jobId)
+  alt Execution switched off (Cloud Run default)
+    Core-->>Worker: RETENTION_EXECUTION_DISABLED, nothing deleted
+  else Switched on by the composition root
+    Retention->>Bridge: Trash every photo file of the vehicle
+    Retention->>DB: Remove the vehicle rows (change and lookup audits kept)
+    alt Every step succeeds
+      Retention->>DB: DELETION_COMPLETED
+      Core-->>Worker: DELETION_COMPLETED
+    else Any failure
+      Retention->>DB: DELETION_FAILED + last_error
+      Core-->>Worker: DELETION_RETRY_REQUIRED
     end
   end
-  Worker->>API: retention.jobStatus(jobId)
-  API-->>Worker: Current status, attempts and lastError for job-tracked retry
-  Note over Retention,Drive: B2 retry evidence delivered; destructive execution remains disabled/gated and unaccepted
+  Worker->>Core: retention.jobStatus(jobId)
+  Core->>Core: Require retention.read
+  Core-->>Worker: Status, attempts, lastError
+  Note over Retention,Bridge: Permanent deletion stays switched off until the owner and legal approve it

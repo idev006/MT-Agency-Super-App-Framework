@@ -1,32 +1,31 @@
 sequenceDiagram
   autonumber
-  actor User
+  actor User as Signed-in user
   actor Admin as SYSTEM_ADMIN
-  participant FE as Vue Client
-  participant API as GAS API
-  participant Identity as IdentityOperations
-  participant Session as SessionService
-  participant DB as Sheets
-  User->>FE: Submit old and new password
-  FE->>API: auth.changePassword with sessionToken
-  API->>Session: authorize allowPasswordChange
-  API->>Identity: Validate old password / hash new
-  alt Old password valid
-    Identity->>DB: Update vc_users hash and change_required false
-    Identity->>DB: Append password-change audit
-    Identity->>Session: revokeUser(userId)
-    Session->>DB: Revoke all active vc_sessions
-    API-->>FE: changed true, reauthenticate true
-  else Invalid old password
-    API-->>FE: INVALID_CREDENTIALS
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Auth as AuthFlows
+  participant Users as use-cases/identity-admin.mjs
+  participant DB as Firestore
+  User->>FE: Submit the current and a new password
+  FE->>Core: auth.changePassword(oldPassword, newPassword)
+  Core->>Core: Session check (allowed while a password change is required)
+  Core->>Auth: changePasswordFlow
+  alt Current password valid and the new one meets the policy
+    Auth->>DB: New peppered hash, change_required false, audit
+    Auth->>DB: Revoke every ACTIVE session of the user (revokeUserFlow)
+    Core-->>FE: changed true, sign in again
+  else Wrong current password or a weak new one
+    Core-->>FE: INVALID_CREDENTIALS / INVALID_PASSWORD
   end
-  Admin->>API: users.resetPassword(userId,tempPassword)
-  API->>Session: Require users.manage
+  Admin->>FE: Reset a user password
+  FE->>Core: users.resetPassword(userId, temporaryPassword)
+  Core->>Core: Session check, require users.manage
   alt Allowed
-    API->>Identity: resetPassword()
-    Identity->>DB: Replace hash, set change_required true
-    Identity->>Session: Revoke all sessions
-    API-->>Admin: reset true
-  else Forbidden
-    API-->>Admin: FORBIDDEN
+    Core->>Users: usersResetPassword
+    Users->>DB: New hash, change_required true + audit in one commit
+    Users->>DB: Revoke every session of that user
+    Core-->>FE: reset true
+  else Not allowed
+    Core-->>FE: FORBIDDEN
   end

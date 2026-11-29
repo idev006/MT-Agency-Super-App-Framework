@@ -1,30 +1,38 @@
 sequenceDiagram
   autonumber
   actor Admin as REGISTRATION_ADMIN
-  participant FE as Vue Approval UI
-  participant API as GAS API / RBAC
-  participant Review as VehicleOperations
-  participant DB as Sheets
-  Admin->>FE: Open pending applications
-  FE->>API: registrations.listPending / detail
-  API->>API: Require vehicle.registration.approve
-  API->>DB: Read pending application and 5 media refs
-  API-->>FE: Review details and photo references
-  Admin->>FE: Open photo evidence (hero + thumbnails)
-  FE->>API: registrations.photo(requestId,photoId)
-  API->>DB: Verify photo belongs to request snapshot and append access audit
-  API-->>FE: Base64 image bytes rendered in memory only
-  Admin->>FE: Inspect plate photo then approve or reject
-  FE->>API: registrations.review(decision,platePhotoVerified)
-  API->>Review: Acquire ScriptLock and reload pending state
-  alt Approve with verified plate and no active duplicate
-    Review->>DB: Create ACTIVE vehicle + primary contact + five photos
-    Review->>DB: Insert QR digest, update review status and append audit
-    API-->>FE: APPROVED and one-time QR token
-  else Reject
-    Review->>DB: Mark REJECTED and append audit
-    API-->>FE: REJECTED (campaign quota remains used)
-  else Unauthorized, unreadable plate, conflict
-    API-->>FE: FORBIDDEN / PLATE_PHOTO_NOT_VERIFIED / conflict
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Review as use-cases/registration-review.mjs
+  participant DB as Firestore
+  participant Bridge as GAS media bridge (Drive)
+  Admin->>FE: Open the pending queue
+  FE->>Core: registrations.listPending(page, pageSize)
+  Core->>Core: Session check, require vehicle.registration.approve
+  Review->>DB: One page window + COUNT in one round
+  Core-->>FE: Pending requests
+  FE->>Core: registrations.detail(requestId)
+  Review->>DB: The request and its five photos
+  Core-->>FE: Request details + Drive links of each photo
+  opt Photo not shown by link
+    FE->>Core: registrations.photo(requestId, photoId)
+    Review->>Bridge: Read the file
+    Review->>DB: Photo access audit (log policy)
+    Core-->>FE: Image bytes
   end
-  Note over Review,DB: Approval multi-write recovery not yet fully proven on abrupt timeout
+  Admin->>FE: Check the plate photo, pick the person type, approve or reject
+  FE->>Core: registrations.review(requestId, decision, platePhotoVerified, stickerCategory)
+  Review->>DB: Request with its version + ACTIVE vehicles with this plate + province
+  alt Approve, plate verified, live person type, no ACTIVE duplicate
+    Review->>DB: ONE commit: ACTIVE vehicle, primary contact, five photos, ACTIVE QR (derived token), request APPROVED, audit
+    Core-->>FE: APPROVED, vehicleId, one-time QR code
+  else Reject
+    Review->>DB: Request REJECTED + audit (the quota stays used)
+    Core-->>FE: REJECTED
+  else A concurrent review committed first
+    Review->>DB: Re-read (WRITE_CONFLICT)
+    Core-->>FE: The same decision replays, a different one is refused
+  else Plate not verified, no person type, duplicate or not allowed
+    Core-->>FE: PLATE_PHOTO_NOT_VERIFIED / STICKER_CATEGORY_REQUIRED / DUPLICATE_VEHICLE / FORBIDDEN
+  end
+  Note over Review,Bridge: After approval the photos move into the vehicle folder in Drive (best effort, VC-ADR-050)

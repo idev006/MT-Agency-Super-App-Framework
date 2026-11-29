@@ -4,8 +4,8 @@
 
 ## 1. Authority and scope
 - Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md).
-- API operations: `references.registration`, `registrations.submit` (API v1 JSON envelope, GAS POST except public health GET).
-- Implementation: `backend/gas/src/application/use-cases/ReferenceOperations.js`, `backend/gas/src/application/use-cases/VehicleOperations.js`; server permission source `backend/gas/src/api/controllers/OperationController.js`.
+- API operations: `references.registration`, `registrations.submit` (API v1 JSON envelope: POST to p6vc-core `/api/frontend`, `system.health` also GET).
+- Implementation (p6vc-core): `backend/core/src/lib/application/flows/RegistrationFlows.js`, `backend/core/src/lib/application/flows/RegistrationSubmitFlow.js`; router checks, DTO gate and permissions `backend/core/src/facade/operations.mjs` + `backend/core/src/lib/api/controllers/OperationController.js`.
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec).
 
 ## 2. Preconditions
@@ -31,17 +31,17 @@ Duplicate plate+province, invalid campaign, staged photo mismatch, quota exhaust
 ## 6. Acceptance trace
 - Test case IDs: `ACTOR-03`, `EDGE-01`, `EDGE-03`, `EDGE-04`, `EDGE-09`, `GAS-FLOW.REGISTRATION_SUBMIT`, `REF-CATALOG-01`.
 - Executable evidence references: `backend/gas/tests/actor-usecase-acceptance.test.mjs`, `backend/gas/tests/reference-data.test.mjs`.
-- Aggregate PR #110 / bf3553d live DEV evidence covers 56/56 API operations (97/97 checks); it does not prove every business branch, external provider/device behavior, destructive retention execution, browser/business UAT or production approval.
+- Live evidence (2026-11-29, backend 0.9.75 / FE 0.9.27, main `e6870af`): the live suite through p6vc-core covers **64/64 operations** (112/112 checks, DATA_PROOF read back from Firestore), plus the live UI journey 11/11 and 58 page views. It does not prove every business branch, an external provider or device, destructive retention execution, business UAT or production approval.
 - FE status: **WIRED_IN_SOURCE / LIVE_API_VERIFIED / BROWSER_UAT_OPEN**; assisted intake, campaign validation, five responsive photo inputs and idempotent submit are recorded in [FE-REGISTRATION-INTAKE-01 evidence](../../FRONTEND_FE_REGISTRATION_INTAKE_01_EVIDENCE_20261120.md).
 
 ## 7. Development notes / explicit gaps
-Exactly one primary contact is created only during approval. Sheets compensation is not atomic database rollback. B2 automatic reconciliation is delivered for retryable submit state, but manual quota/ambiguous recovery remains required and is not blanket business or production acceptance.
+Exactly one primary contact is created only during approval. Since W1 a submit is ONE all-or-nothing Firestore commit (request, claimed photos, quota under a campaign version guard, idempotency result, APPLIED journal), so it is never partly written; the reconciliation of an orphan left by the retired GAS engine stays for old rows.
 
 ## 8. Approval conditions
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
 
 
-**Evidence classification:** Source-reviewed implementation model plus scoped live DEV API evidence (GAS V48, backend 0.9.1). It is NOT browser/business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
+**Evidence classification:** Source-reviewed model of the code that runs today (p6vc-core on Cloud Run, Firestore, GAS media bridge for Drive), plus scoped live DEV evidence through the core (2026-11-29, backend 0.9.75). It is NOT business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
 
 ## 9. GitHub Mermaid Preview
 
@@ -49,50 +49,32 @@ Traceability check PASS; frontend API adapter request/response and errors match 
 sequenceDiagram
   autonumber
   actor Registrant
-  participant FE as Vue Registration Form
-  participant API as GAS API
-  participant Ref as ReferenceOperations
-  participant Reg as VehicleOperations
-  participant DB as Google Sheets
-  opt Assisted intake with verified admin session
-    FE->>API: references.registration
-    API->>Ref: Require vehicle.registration.approve
-    Ref->>DB: Read active canonical values and organizations
-    Ref-->>FE: mode, version, lists, policies
+  actor Admin as REGISTRATION_ADMIN (assisted intake)
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Reg as RegistrationFlows + RegistrationSubmitFlow
+  participant DB as Firestore
+  opt Assisted intake by a signed-in admin
+    Admin->>FE: Open the intake form
+    FE->>Core: references.registration
+    Core->>Core: Session check, require vehicle.registration.approve
+    Reg->>DB: Reference lists (5 min memo), ACTIVE organizations, enforcement setting
+    Core-->>FE: Mode, version, lists, person types
   end
-  Registrant->>FE: Submit vehicle, contact, five photoIds, idempotencyKey
-  FE->>API: registrations.submit(payload,campaignToken)
-  API->>Reg: Validate DTO and business fields
-  Reg->>DB: Acquire ScriptLock
-  Reg->>DB: Check campaign, digest and idempotency
-  opt Retry finds timed-out partial submit without idempotency result
-    Reg->>DB: State-driven reconciliation: remove orphan request and restore CLAIMED photos
-    Reg->>DB: Mark journal RECOVERY_REQUIRED with recovery evidence and quotaCheck MANUAL
-    alt Reconciliation cleanup fails
-      Reg-->>FE: OPERATION_RECOVERY_REQUIRED; use manual recovery runbook
-    else Cleanup completes; retry may continue
-      Note over Reg,DB: Ambiguous campaign quota still requires manual runbook verification
-    end
-  end
-  alt Completed identical submission
-    DB-->>Reg: Stored result
-    Reg-->>FE: Same requestId and vehicleId
+  Registrant->>FE: Submit vehicle, contact, five photo ids, idempotencyKey
+  FE->>Core: registrations.submit(payload)
+  Core->>Reg: registrationSubmitFlow
+  Reg->>DB: One parallel round: campaign, idempotency row, reference lists, vehicles with this plate + province, staged photos
+  alt Same idempotency key already committed
+    Core-->>FE: The same requestId (replay)
   else New valid submission
-    Reg->>DB: Check quota, org, plate+province and five STAGED slots
-    Reg->>DB: Insert vc_operation_journal PREPARED
-    Reg->>DB: Insert PENDING_APPROVAL registration
-    Reg->>DB: Mark five photos CLAIMED and increment quota
-    Reg->>DB: Insert completed idempotency response
-    Reg->>DB: Mark journal APPLIED
-    Reg-->>FE: requestId, vehicleId, PENDING_APPROVAL
-  else Validation conflict
-    Reg-->>FE: CAMPAIGN_INVALID / DUPLICATE_VEHICLE / conflict
+    Reg->>DB: ONE commit: PENDING_APPROVAL request, five photos CLAIMED, quota +1 (campaign version guard), idempotency result, APPLIED journal
+    Core-->>FE: requestId, PENDING_APPROVAL
+  else Campaign changed meanwhile
+    Reg->>DB: Re-read and retry (at most 4 times)
+    Core-->>FE: CAMPAIGN_BUSY if it stays busy
+  else Invalid campaign, values not in the lists or an ACTIVE duplicate vehicle
+    Core-->>FE: CAMPAIGN_INVALID / INVALID_REFERENCE_VALUE / DUPLICATE_VEHICLE / IDEMPOTENCY_CONFLICT
   end
-  opt Caught write exception after PREPARED
-    Reg->>DB: Best-effort reverse compensation under lock
-    Reg->>DB: Journal ROLLED_BACK or RECOVERY_REQUIRED
-    Reg-->>FE: Safe error
-  end
-  Reg->>DB: Release lock and flush
-  Note over Reg,DB: B2 automates retry state cleanup; quota/ambiguous recovery remains manual, not atomic rollback
+  Note over Reg,DB: All or nothing: a submit is never partly written. An orphan from an older engine is reconciled on retry
 ```

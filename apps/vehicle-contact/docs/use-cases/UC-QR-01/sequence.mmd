@@ -1,21 +1,27 @@
 sequenceDiagram
   autonumber
-  actor Staff
-  participant FE as Vue Scanner
-  participant API as GAS API / Session RBAC
-  participant QR as VehicleOperations
-  participant DB as Sheets
-  Staff->>FE: Camera scan QR
-  FE->>FE: Extract opaque token; no contact in QR payload
-  FE->>API: qr.resolve(sessionToken,token)
-  API->>API: Require vehicle.lookup and valid session
-  QR->>QR: Check token syntax and hash digest
-  QR->>DB: Read vc_qr_tokens and linked vehicle
-  alt ACTIVE token and ACTIVE vehicle
-    QR->>DB: Record lookup audit
-    QR->>DB: Read permitted contacts/photos
-    API-->>FE: Authorized vehicle DTO
-  else Unknown, revoked or inactive vehicle
-    API-->>FE: Null or INVALID_QR
-    FE-->>Staff: Show safe no-match / manual fallback
+  actor Public as Anyone with a phone camera
+  actor Staff as STAFF / REGISTRATION_ADMIN / SYSTEM_ADMIN
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Read as VehicleReadFlows
+  participant DB as Firestore
+  Public->>FE: Scan the sticker (link to the web app, /q/ + code)
+  alt Not signed in
+    FE-->>Public: Landing page without any vehicle data, how to reach an officer
+  else Signed-in officer
+    FE->>FE: Go to the QR check page, drop the code from the URL
+  end
+  Staff->>FE: Scan with the in-app scanner or open the link
+  FE->>Core: qr.resolve(token)
+  Core->>Core: Session check, require vehicle.lookup
+  Core->>Read: qrResolveFlow (64-hex code, digest lookup)
+  Read->>DB: QR row by digest, its vehicle, lookup audit
+  alt ACTIVE QR and ACTIVE vehicle
+    Core-->>FE: Vehicle view (permitted fields)
+  else Revoked QR or inactive vehicle
+    Core-->>FE: QR_REVOKED / VEHICLE_NOT_ACTIVE (no vehicle field)
+  else Unknown code
+    Core-->>FE: null
+    FE-->>Staff: Manual fallback (search by plate)
   end

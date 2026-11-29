@@ -1,33 +1,37 @@
 sequenceDiagram
   autonumber
-  actor Admin
-  participant FE as Vue QR Admin
-  participant API as GAS API
-  participant QR as VehicleOperations
-  participant DB as Sheets
-  Admin->>FE: Issue / replace / revoke token
-  FE->>API: qr.issue / qr.replace / qr.revoke
-  API->>API: Require qr.manage
-  QR->>DB: Acquire ScriptLock, require ACTIVE vehicle
-  QR->>DB: Count active tokens
-  alt Issue and no active token
-    QR->>DB: Store new token digest only
-    API-->>FE: One-time raw token
-  else Replace and at most one active
-    QR->>DB: Revoke current token immediately
-    QR->>DB: Insert newly generated digest and audit
-    API-->>FE: New one-time token
+  actor Admin as REGISTRATION_ADMIN / SYSTEM_ADMIN (qr.manage)
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant QR as use-cases/qr-manage.mjs + qr-history.mjs + vehicle-list.mjs
+  participant DB as Firestore
+  Admin->>FE: Issue, replace or revoke a vehicle QR
+  FE->>Core: qr.issue / qr.replace / qr.revoke(vehicleId, reason)
+  Core->>Core: Session check, require qr.manage
+  QR->>DB: Vehicle + its ACTIVE QR rows in one round
+  alt Issue, no ACTIVE QR
+    QR->>DB: ONE commit: new ACTIVE QR (code + digest) + audit, vehicle back to NOT_PRINTED
+    Core-->>FE: One-time code
+  else Replace
+    QR->>DB: ONE commit: revoke current, new ACTIVE QR, audit, NOT_PRINTED
+    Core-->>FE: New one-time code
   else Revoke
-    QR->>DB: Revoke active token and append audit
-    API-->>FE: revoked true/false
-  else Invalid state or unauthorized
-    API-->>FE: QR_ALREADY_ACTIVE / MULTIPLE_ACTIVE_QR / FORBIDDEN
+    QR->>DB: QR REVOKED + audit in one commit
+    Core-->>FE: revoked true
+  else Invalid state or not allowed
+    Core-->>FE: QR_ALREADY_ACTIVE / MULTIPLE_ACTIVE_QR / FORBIDDEN
   end
-  Note over QR,DB: Partial write and timeout recovery remains a release gate
-  Admin->>FE: Filter (organization, person type, not printed, plate) and print (VC-ADR-042)
-  FE->>API: vehicles.list(filters, withFilterOptions)
-  API-->>FE: Matching vehicles + organization + print state
-  FE->>API: qr.markPrinted(vehicleIds) after the admin confirms the print
-  API->>DB: Vehicles with an ACTIVE QR -> PRINTED + QR_PRINTED audit
-  API-->>FE: marked / skipped
-  Note over QR,DB: Any new ACTIVE QR puts the vehicle back to NOT_PRINTED
+  FE->>Core: qr.history(vehicleId)
+  QR->>DB: Vehicle + QR rows in parallel, then actor names
+  Core-->>FE: QR metadata only (never the code or digest)
+  Admin->>FE: Filter (unit, person type, not printed, plate) and print (VC-ADR-042)
+  FE->>Core: vehicles.list(filters, withFilterOptions)
+  Core-->>FE: Matching vehicles + print state
+  FE->>Core: qr.export(vehicleIds) up to 100
+  QR->>DB: Each vehicle ACTIVE code + sticker, one QR_EXPORTED audit row each
+  Core-->>FE: READY codes, or REISSUE_NEEDED for a QR issued before 0.9.30
+  FE->>FE: Sticker sheet (QR image made on the device)
+  FE->>Core: qr.markPrinted(vehicleIds) after the admin confirms the print
+  QR->>DB: PRINTED + QR_PRINTED audit each, in one batch
+  Core-->>FE: marked, skipped
+  Note over QR,DB: Any new ACTIVE QR puts the vehicle back to NOT_PRINTED (store rule on every write path)

@@ -1,19 +1,20 @@
 sequenceDiagram
   autonumber
   actor Registrant
-  participant FE as Vue Public Registration
-  participant API as GAS API
-  participant Campaign as Campaign Use Case
-  participant DB as Sheets
-  Registrant->>FE: Open shared campaign link
-  FE->>API: campaigns.validate(campaignToken)
-  API->>Campaign: Validate token format / hash digest
-  Campaign->>DB: Read vc_campaigns
-  alt Active, within window, below submission quota
-    Campaign-->>API: valid=true / campaignId
-    API-->>FE: Show registration form
-  else Revoked, expired, invalid, or full
-    API-->>FE: CAMPAIGN_INVALID
-    FE-->>Registrant: Form unavailable / retry later
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Reg as RegistrationFlows
+  participant DB as Firestore
+  Registrant->>FE: Open the shared link (code in the URL fragment)
+  FE->>Core: campaigns.validate(campaignToken)
+  Core->>Core: DTO gate (public, the campaign code is the credential)
+  Core->>Reg: campaignValidateFlow
+  Reg->>DB: Campaign by code digest + ACTIVE person types in one round
+  alt Active, inside its window, below its quota
+    Core-->>FE: valid true, campaignId, person types
+    FE-->>Registrant: Registration form
+  else Revoked, not open, unknown or full
+    Core-->>FE: CAMPAIGN_INVALID
+    FE-->>Registrant: Form not available
   end
-  Note over API,DB: Submit must recheck quota under LockService; never trust this precheck
+  Note over Core,DB: registrations.submit checks the campaign and quota again. This check is only a precheck

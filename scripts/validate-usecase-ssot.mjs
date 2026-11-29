@@ -19,7 +19,12 @@ assert(catalog.cases.length===20,'Sequence catalog must contain 20 use cases');
 assert(new Set(ops).size===ops.length,'Duplicate API inventory operation');
 assert(policy.operations.length===ops.length,'Permission contract/inventory length drift');
 assert(policy.operations.every(p=>known.has(p.operation)),'Unknown permission-contract operation');
-assert(catalog.liveEvidence?.sessionProtectedOperations===50&&catalog.liveEvidence?.rbacChecks===250,'Live evidence must retain 50 protected operations / 250 RBAC checks');
+// live evidence counts follow the inventory (no hard-coded totals): every operation is public or session-protected
+const live=catalog.liveEvidence||{},publicOps=live.publicOperations||[];
+assert(live.operations===ops.length,'Live evidence operation count must equal the inventory');
+assert(publicOps.every(o=>known.has(o))&&live.sessionProtectedOperations+publicOps.length===ops.length,'Live evidence: public + session-protected operations must cover the inventory exactly');
+// P2 (2026-11-29): diagrams show the system that runs today — no retired runtime as a participant
+const RETIRED=/\b(GAS API|GAS doPost|GAS Router|Sheets|Cloudflare|Worker gateway|LockService|ScriptLock)\b/i;
 const indexDoc=txt(index+'README.md'),matrix=txt(app+'docs/traceability-matrix.md');
 function lintDiagram(source,id){
  const lines=source.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -56,6 +61,8 @@ for(const uc of catalog.cases){
  if(!existsSync(file(spec))||!existsSync(file(diagram)))continue;
  const text=txt(spec),source=txt(diagram).trim();
  lintDiagram(source,id);
+ for(const line of source.split(/\r?\n/).map(x=>x.trim()).filter(l=>/^(participant|actor) /.test(l)))assert(!RETIRED.test(line),id+': participant of a retired runtime: '+line);
+ for(const op of uc.ops||[])assert(source.includes(op),id+': operation not drawn in its sequence diagram '+op);
  assert(text.includes('**Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN'),id+': spec/catalog evidence status drift');
  assert(text.includes('## 2. Preconditions')&&text.includes('## 3. Successful outcome')&&text.includes('## 4. Failure')&&text.includes('## 5. Persistence')&&text.includes('## 6. Acceptance')&&text.includes('## 7. Development'),id+': missing mandatory spec section');
  const match=text.match(/## 9\. GitHub Mermaid Preview\s*```mermaid\s*([\s\S]*?)\s*```/);

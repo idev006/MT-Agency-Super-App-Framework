@@ -4,8 +4,8 @@
 
 ## 1. Authority and scope
 - Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md).
-- API operations: `vehicles.update`, `contacts.update` (API v1 JSON envelope, GAS POST except public health GET).
-- Implementation: `backend/gas/src/application/use-cases/VehicleOperations.js`; server permission source `backend/gas/src/api/controllers/OperationController.js`.
+- API operations: `vehicles.update`, `contacts.update` (API v1 JSON envelope: POST to p6vc-core `/api/frontend`, `system.health` also GET).
+- Implementation (p6vc-core): `backend/core/src/use-cases/vehicle-admin.mjs`; router checks, DTO gate and permissions `backend/core/src/facade/operations.mjs` + `backend/core/src/lib/api/controllers/OperationController.js`.
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec).
 
 ## 2. Preconditions
@@ -26,17 +26,17 @@ Stale version, duplicate plate+province, nonexistent owner, missing single prima
 ## 6. Acceptance trace
 - Test case IDs: `ACTOR-04`, `GAS-FLOW.REGISTER_OWNER`.
 - Executable evidence references: `backend/gas/tests/actor-usecase-acceptance.test.mjs`.
-- Aggregate PR #110 / bf3553d live DEV evidence covers 56/56 API operations (97/97 checks); it does not prove every business branch, external provider/device behavior, destructive retention execution, browser/business UAT or production approval.
+- Live evidence (2026-11-29, backend 0.9.75 / FE 0.9.27, main `e6870af`): the live suite through p6vc-core covers **64/64 operations** (112/112 checks, DATA_PROOF read back from Firestore), plus the live UI journey 11/11 and 58 page views. It does not prove every business branch, an external provider or device, destructive retention execution, business UAT or production approval.
 - FE status: **WIRED_IN_SOURCE / LIVE_API_VERIFIED / BROWSER_UAT_OPEN**; C3 vehicle maintenance and version-conflict UX are delivered.
 
 ## 7. Development notes / explicit gaps
-Vehicle update uses ScriptLock and optimistic version; contact update checks one primary active contact. Contact update is permission vehicle.update in deployed code.
+Vehicle update is one version-guarded Firestore commit (optimistic version); contact update checks one primary active contact. Contact update is permission vehicle.update in deployed code.
 
 ## 8. Approval conditions
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
 
 
-**Evidence classification:** Source-reviewed implementation model plus scoped live DEV API evidence (GAS V48, backend 0.9.1). It is NOT browser/business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
+**Evidence classification:** Source-reviewed model of the code that runs today (p6vc-core on Cloud Run, Firestore, GAS media bridge for Drive), plus scoped live DEV evidence through the core (2026-11-29, backend 0.9.75). It is NOT business UAT, destructive retention execution, real OIDC-provider or physical-QR acceptance, PDPA/security signoff, or production release approval. Runtime discrepancies require decision-log disposition and PR review.
 
 ## 9. GitHub Mermaid Preview
 
@@ -44,29 +44,27 @@ Traceability check PASS; frontend API adapter request/response and errors match 
 sequenceDiagram
   autonumber
   actor Admin as REGISTRATION_ADMIN
-  participant FE as Vue Vehicle Edit
-  participant API as GAS API / RBAC
-  participant Vehicle as VehicleOperations
-  participant DB as Sheets
-  Admin->>FE: Edit vehicle details
-  FE->>API: vehicles.update(vehicleId,expectedVersion,delta)
-  API->>API: Require vehicle.update
-  Vehicle->>DB: Acquire ScriptLock and reload ACTIVE vehicle
-  alt expectedVersion matches; no duplicate plate
-    Vehicle->>DB: Optionally validate ACTIVE owner
-    Vehicle->>DB: Increment version, update row and append audit
-    API-->>FE: New vehicle version
-  else Stale version / duplicate / missing owner
-    API-->>FE: VERSION_CONFLICT / DUPLICATE_VEHICLE / OWNER_NOT_FOUND
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Vehicle as use-cases/vehicle-admin.mjs
+  participant DB as Firestore
+  Admin->>FE: Edit vehicle details or its person type
+  FE->>Core: vehicles.update(vehicleId, expectedVersion, delta)
+  Core->>Core: Session check, require vehicle.update
+  Vehicle->>DB: Vehicle with its version, live person types, plate duplicates
+  alt Version matches, no duplicate, owner and person type valid
+    Vehicle->>DB: ONE version-guarded commit: vehicle (version + 1) + audit
+    Core-->>FE: New version
+  else Stale version, duplicate plate, unknown owner
+    Core-->>FE: VERSION_CONFLICT / DUPLICATE_VEHICLE / OWNER_NOT_FOUND
   end
-  Admin->>FE: Edit primary contact
-  FE->>API: contacts.update(vehicleId,contactName/contactPhone)
-  API->>API: Require vehicle.update
-  Vehicle->>DB: Require exactly one ACTIVE primary contact
-  alt Valid contact
-    Vehicle->>DB: Update contact and append audit
-    API-->>FE: updated true
-  else Missing primary contact
-    API-->>FE: PRIMARY_CONTACT_INVARIANT
+  Admin->>FE: Edit the primary contact
+  FE->>Core: contacts.update(vehicleId, contactName, contactPhone)
+  Vehicle->>DB: The one ACTIVE primary contact of an ACTIVE vehicle
+  alt Exactly one primary contact
+    Vehicle->>DB: Contact + audit in one commit
+    Core-->>FE: updated true
+  else Not exactly one
+    Core-->>FE: PRIMARY_CONTACT_INVARIANT
   end
 ```
