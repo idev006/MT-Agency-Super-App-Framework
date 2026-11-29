@@ -185,14 +185,14 @@ try {
   {
     const { page, close } = await pageAs('owner')
     await go(page, '#/app/vehicles/mine')
-    const shown = await page.getByText(plate).first().isVisible({ timeout: 30000 }).catch(() => false)
+    const shown = await page.getByText(plate).first().waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false) // isVisible() never waits
     check('JOURNEY owner sees the vehicle in "ยานพาหนะของฉัน"', shown, plate)
     await close()
   }
   {
     const { page, seen, close } = await pageAs('staff')
     await go(page, '#/app/vehicles/detail/' + vehicleId)
-    const shown = await page.getByText(plate).first().isVisible({ timeout: 30000 }).catch(() => false)
+    const shown = await page.getByText(plate).first().waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false) // isVisible() never waits
     check('JOURNEY staff opens the vehicle detail page', shown && !seen.badHosts.length, plate)
     await close()
   }

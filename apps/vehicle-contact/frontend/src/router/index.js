@@ -4,27 +4,28 @@ import { useSessionStore } from '../stores/session.js'
 import SignInView from '../views/SignInView.vue'
 import AppShell from '../layouts/AppShell.vue'
 import DashboardView from '../views/DashboardView.vue'
-import AboutPage from '../pages/AboutPage.vue'
-import VehicleSearchPage from '../pages/VehicleSearchPage.vue'
-import VehicleDetailPage from '../pages/VehicleDetailPage.vue'
-import VehicleMaintenancePage from '../pages/VehicleMaintenancePage.vue'
-import QrResolvePage from '../pages/QrResolvePage.vue'
-import RegistrationReviewPage from '../pages/RegistrationReviewPage.vue'
-import ChangeReviewPage from '../pages/ChangeReviewPage.vue'
-import MyVehiclesPage from '../pages/MyVehiclesPage.vue'
-import VehicleRegistryPage from '../pages/VehicleRegistryPage.vue'
-import RegistrationIntakePage from '../pages/RegistrationIntakePage.vue'
-import ForbiddenPage from '../pages/ForbiddenPage.vue'
-import UserDirectoryPage from '../pages/UserDirectoryPage.vue'
-import AccountSecurityPage from '../pages/AccountSecurityPage.vue'
-import OrganizationAdministrationPage from '../pages/OrganizationAdministrationPage.vue'
-import CampaignAdministrationPage from '../pages/CampaignAdministrationPage.vue'
-import QrGovernancePage from '../pages/QrGovernancePage.vue'
-import QrPrintPage from '../pages/QrPrintPage.vue'
-import QrStickerLandingPage from '../pages/QrStickerLandingPage.vue'
-import SystemSettingsPage from '../pages/SystemSettingsPage.vue'
-import RetentionApprovalPage from '../pages/RetentionApprovalPage.vue'
-import AuditReviewPage from '../pages/AuditReviewPage.vue'
+// P1 (2026-11-29): every page below loads on first visit (own chunk); sign-in, shell and dashboard stay in the first download
+const AboutPage = () => import('../pages/AboutPage.vue')
+const VehicleSearchPage = () => import('../pages/VehicleSearchPage.vue')
+const VehicleDetailPage = () => import('../pages/VehicleDetailPage.vue')
+const VehicleMaintenancePage = () => import('../pages/VehicleMaintenancePage.vue')
+const QrResolvePage = () => import('../pages/QrResolvePage.vue')
+const RegistrationReviewPage = () => import('../pages/RegistrationReviewPage.vue')
+const ChangeReviewPage = () => import('../pages/ChangeReviewPage.vue')
+const MyVehiclesPage = () => import('../pages/MyVehiclesPage.vue')
+const VehicleRegistryPage = () => import('../pages/VehicleRegistryPage.vue')
+const RegistrationIntakePage = () => import('../pages/RegistrationIntakePage.vue')
+const ForbiddenPage = () => import('../pages/ForbiddenPage.vue')
+const UserDirectoryPage = () => import('../pages/UserDirectoryPage.vue')
+const AccountSecurityPage = () => import('../pages/AccountSecurityPage.vue')
+const OrganizationAdministrationPage = () => import('../pages/OrganizationAdministrationPage.vue')
+const CampaignAdministrationPage = () => import('../pages/CampaignAdministrationPage.vue')
+const QrGovernancePage = () => import('../pages/QrGovernancePage.vue')
+const QrPrintPage = () => import('../pages/QrPrintPage.vue')
+const QrStickerLandingPage = () => import('../pages/QrStickerLandingPage.vue')
+const SystemSettingsPage = () => import('../pages/SystemSettingsPage.vue')
+const RetentionApprovalPage = () => import('../pages/RetentionApprovalPage.vue')
+const AuditReviewPage = () => import('../pages/AuditReviewPage.vue')
 
 export const router = createRouter({
   history: createWebHashHistory(),
