@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { createGasRegistrationReviewRepository, RegistrationReviewContractError } from '../src/infrastructure/registrations/gas-registration-review-repository.js'
+import { createCoreRegistrationReviewRepository, RegistrationReviewContractError } from '../src/infrastructure/registrations/core-registration-review-repository.js'
 import { useRegistrationReview } from '../src/features/registrations/useRegistrationReview.js'
 
 const page = readFileSync(new URL('../src/pages/RegistrationReviewPage.vue', import.meta.url), 'utf8')
@@ -11,7 +11,7 @@ describe('registration review repository contract', () => {
     const callOperation = vi.fn()
       .mockResolvedValueOnce({ data: { items: [{ requestId: 'r-1', vehicleId: 'v-1', submittedAt: '2026-11-20T00:00:00.000Z', status: 'PENDING_APPROVAL', internal: 'drop' }], total: 1, page: 1, pageSize: 10, totalPages: 1 }, requestId: 'list' })
       .mockResolvedValueOnce({ data: { requestId: 'r-1', status: 'PENDING_APPROVAL', submittedAt: '2026-11-20T00:00:00.000Z', application: { plate_normalized: 'กข1234', province_code: '65', plate_type: 'PRIVATE', vehicle_type: 'CAR', make: 'Toyota', model: 'Test', color: 'ขาว', organization_id: 'org-1', relationship: 'เจ้าของ', contactName: 'ผู้ทดสอบ', contactPhone: '+66800000000', photos: [{ photoId: 'p-1', slot: 'PLATE', mimeType: 'image/jpeg', storageRef: 'private-drive-ref' }] } }, requestId: 'detail' })
-    const repository = createGasRegistrationReviewRepository({ callOperation })
+    const repository = createCoreRegistrationReviewRepository({ callOperation })
     expect((await repository.listPending()).registrations[0]).toEqual({ requestId: 'r-1', vehicleId: 'v-1', submittedAt: '2026-11-20T00:00:00.000Z', status: 'PENDING_APPROVAL' })
     const detail = await repository.detail('r-1')
     expect(detail.registration.application.photos).toEqual([{ photoId: 'p-1', slot: 'PLATE', mimeType: 'image/jpeg', thumbUrl: '', fullUrl: '' }])
@@ -22,7 +22,7 @@ describe('registration review repository contract', () => {
     const callOperation = vi.fn()
       .mockResolvedValueOnce({ data: { requestId: 'r-1', vehicleId: 'v-1', status: 'APPROVED', qrToken: 'token-once', qrId: 'q-1' }, requestId: 'approve' })
       .mockResolvedValueOnce({ data: { requestId: 'r-2', vehicleId: 'v-2', status: 'REJECTED' }, requestId: 'reject' })
-    const repository = createGasRegistrationReviewRepository({ callOperation })
+    const repository = createCoreRegistrationReviewRepository({ callOperation })
     expect((await repository.review({ requestId: 'r-1', decision: 'APPROVE', platePhotoVerified: true })).qrToken).toBe('token-once')
     await repository.review({ requestId: 'r-2', decision: 'REJECT' })
     expect(callOperation.mock.calls.map((call) => [call[0], call[1]])).toEqual([
@@ -32,13 +32,13 @@ describe('registration review repository contract', () => {
   })
 
   it('fails closed for malformed successful responses', async () => {
-    const repository = createGasRegistrationReviewRepository({ callOperation: vi.fn().mockResolvedValue({ data: { requestId: 'r-1', status: 'UNKNOWN' } }) })
+    const repository = createCoreRegistrationReviewRepository({ callOperation: vi.fn().mockResolvedValue({ data: { requestId: 'r-1', status: 'UNKNOWN' } }) })
     await expect(repository.review({ requestId: 'r-1', decision: 'APPROVE', platePhotoVerified: true })).rejects.toBeInstanceOf(RegistrationReviewContractError)
   })
 
   it('fetches one evidence photo through the exact DTO and maps a memory-only data source', async () => {
     const callOperation = vi.fn().mockResolvedValue({ data: { photoId: 'p-1', slot: 'FRONT', mimeType: 'image/png', base64Image: 'QUJD', storageRef: 'private-drive-ref' }, requestId: 'photo' })
-    const repository = createGasRegistrationReviewRepository({ callOperation })
+    const repository = createCoreRegistrationReviewRepository({ callOperation })
     const result = await repository.photo({ requestId: 'r-1', photoId: 'p-1' })
     expect(callOperation).toHaveBeenCalledWith('registrations.photo', { requestId: 'r-1', photoId: 'p-1' })
     expect(result.photo).toEqual({ photoId: 'p-1', slot: 'FRONT', mimeType: 'image/png', base64Image: 'QUJD' })
@@ -54,7 +54,7 @@ describe('registration review repository contract', () => {
       null,
     ]
     for (const data of invalid) {
-      const repository = createGasRegistrationReviewRepository({ callOperation: vi.fn().mockResolvedValue({ data, requestId: 'photo' }) })
+      const repository = createCoreRegistrationReviewRepository({ callOperation: vi.fn().mockResolvedValue({ data, requestId: 'photo' }) })
       await expect(repository.photo({ requestId: 'r-1', photoId: 'p-1' })).rejects.toBeInstanceOf(RegistrationReviewContractError)
     }
   })

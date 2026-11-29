@@ -31,7 +31,7 @@ function mapSettings(value) {
   })
 }
 
-export function createGasSystemSettingsRepository({ callOperation }) {
+export function createCoreSystemSettingsRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
     async get({ signal } = {}) {

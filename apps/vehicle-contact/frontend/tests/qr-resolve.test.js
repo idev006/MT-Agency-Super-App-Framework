@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { createGasQrResolveRepository } from '../src/infrastructure/vehicles/gas-qr-resolve-repository.js'
+import { createCoreQrResolveRepository } from '../src/infrastructure/vehicles/core-qr-resolve-repository.js'
 import { useQrResolve } from '../src/features/vehicle-search/useQrResolve.js'
 
 const token = 'a'.repeat(64)
@@ -11,7 +11,7 @@ describe('QR resolve vertical slice', () => {
     const callOperation = vi.fn()
       .mockResolvedValueOnce({ data: vehicle, requestId: 'qr-id' })
       .mockResolvedValueOnce({ data: [], requestId: 'history-id' })
-    const repository = createGasQrResolveRepository({ callOperation })
+    const repository = createCoreQrResolveRepository({ callOperation })
     await expect(repository.resolve(token, { permissions: ['vehicle.lookup', 'vehicle.history.read'] })).resolves.toMatchObject({
       vehicle: { vehicleId: 'v-1' }, requestIds: { lookup: 'qr-id', history: 'history-id' },
     })

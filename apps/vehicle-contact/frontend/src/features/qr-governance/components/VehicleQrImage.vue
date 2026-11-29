@@ -1,15 +1,16 @@
 <script setup>
-import { computed } from 'vue'
-import { qrImageDataUrl } from '../../../infrastructure/media/qr-image.js'
+import { computed, inject } from 'vue'
+import { assertQrImageRenderer, qrImageKey } from '../../../application/qr/qr-image-port.js'
 import { vehicleQrLink } from '../../../domain/qr/vehicle-qr-link.js'
 
+const qrRenderer = assertQrImageRenderer(inject(qrImageKey))
 // Owner 2026-11-25: the vehicle QR could only be copied as text, so there was nothing to scan with a
 // real phone. Shown together with the one-time code (same one-time rule: not stored anywhere); the
 // QR holds exactly the 64-character code the scanner accepts. Printing files are S5.
 const props = defineProps({ token: { type: String, required: true }, label: { type: String, default: '' } })
 // VC-ADR-032 (A): the QR is a link to this app (#/q/<code>) so any phone camera opens it; the app's own
 // scanner reads the same link. Printed stickers use the same content (QrStickerSheet).
-const image = computed(() => { const link = vehicleQrLink(props.token); return link ? qrImageDataUrl(link, { cellSize: 8 }) : '' })
+const image = computed(() => { const link = vehicleQrLink(props.token); return link ? qrRenderer.dataUrl(link, { cellSize: 8 }) : '' })
 </script>
 
 <template>

@@ -36,7 +36,7 @@ function mapPending(value) {
   })
 }
 
-export function createGasChangeReviewRepository({ callOperation }) {
+export function createCoreChangeReviewRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
     async listPending({ page = 1, pageSize = 10 } = {}) {

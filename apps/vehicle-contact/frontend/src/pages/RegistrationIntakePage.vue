@@ -10,7 +10,7 @@ import SearchableReferenceCombobox from '../features/reference-data/components/S
 import { CUSTOM_BRAND_CHOICE, reconcileBrandValue, resolveBrandValue } from '../features/registrations/brand-field.js'
 import { CUSTOM_COLOR_CHOICE, reconcileColorValue, resolveColorValue } from '../features/registrations/color-field.js'
 import { REGISTRATION_PHOTO_SLOTS, imageFileProblem, useRegistrationIntake } from '../features/registrations/useRegistrationIntake.js'
-import { inspectPhoto } from '../infrastructure/media/image-compress.js'
+import { assertPhotoProcessor, photoProcessorKey } from '../application/media/photo-processor-port.js'
 import { ORIENTATION_LABELS, photoProblemText } from '../domain/media/photo-policy.js'
 import { formatThaiPhone, toE164 } from '../domain/reference/vehicle-presentation.js'
 import { useRegistrationReferenceStore } from '../stores/registration-reference.js'
@@ -24,7 +24,8 @@ const auth = useSessionStore()
 const { roles, permissions, session, transport } = storeToRefs(auth)
 const referenceData = useRegistrationReferenceStore()
 const { phase: referencePhase, failure: referenceFailure, lists, organizations, mode: referenceMode, version: referenceVersion } = storeToRefs(referenceData)
-const work = useRegistrationIntake({ repository: inject(registrationIntakeRepositoryKey), permissions })
+const photos = assertPhotoProcessor(inject(photoProcessorKey))
+const work = useRegistrationIntake({ repository: inject(registrationIntakeRepositoryKey), permissions, compress: photos.compress })
 const step = ref(0)
 const stepError = ref('')
 const stepPanels = ref([])
@@ -79,7 +80,7 @@ async function selectFile(slot, event) {
   previews[slot] = ''
   if (!file || fileProblems[slot]) return
   // VC-ADR-055: orientation / minimum size checked on the device at once, so the user retakes the photo now
-  const problem = await inspectPhoto(file, work.photoPolicy.value)
+  const problem = await photos.inspect(file, work.photoPolicy.value)
   if (files[slot] !== file) return // another photo was picked meanwhile
   fileProblems[slot] = problem ? photoProblemText(problem, work.photoPolicy.value) : ''
   previews[slot] = problem ? '' : URL.createObjectURL(file)

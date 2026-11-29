@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { createGasRegistrationIntakeRepository, RegistrationIntakeContractError } from '../src/infrastructure/registrations/gas-registration-intake-repository.js'
+import { createCoreRegistrationIntakeRepository, RegistrationIntakeContractError } from '../src/infrastructure/registrations/core-registration-intake-repository.js'
 import { REGISTRATION_PHOTO_SLOTS, useRegistrationIntake } from '../src/features/registrations/useRegistrationIntake.js'
 import { CUSTOM_BRAND_CHOICE, reconcileBrandValue, resolveBrandValue } from '../src/features/registrations/brand-field.js'
 import { CUSTOM_COLOR_CHOICE, reconcileColorValue, resolveColorValue } from '../src/features/registrations/color-field.js'
@@ -15,7 +15,7 @@ describe('registration intake repository contract', () => {
       .mockResolvedValueOnce({ data: { valid: true, campaignId: 'c-1' }, requestId: 'validate' })
       .mockResolvedValueOnce({ data: { photoId: 'p-1', slot: 'FRONT' }, requestId: 'photo' })
       .mockResolvedValueOnce({ data: { requestId: 'r-1', vehicleId: 'v-1', status: 'PENDING_APPROVAL' }, requestId: 'submit' })
-    const repository = createGasRegistrationIntakeRepository({ callPublicOperation })
+    const repository = createCoreRegistrationIntakeRepository({ callPublicOperation })
     await repository.validateCampaign('a'.repeat(64))
     await repository.uploadPhoto({ campaignToken: 'a'.repeat(64), slot: 'FRONT', base64Image: 'iVBORw==', mimeType: 'image/png' })
     const payload = { campaignToken: 'a'.repeat(64), photos: [], idempotencyKey: 'id-1' }
@@ -28,7 +28,7 @@ describe('registration intake repository contract', () => {
   })
 
   it('fails closed for malformed successful responses', async () => {
-    const repository = createGasRegistrationIntakeRepository({ callPublicOperation: vi.fn().mockResolvedValue({ data: { valid: false } }) })
+    const repository = createCoreRegistrationIntakeRepository({ callPublicOperation: vi.fn().mockResolvedValue({ data: { valid: false } }) })
     await expect(repository.validateCampaign('a'.repeat(64))).rejects.toBeInstanceOf(RegistrationIntakeContractError)
   })
 })

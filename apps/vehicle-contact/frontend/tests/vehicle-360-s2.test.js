@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { mapVehicle360 } from '../src/infrastructure/vehicles/gas-vehicle-detail-repository.js'
+import { mapVehicle360 } from '../src/infrastructure/vehicles/core-vehicle-detail-repository.js'
 import VehicleDetailTabs from '../src/features/vehicle-search/components/VehicleDetailTabs.vue'
 
 const vehicle = { vehicleId: 'v1', plate: 'กข1', province: '10', status: 'ACTIVE', vehicleType: 'SEDAN', plateType: 'P', brand: 'B', model: 'M', color: 'W',

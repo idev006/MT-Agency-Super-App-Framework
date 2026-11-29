@@ -43,7 +43,7 @@ function mutationResult(response, expected = {}) {
   return { ...response.data, requestId: response.requestId || '' }
 }
 
-export function createGasUserDirectoryRepository({ callOperation }) {
+export function createCoreUserDirectoryRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
     async list({ page = 1, pageSize = 10, filters = {}, signal } = {}) {

@@ -20,32 +20,35 @@ import { vehicleMaintenanceRepositoryKey } from './application/vehicles/vehicle-
 import { qrResolveRepositoryKey } from './application/vehicles/qr-resolve-port.js'
 import { qrScannerKey } from './application/scanner/qr-scanner-port.js'
 import { userDirectoryRepositoryKey } from './application/users/user-directory-port.js'
-import { createGasVehicleSearchRepository } from './infrastructure/vehicles/gas-vehicle-search-repository.js'
-import { createGasVehicleDetailRepository } from './infrastructure/vehicles/gas-vehicle-detail-repository.js'
-import { createGasChangeReviewRepository } from './infrastructure/vehicles/gas-change-review-repository.js'
-import { createGasMyVehiclesRepository } from './infrastructure/vehicles/gas-my-vehicles-repository.js'
-import { createGasVehicleRegistryRepository } from './infrastructure/vehicles/gas-vehicle-registry-repository.js'
-import { createGasVehicleMaintenanceRepository } from './infrastructure/vehicles/gas-vehicle-maintenance-repository.js'
-import { createGasQrResolveRepository } from './infrastructure/vehicles/gas-qr-resolve-repository.js'
+import { createCoreVehicleSearchRepository } from './infrastructure/vehicles/core-vehicle-search-repository.js'
+import { createCoreVehicleDetailRepository } from './infrastructure/vehicles/core-vehicle-detail-repository.js'
+import { createCoreChangeReviewRepository } from './infrastructure/vehicles/core-change-review-repository.js'
+import { createCoreMyVehiclesRepository } from './infrastructure/vehicles/core-my-vehicles-repository.js'
+import { createCoreVehicleRegistryRepository } from './infrastructure/vehicles/core-vehicle-registry-repository.js'
+import { createCoreVehicleMaintenanceRepository } from './infrastructure/vehicles/core-vehicle-maintenance-repository.js'
+import { createCoreQrResolveRepository } from './infrastructure/vehicles/core-qr-resolve-repository.js'
 import { createHtml5QrCodeScannerAdapter } from './infrastructure/scanner/html5-qrcode-scanner-adapter.js'
-import { createGasUserDirectoryRepository } from './infrastructure/users/gas-user-directory-repository.js'
-import { createGasAccountSecurityRepository } from './infrastructure/auth/gas-account-security-repository.js'
-import { createGasAuditRepository } from './infrastructure/audit/gas-audit-repository.js'
-import { createGasCampaignAdministrationRepository } from './infrastructure/campaigns/gas-campaign-administration-repository.js'
-import { createGasOrganizationAdministrationRepository } from './infrastructure/organizations/gas-organization-administration-repository.js'
-import { createGasQrGovernanceRepository } from './infrastructure/qr/gas-qr-governance-repository.js'
-import { createGasRetentionRepository } from './infrastructure/retention/gas-retention-repository.js'
-import { createGasRegistrationReviewRepository } from './infrastructure/registrations/gas-registration-review-repository.js'
-import { createGasRegistrationIntakeRepository } from './infrastructure/registrations/gas-registration-intake-repository.js'
-import { createGasRegistrationReferenceRepository } from './infrastructure/reference-data/gas-registration-reference-repository.js'
-import { createGasSystemSettingsRepository } from './infrastructure/settings/gas-system-settings-repository.js'
+import { lazyPhotoProcessor, lazyQrImageRenderer } from './infrastructure/media/lazy-media.js'
+import { photoProcessorKey } from './application/media/photo-processor-port.js'
+import { qrImageKey } from './application/qr/qr-image-port.js'
+import { createCoreUserDirectoryRepository } from './infrastructure/users/core-user-directory-repository.js'
+import { createCoreAccountSecurityRepository } from './infrastructure/auth/core-account-security-repository.js'
+import { createCoreAuditRepository } from './infrastructure/audit/core-audit-repository.js'
+import { createCoreCampaignAdministrationRepository } from './infrastructure/campaigns/core-campaign-administration-repository.js'
+import { createCoreOrganizationAdministrationRepository } from './infrastructure/organizations/core-organization-administration-repository.js'
+import { createCoreQrGovernanceRepository } from './infrastructure/qr/core-qr-governance-repository.js'
+import { createCoreRetentionRepository } from './infrastructure/retention/core-retention-repository.js'
+import { createCoreRegistrationReviewRepository } from './infrastructure/registrations/core-registration-review-repository.js'
+import { createCoreRegistrationIntakeRepository } from './infrastructure/registrations/core-registration-intake-repository.js'
+import { createCoreRegistrationReferenceRepository } from './infrastructure/reference-data/core-registration-reference-repository.js'
+import { createCoreSystemSettingsRepository } from './infrastructure/settings/core-system-settings-repository.js'
 import { useSessionStore } from './stores/session.js'
 import { useRegistrationReferenceStore } from './stores/registration-reference.js'
 import { useUiStore } from './stores/ui.js'
 useUiStore()
 const session = useSessionStore()
 const referenceData = useRegistrationReferenceStore()
-const registrationReferenceRepository = createGasRegistrationReferenceRepository({ callOperation: session.callProtected })
+const registrationReferenceRepository = createCoreRegistrationReferenceRepository({ callOperation: session.callProtected })
 referenceData.configure(registrationReferenceRepository)
 provide(registrationReferenceRepositoryKey, registrationReferenceRepository)
 watch(
@@ -62,29 +65,31 @@ watch(
   ([authenticated, verified]) => { if (authenticated && verified) session.loadReleaseInfo() },
   { immediate: true },
 )
-provide(vehicleSearchRepositoryKey, createGasVehicleSearchRepository({
+provide(vehicleSearchRepositoryKey, createCoreVehicleSearchRepository({
   callOperation: session.callProtected,
 }))
-provide(vehicleDetailRepositoryKey, createGasVehicleDetailRepository({ callOperation: session.callProtected }))
-provide(changeReviewRepositoryKey, createGasChangeReviewRepository({ callOperation: session.callProtected }))
-provide(myVehiclesRepositoryKey, createGasMyVehiclesRepository({ callOperation: session.callProtected }))
-provide(vehicleRegistryRepositoryKey, createGasVehicleRegistryRepository({ callOperation: session.callProtected }))
-provide(vehicleMaintenanceRepositoryKey, createGasVehicleMaintenanceRepository({ callOperation: session.callProtected }))
-provide(qrResolveRepositoryKey, createGasQrResolveRepository({
+provide(vehicleDetailRepositoryKey, createCoreVehicleDetailRepository({ callOperation: session.callProtected }))
+provide(changeReviewRepositoryKey, createCoreChangeReviewRepository({ callOperation: session.callProtected }))
+provide(myVehiclesRepositoryKey, createCoreMyVehiclesRepository({ callOperation: session.callProtected }))
+provide(vehicleRegistryRepositoryKey, createCoreVehicleRegistryRepository({ callOperation: session.callProtected }))
+provide(vehicleMaintenanceRepositoryKey, createCoreVehicleMaintenanceRepository({ callOperation: session.callProtected }))
+provide(qrResolveRepositoryKey, createCoreQrResolveRepository({
   callOperation: session.callProtected,
 }))
 provide(qrScannerKey, createHtml5QrCodeScannerAdapter())
-provide(userDirectoryRepositoryKey, createGasUserDirectoryRepository({
+provide(photoProcessorKey, lazyPhotoProcessor)
+provide(qrImageKey, lazyQrImageRenderer)
+provide(userDirectoryRepositoryKey, createCoreUserDirectoryRepository({
   callOperation: session.callProtected,
 }))
-provide(accountSecurityRepositoryKey, createGasAccountSecurityRepository({ callOperation: session.callProtected }))
-provide(organizationAdministrationRepositoryKey, createGasOrganizationAdministrationRepository({ callOperation: session.callProtected }))
-provide(campaignAdministrationRepositoryKey, createGasCampaignAdministrationRepository({ callOperation: session.callProtected }))
-provide(systemSettingsRepositoryKey, createGasSystemSettingsRepository({ callOperation: session.callProtected }))
-provide(qrGovernanceRepositoryKey, createGasQrGovernanceRepository({ callOperation: session.callProtected }))
-provide(retentionRepositoryKey, createGasRetentionRepository({ callOperation: session.callProtected }))
-provide(registrationReviewRepositoryKey, createGasRegistrationReviewRepository({ callOperation: session.callProtected }))
-provide(registrationIntakeRepositoryKey, createGasRegistrationIntakeRepository({ callPublicOperation: session.callPublic }))
-provide(auditRepositoryKey, createGasAuditRepository({ callOperation: session.callProtected }))
+provide(accountSecurityRepositoryKey, createCoreAccountSecurityRepository({ callOperation: session.callProtected }))
+provide(organizationAdministrationRepositoryKey, createCoreOrganizationAdministrationRepository({ callOperation: session.callProtected }))
+provide(campaignAdministrationRepositoryKey, createCoreCampaignAdministrationRepository({ callOperation: session.callProtected }))
+provide(systemSettingsRepositoryKey, createCoreSystemSettingsRepository({ callOperation: session.callProtected }))
+provide(qrGovernanceRepositoryKey, createCoreQrGovernanceRepository({ callOperation: session.callProtected }))
+provide(retentionRepositoryKey, createCoreRetentionRepository({ callOperation: session.callProtected }))
+provide(registrationReviewRepositoryKey, createCoreRegistrationReviewRepository({ callOperation: session.callProtected }))
+provide(registrationIntakeRepositoryKey, createCoreRegistrationIntakeRepository({ callPublicOperation: session.callPublic }))
+provide(auditRepositoryKey, createCoreAuditRepository({ callOperation: session.callProtected }))
 </script>
 <template><RouterView /></template>

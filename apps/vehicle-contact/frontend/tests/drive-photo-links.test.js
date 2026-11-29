@@ -3,7 +3,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { DRIVE_IMAGE_URL, safeDriveImageUrl } from '../src/infrastructure/media/drive-image-url.js'
 import { DRIVE_IMAGE_URL as SERVER_RULE, photoLinks } from '../../backend/core/src/lib/domain/policies/PhotoLayout.js'
-import { mapVehicleResponse } from '../src/infrastructure/vehicles/gas-vehicle-search-repository.js'
+import { mapVehicleResponse } from '../src/infrastructure/vehicles/core-vehicle-search-repository.js'
 
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345'
 const links = photoLinks(ID, { thumbSide: 320, maxSide: 1600 })

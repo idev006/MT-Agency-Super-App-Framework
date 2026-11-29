@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { createGasMyVehiclesRepository, MyVehiclesContractError } from '../src/infrastructure/vehicles/gas-my-vehicles-repository.js'
+import { createCoreMyVehiclesRepository, MyVehiclesContractError } from '../src/infrastructure/vehicles/core-my-vehicles-repository.js'
 import { useMyVehicles } from '../src/features/vehicle-changes/useMyVehicles.js'
 import { menuCatalog } from '../src/domain/navigation/menu-catalog.js'
 
@@ -14,7 +14,7 @@ describe('my vehicles repository contract', () => {
       data: { items: [{ vehicleId: 'v-1', plate: 'กข1234', province: '65', status: 'ACTIVE', vehicleType: 'CAR', brand: 'Toyota', model: 'Test', color: 'ขาว', version: 2, owner_user_id: 'secret' }], total: 1, page: 1, pageSize: 10, totalPages: 1 },
       requestId: 'list',
     })
-    const repository = createGasMyVehiclesRepository({ callOperation })
+    const repository = createCoreMyVehiclesRepository({ callOperation })
     const result = await repository.listMine({ page: 1, pageSize: 10 })
     expect(callOperation).toHaveBeenCalledWith('vehicles.listMine', { page: 1, pageSize: 10 }, undefined)
     expect(result.vehicles[0]).toEqual({ vehicleId: 'v-1', plate: 'กข1234', province: '65', status: 'ACTIVE', vehicleType: 'CAR', brand: 'Toyota', model: 'Test', color: 'ขาว', version: 2 })
@@ -23,7 +23,7 @@ describe('my vehicles repository contract', () => {
 
   it('submits only filled allowlisted delta fields and accepts the PENDING receipt', async () => {
     const callOperation = vi.fn().mockResolvedValue({ data: { requestId: 'c-1', status: 'PENDING' }, requestId: 'sub' })
-    const repository = createGasMyVehiclesRepository({ callOperation })
+    const repository = createCoreMyVehiclesRepository({ callOperation })
     const result = await repository.submitChange({ vehicleId: 'v-1', delta: { brand: 'Honda', color: '  ', model: '' } })
     expect(callOperation).toHaveBeenCalledWith('changes.submit', { vehicleId: 'v-1', brand: 'Honda' })
     expect(result).toEqual({ requestId: 'c-1', status: 'PENDING', responseRequestId: 'sub' })
@@ -31,7 +31,7 @@ describe('my vehicles repository contract', () => {
 
   it('fails closed for a submit receipt that breaks the contract', async () => {
     for (const data of [{ requestId: 'c-1', status: 'APPROVED' }, { requestId: '', status: 'PENDING' }, null]) {
-      const repository = createGasMyVehiclesRepository({ callOperation: vi.fn().mockResolvedValue({ data, requestId: 'r' }) })
+      const repository = createCoreMyVehiclesRepository({ callOperation: vi.fn().mockResolvedValue({ data, requestId: 'r' }) })
       await expect(repository.submitChange({ vehicleId: 'v-1', delta: { brand: 'Honda' } })).rejects.toBeInstanceOf(MyVehiclesContractError)
     }
   })
@@ -41,7 +41,7 @@ describe('my vehicles repository contract', () => {
       data: { items: [{ requestId: 'c-1', vehicleId: 'v-1', status: 'PENDING', submittedAt: '2026-11-20T00:00:00.000Z', reviewedAt: '', proposedDelta: { brand: 'Honda', internal: 'drop' } }], total: 1, page: 1, pageSize: 50, totalPages: 1 },
       requestId: 'track',
     })
-    const repository = createGasMyVehiclesRepository({ callOperation })
+    const repository = createCoreMyVehiclesRepository({ callOperation })
     const result = await repository.listMyChanges({ page: 1, pageSize: 50 })
     expect(callOperation).toHaveBeenCalledWith('changes.listMine', { page: 1, pageSize: 50 }, undefined)
     expect(result.changes[0].proposedDelta).toEqual({ brand: 'Honda' })

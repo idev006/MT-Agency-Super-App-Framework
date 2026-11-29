@@ -9,7 +9,7 @@ const why = ({ reason, note } = {}) => ({ reason, ...(String(note || '').trim() 
 const text = (value) => (typeof value === 'string' ? value : '')
 
 // VC-ADR-036 S3: every QR change carries a reason; history is read-only and never contains a token.
-export function createGasQrGovernanceRepository({ callOperation }) {
+export function createCoreQrGovernanceRepository({ callOperation }) {
   return Object.freeze({
     issue: async (vehicleId, reason) => mapResult(await callOperation('qr.issue', { vehicleId, ...why(reason) }), true),
     revoke: async (vehicleId, reason) => mapResult(await callOperation('qr.revoke', { vehicleId, ...why(reason) }), false),

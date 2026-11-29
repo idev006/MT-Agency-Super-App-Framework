@@ -53,7 +53,7 @@ function mapFilterOptions(value) {
   })
 }
 
-export function createGasVehicleRegistryRepository({ callOperation }) {
+export function createCoreVehicleRegistryRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
     // filters (VC-ADR-042): organizationId, stickerCategory, printState (NOT_PRINTED | PRINTED), plate — empty = not sent

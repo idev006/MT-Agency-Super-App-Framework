@@ -91,7 +91,7 @@ export function mapVehicleHistory(value) {
   }))
 }
 
-export function createGasVehicleSearchRepository({ callOperation }) {
+export function createCoreVehicleSearchRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
 
   return Object.freeze({

@@ -26,7 +26,7 @@ Every file that wires the reference operation `qr.markPrinted` — a new operati
 - [ ] `apps/vehicle-contact/docs/use-cases/catalog.json`
 - [ ] `apps/vehicle-contact/frontend/e2e/mock-api.js`
 - [ ] `apps/vehicle-contact/frontend/e2e/vehicle-qr.e2e.js`
-- [ ] `apps/vehicle-contact/frontend/src/infrastructure/qr/gas-qr-governance-repository.js`
+- [ ] `apps/vehicle-contact/frontend/src/infrastructure/qr/core-qr-governance-repository.js`
 - [ ] `apps/vehicle-contact/schema/database.schema.json`
 
 Hard-coded operation counts (update them, or better: derive from the inventory):
@@ -72,7 +72,7 @@ Each fact has one owner; these files still carry a copy. CI fails when a count g
 - `apps/vehicle-contact/backend/gas/scripts/synthetic-vehicle-image.mjs`
 - `apps/vehicle-contact/backend/gas/scripts/verify-live-gateway.mjs`
 - `apps/vehicle-contact/frontend/src/features/registrations/useRegistrationIntake.js`
-- `apps/vehicle-contact/frontend/src/infrastructure/vehicles/gas-vehicle-maintenance-repository.js`
+- `apps/vehicle-contact/frontend/src/infrastructure/vehicles/core-vehicle-maintenance-repository.js`
 
 </details>
 

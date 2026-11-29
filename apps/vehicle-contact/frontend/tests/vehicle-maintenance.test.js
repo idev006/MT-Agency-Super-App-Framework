@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { createGasVehicleMaintenanceRepository, VehicleMaintenanceContractError } from '../src/infrastructure/vehicles/gas-vehicle-maintenance-repository.js'
+import { createCoreVehicleMaintenanceRepository, VehicleMaintenanceContractError } from '../src/infrastructure/vehicles/core-vehicle-maintenance-repository.js'
 import { useVehicleMaintenance } from '../src/features/vehicle-maintenance/useVehicleMaintenance.js'
 
 const page = readFileSync(new URL('../src/pages/VehicleMaintenancePage.vue', import.meta.url), 'utf8')
@@ -11,7 +11,7 @@ const vehicle = { vehicleId: 'v-1', plate: 'กข1234', province: '65', status:
 describe('vehicle maintenance repository contract', () => {
   it('sends expectedVersion plus only filled vehicle fields and returns the new version', async () => {
     const callOperation = vi.fn().mockResolvedValue({ data: { vehicleId: 'v-1', version: 4 }, requestId: 'u' })
-    const repository = createGasVehicleMaintenanceRepository({ callOperation })
+    const repository = createCoreVehicleMaintenanceRepository({ callOperation })
     const result = await repository.updateVehicle({ vehicleId: 'v-1', expectedVersion: 3, fields: { brand: 'Honda', color: '  ', plate: 'กข9999' } })
     expect(callOperation).toHaveBeenCalledWith('vehicles.update', { vehicleId: 'v-1', expectedVersion: 3, plate: 'กข9999', brand: 'Honda' })
     expect(result.version).toBe(4)
@@ -22,7 +22,7 @@ describe('vehicle maintenance repository contract', () => {
       .mockResolvedValueOnce({ data: { vehicleId: 'v-1', updated: true }, requestId: 'c' })
       .mockResolvedValueOnce({ data: { vehicleId: 'v-1', slot: 'FRONT', replaced: true }, requestId: 'p' })
       .mockResolvedValueOnce({ data: { vehicleId: 'v-1', status: 'INACTIVE' }, requestId: 'x' })
-    const repository = createGasVehicleMaintenanceRepository({ callOperation })
+    const repository = createCoreVehicleMaintenanceRepository({ callOperation })
     await repository.updateContact({ vehicleId: 'v-1', contactName: 'ใหม่', contactPhone: '' })
     await repository.replacePhoto({ vehicleId: 'v-1', slot: 'FRONT', base64Image: 'QUJD', mimeType: 'image/png' })
     await repository.cancelVehicle({ vehicleId: 'v-1' })
@@ -34,12 +34,12 @@ describe('vehicle maintenance repository contract', () => {
   })
 
   it('fails closed for invalid photo input and broken receipts', async () => {
-    const repository = createGasVehicleMaintenanceRepository({ callOperation: vi.fn() })
+    const repository = createCoreVehicleMaintenanceRepository({ callOperation: vi.fn() })
     await expect(repository.replacePhoto({ vehicleId: 'v-1', slot: 'BAD', base64Image: 'QUJD', mimeType: 'image/png' })).rejects.toBeInstanceOf(VehicleMaintenanceContractError)
     await expect(repository.replacePhoto({ vehicleId: 'v-1', slot: 'FRONT', base64Image: '', mimeType: 'image/png' })).rejects.toBeInstanceOf(VehicleMaintenanceContractError)
-    const bad = createGasVehicleMaintenanceRepository({ callOperation: vi.fn().mockResolvedValue({ data: { vehicleId: 'v-1', version: 'four' }, requestId: 'r' }) })
+    const bad = createCoreVehicleMaintenanceRepository({ callOperation: vi.fn().mockResolvedValue({ data: { vehicleId: 'v-1', version: 'four' }, requestId: 'r' }) })
     await expect(bad.updateVehicle({ vehicleId: 'v-1', expectedVersion: 3, fields: { brand: 'Honda' } })).rejects.toBeInstanceOf(VehicleMaintenanceContractError)
-    const badCancel = createGasVehicleMaintenanceRepository({ callOperation: vi.fn().mockResolvedValue({ data: { vehicleId: 'v-1', status: 'ACTIVE' }, requestId: 'r' }) })
+    const badCancel = createCoreVehicleMaintenanceRepository({ callOperation: vi.fn().mockResolvedValue({ data: { vehicleId: 'v-1', status: 'ACTIVE' }, requestId: 'r' }) })
     await expect(badCancel.cancelVehicle({ vehicleId: 'v-1' })).rejects.toBeInstanceOf(VehicleMaintenanceContractError)
   })
 })

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { createGasChangeReviewRepository, ChangeReviewContractError } from '../src/infrastructure/vehicles/gas-change-review-repository.js'
-import { createGasVehicleDetailRepository } from '../src/infrastructure/vehicles/gas-vehicle-detail-repository.js'
+import { createCoreChangeReviewRepository, ChangeReviewContractError } from '../src/infrastructure/vehicles/core-change-review-repository.js'
+import { createCoreVehicleDetailRepository } from '../src/infrastructure/vehicles/core-vehicle-detail-repository.js'
 import { useChangeReview } from '../src/features/vehicle-changes/useChangeReview.js'
 
 const page = readFileSync(new URL('../src/pages/ChangeReviewPage.vue', import.meta.url), 'utf8')
@@ -13,7 +13,7 @@ describe('change review repository contract', () => {
       data: { items: [{ requestId: 'c-1', vehicleId: 'v-1', submittedAt: '2026-11-20T00:00:00.000Z', proposedDelta: { brand: 'Honda', contactName: 'ใหม่', secret: 'drop' }, internal: 'drop' }], total: 1, page: 1, pageSize: 10, totalPages: 1 },
       requestId: 'list',
     })
-    const repository = createGasChangeReviewRepository({ callOperation })
+    const repository = createCoreChangeReviewRepository({ callOperation })
     const result = await repository.listPending({ page: 1, pageSize: 10 })
     expect(callOperation).toHaveBeenCalledWith('changes.listPending', { page: 1, pageSize: 10 }, undefined)
     expect(result.changes[0]).toEqual({ requestId: 'c-1', vehicleId: 'v-1', submittedAt: '2026-11-20T00:00:00.000Z', proposedDelta: { brand: 'Honda', contactName: 'ใหม่' } })
@@ -24,7 +24,7 @@ describe('change review repository contract', () => {
     const callOperation = vi.fn()
       .mockResolvedValueOnce({ data: { requestId: 'c-1', status: 'APPROVE' }, requestId: 'approve' })
       .mockResolvedValueOnce({ data: { requestId: 'c-2', status: 'REJECT' }, requestId: 'reject' })
-    const repository = createGasChangeReviewRepository({ callOperation })
+    const repository = createCoreChangeReviewRepository({ callOperation })
     expect((await repository.review({ requestId: 'c-1', decision: 'APPROVE' })).status).toBe('APPROVE')
     await repository.review({ requestId: 'c-2', decision: 'REJECT' })
     expect(callOperation.mock.calls.map((call) => [call[0], call[1]])).toEqual([
@@ -35,7 +35,7 @@ describe('change review repository contract', () => {
 
   it('fails closed for mismatched request id or unknown status', async () => {
     for (const data of [{ requestId: 'other', status: 'APPROVE' }, { requestId: 'c-1', status: 'APPROVED' }, null]) {
-      const repository = createGasChangeReviewRepository({ callOperation: vi.fn().mockResolvedValue({ data, requestId: 'r' }) })
+      const repository = createCoreChangeReviewRepository({ callOperation: vi.fn().mockResolvedValue({ data, requestId: 'r' }) })
       await expect(repository.review({ requestId: 'c-1', decision: 'APPROVE' })).rejects.toBeInstanceOf(ChangeReviewContractError)
     }
   })
@@ -47,7 +47,7 @@ describe('vehicle detail repository contract', () => {
       data: { vehicleId: 'v-1', plate: 'กข1234', province: '65', status: 'ACTIVE', vehicleType: 'CAR', brand: 'Toyota', model: 'Test', color: 'ขาว', version: 3, contacts: [{ name: 'ผู้ทดสอบ', phone: '+66800000000', relationship: 'เจ้าของ', isPrimary: true }], photos: [{ photoId: 'p-1', slot: 'FRONT', mimeType: 'image/jpeg', storageRef: 'private-drive-ref' }] },
       requestId: 'detail',
     })
-    const repository = createGasVehicleDetailRepository({ callOperation })
+    const repository = createCoreVehicleDetailRepository({ callOperation })
     const result = await repository.detail('v-1', { permissions: ['vehicle.contact.read', 'vehicle.photos.read'] })
     expect(callOperation).toHaveBeenCalledWith('vehicles.detail', { vehicleId: 'v-1' }, { signal: undefined })
     expect(result.version).toBe(3)
@@ -61,7 +61,7 @@ describe('vehicle detail repository contract', () => {
       data: { vehicleId: 'v-1', plate: 'กข1234', province: '65', status: 'ACTIVE', brand: 'Toyota', version: 1, contacts: [{ name: 'ผู้ทดสอบ', isPrimary: true }], photos: [{ photoId: 'p-1', slot: 'FRONT' }] },
       requestId: 'detail',
     })
-    const repository = createGasVehicleDetailRepository({ callOperation })
+    const repository = createCoreVehicleDetailRepository({ callOperation })
     const result = await repository.detail('v-1', { permissions: [] })
     expect(result.vehicle.contacts).toEqual([])
     expect(result.vehicle.photos).toEqual([])

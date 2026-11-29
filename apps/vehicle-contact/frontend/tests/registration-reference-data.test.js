@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mapRegistrationReferences, RegistrationReferenceContractError } from '../src/application/reference-data/registration-reference-port.js'
-import { createGasRegistrationReferenceRepository } from '../src/infrastructure/reference-data/gas-registration-reference-repository.js'
+import { createCoreRegistrationReferenceRepository } from '../src/infrastructure/reference-data/core-registration-reference-repository.js'
 import { useRegistrationReferenceStore } from '../src/stores/registration-reference.js'
 
 function memoryStorage() {
@@ -43,7 +43,7 @@ describe('registration reference contract', () => {
 
   it('calls only the protected reference operation with an empty payload', async () => {
     const callOperation = vi.fn().mockResolvedValue({ data: response(), requestId: 'request-1' })
-    const repository = createGasRegistrationReferenceRepository({ callOperation })
+    const repository = createCoreRegistrationReferenceRepository({ callOperation })
     await repository.load()
     expect(callOperation).toHaveBeenCalledWith('references.registration', {})
   })

@@ -1,10 +1,10 @@
 // VC-ADR-031 (owner 2026-11-25): "รหัส campaign ไม่ควรหายไป ต้องสามารถคัดลอกได้ตลอด ลองคิดถึงการใช้งานด้วย"
 import { describe, expect, it, vi } from 'vitest'
-import { createSSRApp } from 'vue'
+import { ssrApp } from './support/ssr-app.js'
 import { renderToString } from 'vue/server-renderer'
 import { campaignRegistrationLink, isCampaignCode, campaignDisplayName } from '../src/domain/campaigns/campaign-link.js'
 import { qrImageDataUrl } from '../src/infrastructure/media/qr-image.js'
-import { createGasCampaignAdministrationRepository } from '../src/infrastructure/campaigns/gas-campaign-administration-repository.js'
+import { createCoreCampaignAdministrationRepository } from '../src/infrastructure/campaigns/core-campaign-administration-repository.js'
 import CampaignAdministrationPanel from '../src/features/campaigns/components/CampaignAdministrationPanel.vue'
 import CampaignShareTools from '../src/features/campaigns/components/CampaignShareTools.vue'
 import { readFileSync } from 'node:fs'
@@ -30,7 +30,7 @@ describe('VC-ADR-031 shareable campaign', () => {
       .mockResolvedValueOnce({ data: { items: [open, { ...open, campaignId: 'old', name: undefined, campaignToken: undefined }], total: 2, page: 1, pageSize: 10, totalPages: 1 }, requestId: 'r' })
       .mockResolvedValueOnce({ data: { campaignId: 'c2', campaignToken: CODE }, requestId: 'r' })
       .mockResolvedValueOnce({ data: { campaignId: 'c3', campaignToken: CODE }, requestId: 'r' })
-    const repo = createGasCampaignAdministrationRepository({ callOperation })
+    const repo = createCoreCampaignAdministrationRepository({ callOperation })
     const { campaigns } = await repo.list({})
     expect(campaigns[0]).toMatchObject({ name: 'ลงทะเบียน สภ.เมือง', campaignToken: CODE })
     expect(campaigns[1]).toMatchObject({ name: '', campaignToken: '' })
@@ -44,9 +44,9 @@ describe('VC-ADR-031 shareable campaign', () => {
     // D2: share tools live in the campaign drawer; the table row keeps a one-click copy-link for open ones
     const items = [open, { ...open, campaignId: 'old', campaignToken: '' }, { ...open, campaignId: 'gone', status: 'REVOKED' }]
     const tools = {}
-    for (const item of items) tools[item.campaignId] = await renderToString(createSSRApp(CampaignShareTools, { campaign: item }))
+    for (const item of items) tools[item.campaignId] = await renderToString(ssrApp(CampaignShareTools, { campaign: item }))
     const card = (id) => tools[id]
-    const table = await renderToString(createSSRApp(CampaignAdministrationPanel, { campaigns: items, total: 3, lastCreatedId: 'c1' }))
+    const table = await renderToString(ssrApp(CampaignAdministrationPanel, { campaigns: items, total: 3, lastCreatedId: 'c1' }))
     expect(table).toContain('คัดลอกลิงก์</button>')
     expect(table).toContain('4 / 10')
     expect(table.match(/คัดลอกลิงก์<\/button>/g)).toHaveLength(1)

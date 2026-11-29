@@ -1,6 +1,6 @@
 import { computed, ref, unref } from 'vue'
 import { assertRegistrationIntakeRepository } from '../../application/registrations/registration-intake-port.js'
-import { compressForUpload, sourceImageProblem } from '../../infrastructure/media/image-compress.js'
+import { sourceImageProblem } from '../../domain/media/photo-source.js'
 import { photoPolicyOrDefault } from '../../domain/media/photo-policy.js'
 
 export const REGISTRATION_PHOTO_SLOTS = Object.freeze([
@@ -17,8 +17,9 @@ export function imageFileProblem(file) {
   return sourceImageProblem(file)
 }
 
-// compress: injectable for tests (default: the device codec, following the admin photo rules — VC-ADR-055)
-export function useRegistrationIntake({ repository, permissions, compress = compressForUpload }) {
+const missingCompress = () => Promise.reject(new TypeError('useRegistrationIntake needs compress (photo processor)'))
+// compress: the photo processor's compress (application/media/photo-processor-port.js; the page injects it, tests pass a fake)
+export function useRegistrationIntake({ repository, permissions, compress = missingCompress }) {
   const source = assertRegistrationIntakeRepository(repository)
   const phase = ref('idle')
   const failure = ref(null)

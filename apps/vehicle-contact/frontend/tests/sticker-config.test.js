@@ -1,13 +1,13 @@
 // VC-ADR-038 (owner 2026-11-26): person types + sticker colours are configurable and follow the workflow
 // (register → approve → maintain → print); whole sticker in the colour; font Krub.
 import { describe, expect, it, vi } from 'vitest'
+import { ssrApp } from './support/ssr-app.js'
 import { readFileSync } from 'node:fs'
-import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { DEFAULT_STICKER_CATEGORIES, stickerInk, toSticker, toStickerList, stickerText } from '../src/domain/reference/sticker-categories.js'
-import { createGasSystemSettingsRepository } from '../src/infrastructure/settings/gas-system-settings-repository.js'
-import { createGasRegistrationReviewRepository } from '../src/infrastructure/registrations/gas-registration-review-repository.js'
-import { createGasRegistrationIntakeRepository } from '../src/infrastructure/registrations/gas-registration-intake-repository.js'
+import { createCoreSystemSettingsRepository } from '../src/infrastructure/settings/core-system-settings-repository.js'
+import { createCoreRegistrationReviewRepository } from '../src/infrastructure/registrations/core-registration-review-repository.js'
+import { createCoreRegistrationIntakeRepository } from '../src/infrastructure/registrations/core-registration-intake-repository.js'
 import QrStickerSheet from '../src/features/qr-governance/components/QrStickerSheet.vue'
 import StickerCategorySettings from '../src/features/settings/components/StickerCategorySettings.vue'
 
@@ -36,7 +36,7 @@ describe('configurable person types / sticker colours', () => {
 
   it('settings: the list is read with system.config.get and saved whole (no derived fields sent)', async () => {
     const callOperation = vi.fn().mockResolvedValue({ data: { idle_timeout_minutes: '30', retention_days: null, sticker_categories: [{ ...ORANGE, ink: '#111111' }] } })
-    const repo = createGasSystemSettingsRepository({ callOperation })
+    const repo = createCoreSystemSettingsRepository({ callOperation })
     expect((await repo.get()).settings.stickerCategories[0].label).toBe('ข้าราชการบำนาญ')
     await repo.updateStickerCategories({ categories: [{ ...ORANGE, ink: '#111111' }] })
     expect(callOperation).toHaveBeenLastCalledWith('system.config.update', { values: { sticker_categories: [ORANGE] } }, { signal: undefined })
@@ -46,10 +46,10 @@ describe('configurable person types / sticker colours', () => {
 
   it('register: the public form gets the ACTIVE types; approve: the reviewer sends the chosen type (APPROVE only)', async () => {
     const pub = vi.fn().mockResolvedValue({ data: { valid: true, campaignId: 'c1', stickerCategories: [{ code: 'NCO', label: 'ส.ต.ต. – ด.ต.' }, { bad: 1 }] } })
-    expect((await createGasRegistrationIntakeRepository({ callPublicOperation: pub }).validateCampaign('t'.repeat(64))).stickerCategories)
+    expect((await createCoreRegistrationIntakeRepository({ callPublicOperation: pub }).validateCampaign('t'.repeat(64))).stickerCategories)
       .toEqual([{ code: 'NCO', label: 'ส.ต.ต. – ด.ต.' }])
     const callOperation = vi.fn().mockResolvedValue({ data: { requestId: 'r1', status: 'APPROVED', vehicleId: 'v1' } })
-    const repo = createGasRegistrationReviewRepository({ callOperation })
+    const repo = createCoreRegistrationReviewRepository({ callOperation })
     await repo.review({ requestId: 'r1', decision: 'APPROVE', platePhotoVerified: true, stickerCategory: 'NCO' })
     expect(callOperation).toHaveBeenLastCalledWith('registrations.review', { requestId: 'r1', decision: 'APPROVE', platePhotoVerified: true, stickerCategory: 'NCO' })
     callOperation.mockResolvedValueOnce({ data: { requestId: 'r1', status: 'REJECTED' } })
@@ -61,7 +61,7 @@ describe('configurable person types / sticker colours', () => {
   })
 
   it('print: the sticker uses the configured colour, text colour and size from the server', async () => {
-    const html = await renderToString(createSSRApp(QrStickerSheet, { items: [{ vehicleId: 'o', plate: 'ก1', province: '30', qrId: 'q1', token: 'ab'.repeat(32), stickerCategory: 'RETIRED_OFFICER', sticker: toSticker(ORANGE) }] }))
+    const html = await renderToString(ssrApp(QrStickerSheet, { items: [{ vehicleId: 'o', plate: 'ก1', province: '30', qrId: 'q1', token: 'ab'.repeat(32), stickerCategory: 'RETIRED_OFFICER', sticker: toSticker(ORANGE) }] }))
     expect(html).toMatch(/data-sticker="o" data-size="8" data-category="RETIRED_OFFICER"/)
     expect(html).toContain('--band:#ff7a00;--ink:#111111')
     expect(html).toContain('ข้าราชการบำนาญ')
@@ -69,10 +69,10 @@ describe('configurable person types / sticker colours', () => {
 
   it('settings page: the table shows each type with a colour swatch; read-only users get no edit buttons', async () => {
     const categories = DEFAULT_STICKER_CATEGORIES.map(toSticker)
-    const ro = await renderToString(createSSRApp(StickerCategorySettings, { categories, canManage: false }))
+    const ro = await renderToString(ssrApp(StickerCategorySettings, { categories, canManage: false }))
     expect(ro).toContain('data-swatch="NCO"')
     expect(ro).not.toContain('เพิ่มประเภท')
-    const rw = await renderToString(createSSRApp(StickerCategorySettings, { categories, canManage: true }))
+    const rw = await renderToString(ssrApp(StickerCategorySettings, { categories, canManage: true }))
     expect(rw).toContain('เพิ่มประเภท')
     expect(read('../src/pages/SystemSettingsPage.vue')).toContain('<StickerCategorySettings')
   })
@@ -89,10 +89,10 @@ describe('configurable person types / sticker colours', () => {
 describe('print pages are laid out from the capacity (live PDF review 2026-11-26)', () => {
   it('16 stickers of 5 cm on A4 office = 2 pages (15 + 1); each page is its own block', async () => {
     const items = Array.from({ length: 16 }, (_, i) => ({ vehicleId: 'v' + i, plate: 'ก' + i, province: '30', qrId: 'q' + i, token: 'ab'.repeat(32), stickerCategory: 'NCO', sticker: toSticker(DEFAULT_STICKER_CATEGORIES[3]) }))
-    const html = await renderToString(createSSRApp(QrStickerSheet, { items, mode: 'office', paper: 'A4' }))
+    const html = await renderToString(ssrApp(QrStickerSheet, { items, mode: 'office', paper: 'A4' }))
     expect((html.match(/data-page="/g) || []).length).toBe(2)
     expect(html).toContain('data-page="2"')
-    const a3 = await renderToString(createSSRApp(QrStickerSheet, { items, mode: 'sheet', paper: 'A3' }))
+    const a3 = await renderToString(ssrApp(QrStickerSheet, { items, mode: 'sheet', paper: 'A3' }))
     expect((a3.match(/data-page="/g) || []).length).toBe(1) // 24 per A3 sheet
   })
 })

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { createGasVehicleRegistryRepository, VehicleRegistryContractError } from '../src/infrastructure/vehicles/gas-vehicle-registry-repository.js'
+import { createCoreVehicleRegistryRepository, VehicleRegistryContractError } from '../src/infrastructure/vehicles/core-vehicle-registry-repository.js'
 import { useVehicleRegistry } from '../src/features/vehicle-registry/useVehicleRegistry.js'
 import { menuCatalog } from '../src/domain/navigation/menu-catalog.js'
 
@@ -14,7 +14,7 @@ describe('vehicle registry repository contract', () => {
       data: { items: [{ vehicleId: 'v-1', plate: 'กข1234', province: '65', status: 'ACTIVE', vehicleType: 'CAR', brand: 'Toyota', model: 'Test', color: 'ขาว', version: 2, createdAt: '2026-11-20T00:00:00.000Z', owner_user_id: 'secret', contactPhone: '0800000000' }], total: 1, page: 1, pageSize: 10, totalPages: 1 },
       requestId: 'list',
     })
-    const repository = createGasVehicleRegistryRepository({ callOperation })
+    const repository = createCoreVehicleRegistryRepository({ callOperation })
     const result = await repository.list({ page: 1, pageSize: 10 })
     expect(callOperation).toHaveBeenCalledWith('vehicles.list', { page: 1, pageSize: 10 }, undefined)
     expect(result.vehicles[0]).toEqual({ vehicleId: 'v-1', plate: 'กข1234', province: '65', status: 'ACTIVE', vehicleType: 'CAR', brand: 'Toyota', model: 'Test', color: 'ขาว', stickerCategory: '', sticker: null, colorLabel: '', vehicleTypeLabel: '', createdAt: '2026-11-20T00:00:00.000Z', version: 2, organizationId: '', organizationName: '', qrPrintState: 'NOT_PRINTED', qrPrintedAt: '' })
@@ -26,11 +26,11 @@ describe('vehicle registry repository contract', () => {
     const brokenItems = [{ vehicleId: 'v-1', plate: '', province: '65', status: 'ACTIVE' }, null]
     for (const item of brokenItems) {
       const callOperation = vi.fn().mockResolvedValue({ data: { items: [item], total: 1, page: 1, pageSize: 10, totalPages: 1 }, requestId: 'r' })
-      const repository = createGasVehicleRegistryRepository({ callOperation })
+      const repository = createCoreVehicleRegistryRepository({ callOperation })
       await expect(repository.list({ page: 1, pageSize: 10 })).rejects.toBeInstanceOf(VehicleRegistryContractError)
     }
     const badEnvelope = vi.fn().mockResolvedValue({ data: { items: [], total: 25, page: 1, pageSize: 10, totalPages: 1 }, requestId: 'r' })
-    await expect(createGasVehicleRegistryRepository({ callOperation: badEnvelope }).list({ page: 1, pageSize: 10 })).rejects.toThrow()
+    await expect(createCoreVehicleRegistryRepository({ callOperation: badEnvelope }).list({ page: 1, pageSize: 10 })).rejects.toThrow()
   })
 })
 

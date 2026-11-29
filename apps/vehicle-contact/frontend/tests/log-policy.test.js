@@ -3,7 +3,7 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import LogPolicySettings from '../src/features/settings/components/LogPolicySettings.vue'
 import { daysText, toLogCounts, toLogPolicy, validLogDays } from '../src/domain/settings/log-policy.js'
-import { createGasSystemSettingsRepository } from '../src/infrastructure/settings/gas-system-settings-repository.js'
+import { createCoreSystemSettingsRepository } from '../src/infrastructure/settings/core-system-settings-repository.js'
 import { defaultLogPolicy, logPolicyList } from '../../backend/core/src/lib/domain/policies/LogPolicy.js'
 
 const serverList = () => logPolicyList(defaultLogPolicy())
@@ -23,7 +23,7 @@ describe('log policy (VC-ADR-040)', () => {
 
   it('the repository sends the whole list as values.log_policy', async () => {
     const calls = []
-    const repo = createGasSystemSettingsRepository({ callOperation: async (op, payload) => { calls.push([op, payload]); return { data: { idle_timeout_minutes: '30', retention_days: null, log_policy: serverList(), log_counts: null }, requestId: 'r' } } })
+    const repo = createCoreSystemSettingsRepository({ callOperation: async (op, payload) => { calls.push([op, payload]); return { data: { idle_timeout_minutes: '30', retention_days: null, log_policy: serverList(), log_counts: null }, requestId: 'r' } } })
     const { settings } = await repo.updateLogPolicy({ policy: toLogPolicy(serverList()) })
     expect(calls[0][1].values.log_policy[2]).toEqual({ code: 'PHOTO', enabled: false, days: 90 })
     expect(settings.logPolicy).toHaveLength(5)

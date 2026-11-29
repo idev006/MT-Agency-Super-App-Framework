@@ -4,7 +4,7 @@ import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { QR_REASONS as UI_REASONS, qrReasonProblem, qrReasonLabel } from '../src/domain/reference/qr-reasons.js'
 import { QR_REASONS as SERVER_REASONS } from '../../backend/core/src/lib/domain/policies/QrReasonPolicy.js'
-import { createGasQrGovernanceRepository } from '../src/infrastructure/qr/gas-qr-governance-repository.js'
+import { createCoreQrGovernanceRepository } from '../src/infrastructure/qr/core-qr-governance-repository.js'
 import QrHistoryTable from '../src/features/qr-governance/components/QrHistoryTable.vue'
 
 describe('QR reasons and history (S3)', () => {
@@ -22,7 +22,7 @@ describe('QR reasons and history (S3)', () => {
     const callOperation = vi.fn()
       .mockResolvedValueOnce({ data: { vehicleId: 'v', revoked: true }, requestId: 'r1' })
       .mockResolvedValueOnce({ data: { vehicleId: 'v', items: [{ qrId: 'q1', status: 'REVOKED', reason: 'NEW', revokeReason: 'LOST', revokedByName: 'Admin', token: 'should-not-pass' }] }, requestId: 'r2' })
-    const repo = createGasQrGovernanceRepository({ callOperation })
+    const repo = createCoreQrGovernanceRepository({ callOperation })
     await repo.revoke('v', { reason: 'LOST', note: '  หาย  ' })
     expect(callOperation.mock.calls[0]).toEqual(['qr.revoke', { vehicleId: 'v', reason: 'LOST', note: 'หาย' }])
     const items = await repo.history('v')
