@@ -4,8 +4,8 @@
 
 ## 1. Authority and scope
 - Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md).
-- API operations: `system.health`, `system.config.get`, `system.config.update`, `system.reset.preview`, `system.reset.execute` (API v1 JSON envelope: POST to p6vc-core `/api/frontend`, `system.health` also GET).
-- Implementation (p6vc-core): `backend/core/src/lib/api/groups/system/SystemGroup.js`, `backend/core/src/use-cases/settings.mjs`, `backend/core/src/use-cases/system-reset.mjs`; router checks, DTO gate and permissions `backend/core/src/facade/operations.mjs` + `backend/core/src/lib/api/controllers/OperationController.js`.
+- API operations: `system.health`, `system.config.get`, `system.config.update` (API v1 JSON envelope: POST to p6vc-core `/api/frontend`, `system.health` also GET).
+- Implementation (p6vc-core): `backend/core/src/lib/api/groups/system/SystemGroup.js`, `backend/core/src/use-cases/settings.mjs`; router checks, DTO gate and permissions `backend/core/src/facade/operations.mjs` + `backend/core/src/lib/api/controllers/OperationController.js`.
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec).
 
 ## 2. Preconditions
@@ -28,7 +28,7 @@ Unauthorized get/update, unsupported keys, invalid integer ranges are denied; he
 - FE status: **WIRED_IN_SOURCE / LIVE_API_VERIFIED / BROWSER_UAT_OPEN** for delivered System Admin settings screens; public health is also live-smoke verified.
 
 ## 7. Development notes / explicit gaps
-Health is a special public route in Router, not one of the 50 session-protected RBAC operations (5 roles × 50 = 250 checks).
+The test-data reset (`system.reset.*`) moved to [UC-ADMIN-04](../UC-ADMIN-04/specification.md) and the go-live init is [UC-ADMIN-05](../UC-ADMIN-05/specification.md) (VC-ADR-062). Health is a special public route in Router, not one of the 50 session-protected RBAC operations (5 roles × 50 = 250 checks).
 
 ## 8. Approval conditions
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
@@ -45,9 +45,8 @@ sequenceDiagram
   actor Admin as SYSTEM_ADMIN
   participant FE as Web app (Vue)
   participant Core as p6vc-core /api/frontend
-  participant Settings as use-cases/settings.mjs + system-reset.mjs
+  participant Settings as use-cases/settings.mjs
   participant DB as Firestore
-  participant Bridge as GAS media bridge (Drive)
   Monitor->>Core: GET or POST system.health (public)
   Core-->>Monitor: Version and status, no store read, no secrets
   Admin->>FE: Open system settings
@@ -65,19 +64,6 @@ sequenceDiagram
   else Any key invalid
     Core-->>FE: INVALID_SETTINGS / INVALID_LOG_POLICY / LOG_REQUIRED (nothing saved)
   end
-  Admin->>FE: Reset data for test or set-up (VC-ADR-039)
-  FE->>Core: system.reset.preview(keepUsers, keepCampaigns)
-  Core->>Core: Require system.reset and the host switch P6VC_SYSTEM_RESET
-  Settings->>DB: Count the rows to delete and keep, plan digest
-  Core-->>FE: Counts, Drive file count, confirmation phrase
-  FE->>Core: system.reset.execute(confirmation, password, planDigest)
-  alt Phrase, password and plan unchanged
-    Settings->>DB: Delete non-master rows in chunks of 400
-    Settings->>Bridge: trashAll (Drive trash, not permanent)
-    Settings->>DB: SYSTEM_RESET audit
-    Core-->>FE: Deleted counts and Drive status
-  else Wrong phrase or password, stale or too large plan, switch off
-    Core-->>FE: RESET_CONFIRMATION_INVALID / INVALID_CREDENTIALS / RESET_PLAN_STALE / RESET_PLAN_TOO_LARGE / OPERATION_DISABLED
-  end
   Note over Core,DB: Every later log write follows the policy: a switched-off kind is not written, a kept row gets expire_at (Firestore TTL)
+  Note over Admin,FE: Test-data reset is UC-ADMIN-04 and the go-live init is UC-ADMIN-05
 ```

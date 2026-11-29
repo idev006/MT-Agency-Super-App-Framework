@@ -3,7 +3,7 @@
 **Document ID:** P6VC-TRACE-SEQ-001 | 2026-11-29 | **Live-DEV API traceability, not production approval**.
 
 ## Read me first
-This matrix maps **64 canonical API v1 operations to one primary owning Use Case (20 diagrams)** and a test identifier. They run on **p6vc-core** (Cloud Run, Node 22) against Firestore, with photos through the signed GAS media bridge to Drive. Verified baseline: backend **0.9.75**, FE **0.9.27**, `main` **`e6870af`**. **58** operations need a session; **6** are public entrances (`system.health`, `auth.login`, `auth.googleLogin`, `campaigns.validate`, `registrations.submit`, `photos.upload`). The cross-role permission matrix runs through the core in `backend/core/tests/generated/actor-rbac-matrix.test.mjs`.
+This matrix maps **64 canonical API v1 operations to one primary owning Use Case (22 diagrams, one of them a job with no API operation)** and a test identifier. They run on **p6vc-core** (Cloud Run, Node 22) against Firestore, with photos through the signed GAS media bridge to Drive. Verified baseline: backend **0.9.75**, FE **0.9.27**, `main` **`e6870af`**. **58** operations need a session; **6** are public entrances (`system.health`, `auth.login`, `auth.googleLogin`, `campaigns.validate`, `registrations.submit`, `photos.upload`). The cross-role permission matrix runs through the core in `backend/core/tests/generated/actor-rbac-matrix.test.mjs`.
 
 **Executed live scope (2026-11-29):** live suite **112/112 PASS through p6vc-core**, **64/64 operations**, DATA_PROOF read back from Firestore (fresher than the suite), live UI journey **11/11** + **58** page views (`node scripts/p6vc-full-test.mjs --live`, PASS 12/12). `PASS` below means only this synthetic DEV scope. It does not mean business UAT, production security/PDPA approval or release. Physical QR, real external OIDC provider and destructive retention execution are explicitly excluded.
 
@@ -14,8 +14,8 @@ The permission column is from `contracts/api-permissions.v1.json` and retains **
 | `system.health` | `VC-SYSTEM-001` | [UC-ADMIN-03](use-cases/UC-ADMIN-03/specification.md) | PUBLIC | LIVE-01 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29) + uptime check; browser/business UAT open |
 | `system.config.get` | `VC-SYSTEM-002` | [UC-ADMIN-03](use-cases/UC-ADMIN-03/specification.md) | `system.settings.read` | LIVE-01, LOG-01 (log_policy, VC-ADR-040) | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); browser/business UAT open |
 | `system.config.update` | `VC-SYSTEM-003` | [UC-ADMIN-03](use-cases/UC-ADMIN-03/specification.md) | `system.settings.manage` | LIVE-01, LOG-02 (log_policy, VC-ADR-040) | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); browser/business UAT open |
-| `system.reset.preview` | `VC-SYSTEM-004` | [UC-ADMIN-03](use-cases/UC-ADMIN-03/specification.md) | `system.reset` | ACTOR-SYSTEM-RESET, live SYSTEM.RESET.PREVIEW | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); VC-ADR-039 |
-| `system.reset.execute` | `VC-SYSTEM-005` | [UC-ADMIN-03](use-cases/UC-ADMIN-03/specification.md) | `system.reset` | ACTOR-SYSTEM-RESET, live SYSTEM.RESET.EXECUTE (wrong phrase only) | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); VC-ADR-039 |
+| `system.reset.preview` | `VC-SYSTEM-004` | [UC-ADMIN-04](use-cases/UC-ADMIN-04/specification.md) | `system.reset` | ACTOR-SYSTEM-RESET, live SYSTEM.RESET.PREVIEW | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); VC-ADR-039 |
+| `system.reset.execute` | `VC-SYSTEM-005` | [UC-ADMIN-04](use-cases/UC-ADMIN-04/specification.md) | `system.reset` | ACTOR-SYSTEM-RESET, live SYSTEM.RESET.EXECUTE (wrong phrase only) | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); VC-ADR-039 |
 | `auth.login` | `VC-AUTH-001` | [UC-AUTH-01](use-cases/UC-AUTH-01/specification.md) | PUBLIC | TC-AUTH-01 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); B4 delivered; security signoff open |
 | `auth.googleLogin` | `VC-AUTH-002` | [UC-AUTH-03](use-cases/UC-AUTH-03/specification.md) | PUBLIC | ACTOR-07 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29), invalid-token negative only; real external OIDC provider open |
 | `auth.changePassword` | `VC-AUTH-003` | [UC-AUTH-02](use-cases/UC-AUTH-02/specification.md) | `session.authenticated` | TC-AUTH-04 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); browser/business UAT open |
@@ -75,6 +75,11 @@ The permission column is from `contracts/api-permissions.v1.json` and retains **
 | `retention.listExecutable` | `VC-RETENTION-005` | [UC-RET-02](use-cases/UC-RET-02/specification.md) | `retention.worker` | ACTOR-06 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); destructive retention execution open |
 | `audit.query` | `VC-AUDIT-001` | [UC-AUD-01](use-cases/UC-AUD-01/specification.md) | `audit.read` | ACTOR-06 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); browser/business UAT open |
 | `audit.export` | `VC-AUDIT-002` | [UC-AUD-01](use-cases/UC-AUD-01/specification.md) | `audit.read` | ACTOR-06 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); browser/business UAT open |
+
+### Jobs without an API operation
+| Job | Owning UC / specification | Trigger | Status |
+|---|---|---|---|
+| `system-init` | [UC-ADMIN-05](use-cases/UC-ADMIN-05/specification.md) | manual workflow `system-init-job.yml` (owner) | DESIGN_APPROVED, not built (VC-ADR-062) |
 
 ## Delivery and evidence gates
 - **Business/source traceability:** [Approved baseline](APPROVED_REQUIREMENTS_BASELINE_R01_R26.md), [implementation test matrix](IMPLEMENTATION_TEST_MATRIX_PHASE1.md), Router/Controller, use-case services, SessionService, SheetStore and DrivePhotos remain the authorities; historical reports do not override `bf3553d`.

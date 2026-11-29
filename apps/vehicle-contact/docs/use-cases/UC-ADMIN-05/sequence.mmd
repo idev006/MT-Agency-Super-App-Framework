@@ -1,0 +1,42 @@
+sequenceDiagram
+  autonumber
+  actor Owner as Owner (GitHub Actions)
+  participant WF as system-init-job.yml
+  participant GCS as Cloud Storage backup (private, set lifetime)
+  participant Job as Cloud Run Job system-init
+  participant DB as Firestore
+  participant Bridge as GAS media bridge (Drive)
+  participant Run as Cloud Run p6vc-core
+  Owner->>WF: Run PREVIEW (admin user id)
+  WF->>Job: Execute system-init PREVIEW (read only)
+  Job->>DB: Read marker, users, organizations, vc_settings keys, COUNTs
+  alt Already initialized
+    Job-->>Owner: SYSTEM_ALREADY_INITIALIZED
+  else Admin id is not an ACTIVE SYSTEM_ADMIN
+    Job-->>Owner: INIT_ADMIN_INVALID
+  else Plan ready
+    Job-->>Owner: Counts, organizations kept and deleted by name, settings keys, keep-set digest
+  end
+  Owner->>Owner: Review the dry run, accept the audit-trail loss (the export is the record)
+  Owner->>WF: Run APPLY (INIT_P6VC_ONCE, admin user id, keep-set digest, new run label)
+  WF->>WF: Check typed approval and inputs
+  WF->>GCS: gcloud firestore export (whole database)
+  WF->>WF: Wait for the export, require SUCCESSFUL
+  alt Export not successful
+    WF-->>Owner: STOP, nothing deleted
+  else Export successful
+    WF->>Job: Execute system-init APPLY with the backup URI
+    Job->>DB: Claim lock system_init_in_progress (refuse if marker or another lock)
+    Job->>DB: Re-plan, keep-set digest must equal the preview, label never used
+    loop Chunks of 400 until only kept rows remain
+      Job->>DB: Delete (keep master, the admin with its roles and identities, its organization chain, real organizations)
+    end
+    loop Until Drive reports more false
+      Job->>Bridge: trashAll photos (Drive trash)
+    end
+    Job->>DB: Marker system_initialized (backup URI, label, admin) and ONE SYSTEM_INIT audit row, release the lock
+    Job-->>WF: Report counts only
+    WF->>Run: gcloud run services update P6VC_SYSTEM_RESET=DISABLED (no redeploy)
+    WF->>Job: Execute system-init PREVIEW again as the read-back
+    Job-->>Owner: Initialized, nothing left to delete, backup URI
+  end
