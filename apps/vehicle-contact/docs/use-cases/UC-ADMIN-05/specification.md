@@ -1,0 +1,85 @@
+# UC-ADMIN-05 — Initialize the system before go-live (one-time job)
+**Status:** DESIGN_APPROVED; NOT_BUILT
+**Actor:** Owner, through the manual GitHub Actions workflow (no web button)
+
+## 1. Authority and scope
+- Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md). Decision: VC-ADR-039 (reset), VC-ADR-060 (paged), VC-ADR-062 (split into UC-ADMIN-04 / UC-ADMIN-05).
+- Job: `system-init` (Cloud Run Job, modes PREVIEW read-only / APPLY) run by the workflow `system-init-job.yml`. No API operation.
+- Implementation (p6vc-core): planned in VC-ADR-062 PR 2 (job) and PR 3 (workflow, backup bucket, IAM). Keep rule ported from the owner's `--init` rule in `backend/gas/scripts/purge-synthetic-residue.mjs`.
+- Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec). Design brief: [BRIEF_TESTDATA_RESET_AND_SYSTEM_INIT_20261129](../../briefs/BRIEF_TESTDATA_RESET_AND_SYSTEM_INIT_20261129.md).
+
+## 2. Preconditions
+Not initialized before; the named admin user id is an ACTIVE SYSTEM_ADMIN; the owner reviewed the PREVIEW and accepted that the test-era audit trail is deleted (kept in the export); a successful Firestore export URI is passed to APPLY.
+
+## 3. Successful outcome / postconditions
+Only master tables, the named admin (with its roles, permissions and identities), its organization and parent chain, and real organizations remain; test accounts, test organizations (P6VC*, CR probe*), every transactional row and stale vc_settings rows are deleted; Drive photos go to the trash (looped until done); the marker system_initialized holds the backup URI, run label and admin; ONE SYSTEM_INIT audit row; the reset switch is turned off on Cloud Run; a second PREVIEW reads back "nothing left".
+
+## 4. Failure and alternate paths
+SYSTEM_ALREADY_INITIALIZED; INIT_ADMIN_INVALID; INIT_APPROVAL_INVALID; INIT_PLAN_STALE (keep set changed since the preview); INIT_BACKUP_REQUIRED (no successful export URI); INIT_LABEL_USED; another init in progress (lock).
+
+## 5. Persistence / external side effects
+- `vc_users`
+- `vc_user_roles`
+- `vc_organizations`
+- `vc_settings`
+- `vc_vehicles`
+- `vc_sessions`
+- `vc_change_audit`
+- `vc_lookup_audit`
+
+## 6. Acceptance trace
+- Test case IDs: `INIT-01`, `INIT-02`, `INIT-03`, `INIT-04`, `INIT-05`, `INIT-06`, `INIT-07`.
+- Not built yet: the test IDs above are the design's acceptance set (VC-ADR-062 PR 2). Live proof: PREVIEW on DEV only; APPLY is run once, on the go-live day, when the owner orders it.
+
+## 7. Development notes / explicit gaps
+Owner decisions still open (before APPLY): keep or delete campaigns; backup lifetime (proposed 90 days); live tests after go-live need a separate test database; the list of real organizations is confirmed from the PREVIEW.
+
+## 8. Approval conditions
+Owner approves the PREVIEW plan and types INIT_P6VC_ONCE; the export must be SUCCESSFUL; read back with a second PREVIEW.
+
+## 9. GitHub Mermaid Preview
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Owner as Owner (GitHub Actions)
+  participant WF as system-init-job.yml
+  participant GCS as Cloud Storage backup (private, set lifetime)
+  participant Job as Cloud Run Job system-init
+  participant DB as Firestore
+  participant Bridge as GAS media bridge (Drive)
+  participant Run as Cloud Run p6vc-core
+  Owner->>WF: Run PREVIEW (admin user id)
+  WF->>Job: Execute system-init PREVIEW (read only)
+  Job->>DB: Read marker, users, organizations, vc_settings keys, COUNTs
+  alt Already initialized
+    Job-->>Owner: SYSTEM_ALREADY_INITIALIZED
+  else Admin id is not an ACTIVE SYSTEM_ADMIN
+    Job-->>Owner: INIT_ADMIN_INVALID
+  else Plan ready
+    Job-->>Owner: Counts, organizations kept and deleted by name, settings keys, keep-set digest
+  end
+  Owner->>Owner: Review the dry run, accept the audit-trail loss (the export is the record)
+  Owner->>WF: Run APPLY (INIT_P6VC_ONCE, admin user id, keep-set digest, new run label)
+  WF->>WF: Check typed approval and inputs
+  WF->>GCS: gcloud firestore export (whole database)
+  WF->>WF: Wait for the export, require SUCCESSFUL
+  alt Export not successful
+    WF-->>Owner: STOP, nothing deleted
+  else Export successful
+    WF->>Job: Execute system-init APPLY with the backup URI
+    Job->>DB: Claim lock system_init_in_progress (refuse if marker or another lock)
+    Job->>DB: Re-plan, keep-set digest must equal the preview, label never used
+    loop Chunks of 400 until only kept rows remain
+      Job->>DB: Delete (keep master, the admin with its roles and identities, its organization chain, real organizations)
+    end
+    loop Until Drive reports more false
+      Job->>Bridge: trashAll photos (Drive trash)
+    end
+    Job->>DB: Marker system_initialized (backup URI, label, admin) and ONE SYSTEM_INIT audit row, release the lock
+    Job-->>WF: Report counts only
+    WF->>Run: gcloud run services update P6VC_SYSTEM_RESET=DISABLED (no redeploy)
+    WF->>Job: Execute system-init PREVIEW again as the read-back
+    Job-->>Owner: Initialized, nothing left to delete, backup URI
+  end
+```

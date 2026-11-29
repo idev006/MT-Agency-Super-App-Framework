@@ -14,7 +14,9 @@ const policy=JSON.parse(txt(app+'contracts/api-permissions.v1.json'));
 const schema=JSON.parse(txt(app+'schema/database.schema.json'));
 const ops=inventory.operations.map(o=>o.group+'.'+o.action);
 const known=new Set(ops),seen=new Map(),ids=new Set();
-assert(catalog.cases.length===20,'Sequence catalog must contain 20 use cases');
+assert(catalog.cases.length>=20,'Sequence catalog lost use cases');
+// VC-ADR-062: a use case is either API-backed (ops) or a job (jobs, no API operation); its status says how far it got
+const STATUS={LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN:'**Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN',DESIGN_APPROVED_NOT_BUILT:'**Status:** DESIGN_APPROVED; NOT_BUILT'};
 // no hard-coded operation count: every inventory operation must be covered by a use case (seen.size===ops.length below)
 assert(new Set(ops).size===ops.length,'Duplicate API inventory operation');
 assert(policy.operations.length===ops.length,'Permission contract/inventory length drift');
@@ -50,9 +52,10 @@ for(const uc of catalog.cases){
  const id=uc.id;
  assert(/^UC-[A-Z]+-\d{2}$/.test(id),id+': invalid UC ID');
  assert(!ids.has(id),id+': duplicate UC ID');ids.add(id);
- assert(Array.isArray(uc.ops)&&uc.ops.length,id+': API operations missing');
+ assert(Array.isArray(uc.ops)&&(uc.ops.length||(Array.isArray(uc.jobs)&&uc.jobs.length)),id+': API operations (or jobs) missing');
  assert(uc.actor&&uc.pre&&uc.success&&uc.failure,id+': actor/pre/success/failure incomplete');
- assert(uc.status==='LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN',id+': status must distinguish scoped live DEV API evidence from open UAT/release gates');
+ assert(Object.hasOwn(STATUS,uc.status),id+': status must be one of '+Object.keys(STATUS).join(' / '));
+ assert(uc.status!=='DESIGN_APPROVED_NOT_BUILT'||!uc.ops.length,id+': an API-backed use case cannot be NOT_BUILT once its operations exist');
  assert(Array.isArray(uc.tables)&&uc.tables.every(t=>Object.prototype.hasOwnProperty.call(schema.tables,t)),id+': unknown physical table');
  assert(Array.isArray(uc.tests)&&uc.tests.length,id+': no Test Case IDs');
  const spec=index+id+'/specification.md',diagram=index+id+'/sequence.mmd';
@@ -63,7 +66,8 @@ for(const uc of catalog.cases){
  lintDiagram(source,id);
  for(const line of source.split(/\r?\n/).map(x=>x.trim()).filter(l=>/^(participant|actor) /.test(l)))assert(!RETIRED.test(line),id+': participant of a retired runtime: '+line);
  for(const op of uc.ops||[])assert(source.includes(op),id+': operation not drawn in its sequence diagram '+op);
- assert(text.includes('**Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN'),id+': spec/catalog evidence status drift');
+ for(const job of uc.jobs||[]){assert(source.includes(job),id+': job not drawn in its sequence diagram '+job);assert(txt(spec).includes('`'+job+'`'),id+': job not shown in spec '+job);}
+ assert(text.includes(STATUS[uc.status]||'?'),id+': spec/catalog evidence status drift');
  assert(text.includes('## 2. Preconditions')&&text.includes('## 3. Successful outcome')&&text.includes('## 4. Failure')&&text.includes('## 5. Persistence')&&text.includes('## 6. Acceptance')&&text.includes('## 7. Development'),id+': missing mandatory spec section');
  const match=text.match(/## 9\. GitHub Mermaid Preview\s*```mermaid\s*([\s\S]*?)\s*```/);
  assert(Boolean(match),id+': Mermaid rendered preview not embedded');

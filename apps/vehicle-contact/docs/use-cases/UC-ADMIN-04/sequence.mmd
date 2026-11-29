@@ -1,0 +1,30 @@
+sequenceDiagram
+  autonumber
+  actor Admin as SYSTEM_ADMIN
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant Reset as use-cases/system-reset.mjs
+  participant DB as Firestore
+  participant Bridge as GAS media bridge (Drive)
+  Admin->>FE: System settings, clear test data
+  FE->>Core: system.reset.preview(keepUsers true, keepCampaigns)
+  Core->>Core: Session check, require system.reset, switch P6VC_SYSTEM_RESET on
+  Reset->>DB: Read marker system_initialized and lock system_init_in_progress
+  alt Initialized or init running
+    Core-->>FE: OPERATION_DISABLED (never touches live data)
+  else DEV, not initialized
+    Reset->>DB: ONE round of COUNTs per table
+    Core-->>FE: Counts to delete and keep, plan digest, phrase
+    Admin->>FE: Type RESET P6VC and the password
+    loop Until the plan is done (about 35 s per call)
+      FE->>Core: system.reset.execute(phrase, password, digest)
+      Reset->>DB: Check marker and lock again (also when resuming)
+      Reset->>DB: Delete chunks of 400 (keep master, users, organizations, own session)
+      Reset->>DB: Save progress in vc_settings
+      Core-->>FE: Deleted so far, more true or false
+    end
+    Reset->>Bridge: trashAll (Drive trash, 30-day undo)
+    Reset->>DB: ONE SYSTEM_RESET audit row
+    Core-->>FE: Deleted counts, Drive status
+  end
+  Note over Core,DB: The marker and lock guard is PR 2 of VC-ADR-062 (designed, not built yet)

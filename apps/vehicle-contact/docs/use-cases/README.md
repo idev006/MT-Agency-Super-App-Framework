@@ -14,7 +14,7 @@
 
 ## Coverage
 
-20 business Use Case specifications + 20 versioned Mermaid `.mmd` sequence diagrams cover **64/64 declared v1 API operations exactly once as primary owner**, and every diagram draws each operation it owns. Sharing an operation across UI screens is allowed by reference to its owning UC; do not fork competing diagrams.
+22 business Use Case specifications + 22 versioned Mermaid `.mmd` sequence diagrams (one of them, UC-ADMIN-05, is a job with no API operation) cover **64/64 declared v1 API operations exactly once as primary owner**, and every diagram draws each operation it owns. Sharing an operation across UI screens is allowed by reference to its owning UC; do not fork competing diagrams.
 
 | Use Case | Title | Owned operations | Source diagram | Evidence / remaining scope |
 |---|---|---:|---|---|
@@ -23,7 +23,9 @@
 | [UC-AUTH-03](UC-AUTH-03/specification.md) | Google identity linking and pre-provisioned Google sign-in | 2 | [sequence](./UC-AUTH-03/sequence.mmd) | Live API scope; real OIDC-provider test open |
 | [UC-ADMIN-01](UC-ADMIN-01/specification.md) | User provisioning, maintenance, suspension and role assignment | 6 | [sequence](./UC-ADMIN-01/sequence.mmd) | Live API; residual B2b role-assignment journaling open |
 | [UC-ADMIN-02](UC-ADMIN-02/specification.md) | Police hierarchy and external organization master | 5 | [sequence](./UC-ADMIN-02/sequence.mmd) | Live API; B1 ancestor-cycle guard delivered |
-| [UC-ADMIN-03](UC-ADMIN-03/specification.md) | System settings and public health check | 5 | [sequence](./UC-ADMIN-03/sequence.mmd) | Public/authenticated live API; release gates open |
+| [UC-ADMIN-03](UC-ADMIN-03/specification.md) | System settings and public health check | 3 | [sequence](./UC-ADMIN-03/sequence.mmd) | Public/authenticated live API; release gates open |
+| [UC-ADMIN-04](UC-ADMIN-04/specification.md) | Clear test data (DEV reset, paged) | 2 | [sequence](./UC-ADMIN-04/sequence.mmd) | Live through p6vc-core (0.9.76 preview); permanent runs need the owner's OK |
+| [UC-ADMIN-05](UC-ADMIN-05/specification.md) | Initialize the system before go-live (one-time job `system-init`) | 0 (job) | [sequence](./UC-ADMIN-05/sequence.mmd) | DESIGN_APPROVED, not built (VC-ADR-062 PR 2–3) |
 | [UC-CAMP-01](UC-CAMP-01/specification.md) | Create, list and revoke registration campaigns | 3 | [sequence](./UC-CAMP-01/sequence.mmd) | Live API; browser/business UAT open |
 | [UC-CAMP-02](UC-CAMP-02/specification.md) | Validate a public registration campaign token | 1 | [sequence](./UC-CAMP-02/sequence.mmd) | Live through p6vc-core; browser/business UAT open |
 | [UC-PHOTO-01](UC-PHOTO-01/specification.md) | Upload five staged vehicle photos | 1 | [sequence](./UC-PHOTO-01/sequence.mmd) | Live API; device/browser media UAT open |
@@ -45,7 +47,7 @@
 - [Live API automation and executed evidence](../LIVE_API_AUTOMATION.md)
 - [Backend acceptance report](../BACKEND_ACCEPTANCE_REPORT_20261117.md) (historical evidence; current baseline above supersedes its counts)
 
-**CI guarantee:** every inventory operation name appears in the catalog exactly once, all 20 spec/diagram pairs exist, Mermaid structure is checked, every embedded preview equals its canonical `.mmd` after trimming, and referenced source/test files exist, every owned operation is drawn in its diagram, and no participant is a retired runtime (GAS API engine, Sheets, Worker gateway). CI is not graphical rendering, browser UAT, production security review or runtime certification.
+**CI guarantee:** every inventory operation name appears in the catalog exactly once, every spec/diagram pair exists, Mermaid structure is checked, every embedded preview equals its canonical `.mmd` after trimming, and referenced source/test files exist, every owned operation is drawn in its diagram, and no participant is a retired runtime (GAS API engine, Sheets, Worker gateway). CI is not graphical rendering, browser UAT, production security review or runtime certification.
 
 ## Design and evidence gates
 

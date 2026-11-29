@@ -208,12 +208,9 @@
       "ops": [
         "system.health",
         "system.config.get",
-        "system.config.update",
-        "system.reset.preview",
-        "system.reset.execute"
+        "system.config.update"
       ],
       "tests": [
-        "ACTOR-SYSTEM-RESET",
         "LOG-01",
         "LOG-02",
         "LIVE-01",
@@ -222,7 +219,7 @@
         "MATRIX-00"
       ],
       "pre": "Public health may be checked without credentials; settings require a server-verified SYSTEM_ADMIN session.",
-      "success": "Health returns minimal status; settings allow idle_timeout_minutes (1–480) and retention_days (1–3650), audit writes. VC-ADR-039: system.reset.preview counts what a reset deletes (master tables, the admin and by default all users/organizations kept); system.reset.execute needs the plan digest, the phrase RESET P6VC and the admin password, deletes, trashes the Drive photo files and writes one SYSTEM_RESET audit row; disabled unless the host switches it on. VC-ADR-040: system.config.get/update also carry log_policy (5 kinds of log: on/off + keep days; CONTACT, CHANGE and LOGIN cannot be switched off) and log_counts; kept log rows expire by Firestore TTL.",
+      "success": "Health returns minimal status; settings allow idle_timeout_minutes (1–480) and retention_days (1–3650), audit writes. The test-data reset is UC-ADMIN-04 and the go-live init UC-ADMIN-05 (VC-ADR-062). VC-ADR-040: system.config.get/update also carry log_policy (5 kinds of log: on/off + keep days; CONTACT, CHANGE and LOGIN cannot be switched off) and log_counts; kept log rows expire by Firestore TTL.",
       "failure": "Unauthorized get/update, unsupported keys, invalid integer ranges are denied; a log policy with a missing kind or out-of-range days is INVALID_LOG_POLICY and switching off a required log is LOG_REQUIRED; health must not disclose secrets.",
       "tables": [
         "vc_settings",
@@ -233,13 +230,98 @@
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
         "backend/core/src/lib/api/groups/system/SystemGroup.js",
-        "backend/core/src/use-cases/settings.mjs",
-        "backend/core/src/use-cases/system-reset.mjs"
+        "backend/core/src/use-cases/settings.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-rbac-matrix.test.mjs"
       ],
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)"
+    },
+    {
+      "id": "UC-ADMIN-04",
+      "title": "Clear test data (DEV reset)",
+      "actor": "SYSTEM_ADMIN with system.reset (DEV / before go-live only)",
+      "ops": [
+        "system.reset.preview",
+        "system.reset.execute"
+      ],
+      "tests": [
+        "ACTOR-SYSTEM-RESET",
+        "N1A-09",
+        "N1A-10",
+        "N1A-11",
+        "RESET-G1",
+        "RESET-G2"
+      ],
+      "pre": "A SYSTEM_ADMIN session with system.reset; the host switch P6VC_SYSTEM_RESET=ENABLED; the system is not initialized (no system_initialized marker, no system_init_in_progress lock — guard added in VC-ADR-062 PR 2).",
+      "success": "Preview counts every table in one round and returns a plan digest. Execute (phrase RESET P6VC + password every call; unchanged plan on the first call) deletes in chunks of 400 for about 35 s per call, saves progress and answers more:true until done; then the Drive photos go to the Drive trash and ONE SYSTEM_RESET audit row is written. Kept: master tables, every user account and organization (keepUsers, default), campaigns when keepCampaigns, the admin's own session.",
+      "failure": "OPERATION_DISABLED (switch off, or initialized / init running); RESET_CONFIRMATION_INVALID; INVALID_CREDENTIALS; RESET_PLAN_STALE (data changed since the preview); RESET_NOT_FINISHED after 60 calls (web app).",
+      "tables": [
+        "vc_vehicles",
+        "vc_vehicle_contacts",
+        "vc_vehicle_photos",
+        "vc_qr_tokens",
+        "vc_registration_requests",
+        "vc_change_requests",
+        "vc_campaigns",
+        "vc_photo_staging",
+        "vc_sessions",
+        "vc_lookup_audit",
+        "vc_change_audit",
+        "vc_security_events",
+        "vc_settings"
+      ],
+      "notes": "Not for live data: after the go-live init (UC-ADMIN-05) the marker makes both operations answer OPERATION_DISABLED for good, even if the host switch is turned on again. Drive files go to the trash (30-day undo); Firestore rows are deleted permanently.",
+      "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
+      "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
+      "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
+      "source": [
+        "backend/core/src/use-cases/system-reset.mjs",
+        "backend/core/src/lib/application/use-cases/SystemResetOperations.js"
+      ],
+      "testSources": [
+        "backend/gas/tests/system-reset.test.mjs",
+        "backend/core/tests/use-cases-n1a.test.mjs"
+      ]
+    },
+    {
+      "id": "UC-ADMIN-05",
+      "title": "Initialize the system before go-live (one-time job)",
+      "actor": "Owner, through the manual GitHub Actions workflow (no web button)",
+      "ops": [],
+      "jobs": [
+        "system-init"
+      ],
+      "tests": [
+        "INIT-01",
+        "INIT-02",
+        "INIT-03",
+        "INIT-04",
+        "INIT-05",
+        "INIT-06",
+        "INIT-07"
+      ],
+      "pre": "Not initialized before; the named admin user id is an ACTIVE SYSTEM_ADMIN; the owner reviewed the PREVIEW and accepted that the test-era audit trail is deleted (kept in the export); a successful Firestore export URI is passed to APPLY.",
+      "success": "Only master tables, the named admin (with its roles, permissions and identities), its organization and parent chain, and real organizations remain; test accounts, test organizations (P6VC*, CR probe*), every transactional row and stale vc_settings rows are deleted; Drive photos go to the trash (looped until done); the marker system_initialized holds the backup URI, run label and admin; ONE SYSTEM_INIT audit row; the reset switch is turned off on Cloud Run; a second PREVIEW reads back \"nothing left\".",
+      "failure": "SYSTEM_ALREADY_INITIALIZED; INIT_ADMIN_INVALID; INIT_APPROVAL_INVALID; INIT_PLAN_STALE (keep set changed since the preview); INIT_BACKUP_REQUIRED (no successful export URI); INIT_LABEL_USED; another init in progress (lock).",
+      "tables": [
+        "vc_users",
+        "vc_user_roles",
+        "vc_organizations",
+        "vc_settings",
+        "vc_vehicles",
+        "vc_sessions",
+        "vc_change_audit",
+        "vc_lookup_audit"
+      ],
+      "notes": "Owner decisions still open (before APPLY): keep or delete campaigns; backup lifetime (proposed 90 days); live tests after go-live need a separate test database; the list of real organizations is confirmed from the PREVIEW.",
+      "kind": "JOB_DESIGN_APPROVED_NOT_BUILT",
+      "status": "DESIGN_APPROVED_NOT_BUILT",
+      "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
+      "source": [
+        "backend/gas/scripts/purge-synthetic-residue.mjs"
+      ],
+      "testSources": []
     },
     {
       "id": "UC-CAMP-01",
