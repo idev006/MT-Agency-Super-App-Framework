@@ -30,7 +30,7 @@ const fileUrl = (p) => pathToFileURL(p).href
 // the gitignored .env is found from backend/gas upwards; P6VC_ENV_DIR points elsewhere (e.g. from a git worktree)
 process.chdir(process.env.P6VC_ENV_DIR || gasDir); await import(fileUrl(path.join(gasDir, 'scripts/load-env.mjs'))); process.chdir(feDir)
 const { coreFrontendEndpoint } = await import(fileUrl(path.join(gasDir, 'scripts/core-frontend-endpoint.mjs')))
-const { PHOTO_SLOTS } = await import(fileUrl(path.join(gasDir, 'src/domain/policies/VehicleLifecycle.js')))
+const { PHOTO_SLOTS } = await import(fileUrl(path.join(gasDir, '../core/src/lib/domain/policies/VehicleLifecycle.js')))
 if (process.env.P6VC_ALLOW_OWNER_DEV_WRITES !== 'RUN_SYNTHETIC_OWNER_DEV') throw new Error('owner-dev synthetic write guard is required')
 const ENDPOINT = coreFrontendEndpoint(), CORE_ORIGIN = new URL(ENDPOINT).origin
 const require = createRequire(import.meta.url)
