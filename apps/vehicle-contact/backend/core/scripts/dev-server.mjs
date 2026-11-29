@@ -2,9 +2,8 @@
 // L1 (VC-ADR-056, owner 2026-11-28: "เราควรทดสอบ FE and CoreEngine ที่ localhost มั้ย จะได้ไม่ต้องส่งขึ้นไปบ่อยๆ"): the web app
 // and the Node core on this computer, with no Google / Cloudflare call and no deploy.
 //   the core      — the real facade, use cases, shared flows, router checks, browser gateway (/api/frontend, CORS for localhost)
-//   stub adapters — the acceptance harness's: in-memory store (one store for both engines), fake Drive (keeps the uploaded
-//                   bytes), fake password hashing, synthetic users; the legacy engine answers in-process what the core has
-//                   not taken over yet — exactly as production routes it
+//   stub adapters — the acceptance harness's: in-memory store, fake Drive (keeps the uploaded bytes), fake password
+//                   hashing, synthetic users; every operation is answered by the core itself, as in production
 //   data          — the 645 reference rows (ReferenceSeedV1), a synthetic organization and an open campaign; real clock time
 // Everything is lost when the process stops. Synthetic data only; nothing here is a production path.
 //   npm --prefix apps/vehicle-contact/backend/core run dev                     (PORT=8787 by default)

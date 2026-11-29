@@ -118,38 +118,82 @@ test('N1A-08 system.config.* are answered by the core; a COUNT the store cannot 
   assert.equal(got.retention_days, '90'); assert.equal(got.log_counts, null);
 });
 
-test('N1A-09 system.reset.* are answered by the core; a capped table refuses the plan before any write', async () => {
-  const {resetPreview, resetExecute} = await import('../src/use-cases/system-reset.mjs');
+test('N1A-09 system.reset.* are answered by the core; a big DEV table is counted, not read (paged reset, VC-ADR-060)', async () => {
+  const {resetPreview} = await import('../src/use-cases/system-reset.mjs');
   const h = createAcceptanceHarness({allowSystemReset: true});
   assert.equal(h.engineFor('system.reset.preview'), 'core');
   assert.equal(h.engineFor('system.reset.execute'), 'core');
-  let writes = 0;
-  const store = {readMany: async reqs => reqs.map((_, i) => i === 0 ? Array.from({length: 4000}, () => ({})) : []),
-    writeMany: async () => { writes++; }, insert: async () => { writes++; }};
-  const ctx = {store, resetEnabled: true, sha256: () => 'digest', passwords: {verify: async () => true},
-    now: () => '', id: () => 'id', media: {trashAll: async () => { writes++; }}};
-  const actor = {userId: 'admin', user: {password_hash: 'fixture'}, sessionId: 'session'};
-  await assert.rejects(resetPreview({}, actor, ctx), /RESET_PLAN_TOO_LARGE/);
-  await assert.rejects(resetExecute({confirmation: 'RESET P6VC', password: 'synthetic', planDigest: 'digest'}, actor, ctx), /RESET_PLAN_TOO_LARGE/);
-  assert.equal(writes, 0);
+  const asked = [];
+  const store = {readMany: async reqs => reqs.map(r => { asked.push(r.kind + ':' + r.name);
+    return r.kind === 'count' ? (r.name === 'vc_lookup_audit' ? 25000 : r.name === 'vc_sessions' ? 2100 : 0) : r.kind === 'one' ? {session_id: 's0'} : []; })};
+  const actor = {userId: 'admin', user: {password_hash: 'fixture'}, sessionId: 's0'};
+  const preview = await resetPreview({}, actor, {store, resetEnabled: true, sha256: s => 'd' + s.length});
+  assert.equal(preview.deleteByTable.vc_lookup_audit, 25000, 'counted, far above the old 4,000-row read ceiling');
+  assert.equal(preview.deleteByTable.vc_sessions, 2099, 'every session but the admin');
+  assert.equal(preview.deleteTotal, 27099);
+  assert.ok(!asked.includes('list:vc_lookup_audit'), 'a big table is never read row by row');
 });
 
-test('N1A-10 preview reports a complete plan above the execute limit; execute refuses before any write', async () => {
+// an in-memory store with a fake clock: every list costs 10 s, so one call can do only a few chunks
+function pagedStore(rows) {
+  const tables = Object.fromEntries(Object.entries(rows).map(([t, list]) => [t, list.map(x => ({...x}))]));
+  const T = t => (tables[t] ||= []);
+  const pkOf = t => ({vc_lookup_audit: 'audit_id', vc_sessions: 'session_id', vc_change_audit: 'audit_id', vc_settings: 'key', vc_users: 'user_id'})[t] || 'id';
+  const clock = {ms: 0};
+  const store = {
+    readMany: async reqs => reqs.map(r => r.kind === 'count' ? T(r.name).length : r.kind === 'one' ? T(r.name).find(x => Object.entries(r.filter).every(([k, v]) => x[k] === v)) || null : T(r.name).slice(0, r.limit)),
+    one: async (t, f) => T(t).find(x => Object.entries(f).every(([k, v]) => x[k] === v)) || null,
+    list: async (t, _f, limit) => { clock.ms += 10000; return T(t).slice(0, limit); },
+    writeMany: async ops => { for (const o of ops) tables[o.table] = T(o.table).filter(x => x[pkOf(o.table)] !== o.key[pkOf(o.table)]); },
+    insert: async (t, row) => { T(t).push({...row}); },
+    update: async (t, f, fields) => { Object.assign(T(t).find(x => x.key === f.key), fields); },
+    remove: async (t, f) => { tables[t] = T(t).filter(x => x.key !== f.key); }
+  };
+  return {store, tables, clock};
+}
+
+test('N1A-10 execute deletes in chunks across calls: more:true until done, then Drive + ONE audit row; nothing kept is touched', async () => {
   const {resetPreview, resetExecute} = await import('../src/use-cases/system-reset.mjs');
-  let writes = 0;
-  const store = {readMany: async reqs => reqs.map(({name}) => {
-    if (name === 'vc_sessions') return Array.from({length: 2100}, (_, i) => ({session_id: `s${i}`}));
-    if (name === 'vc_change_audit') return Array.from({length: 2001}, (_, i) => ({audit_id: `a${i}`}));
-    return [];
-  }), writeMany: async () => { writes++; }, insert: async () => { writes++; }};
+  const {store, tables, clock} = pagedStore({
+    vc_lookup_audit: Array.from({length: 1500}, (_, i) => ({audit_id: 'a' + i})),
+    vc_sessions: [{session_id: 's0'}, ...Array.from({length: 450}, (_, i) => ({session_id: 's' + (i + 1)}))],
+    vc_settings: [{key: 'retention_days', value: '90'}], vc_users: [{user_id: 'admin'}, {user_id: 'u2'}]});
+  let trashed = 0;
   const actor = {userId: 'admin', user: {password_hash: 'fixture'}, sessionId: 's0'};
-  const ctx = {store, resetEnabled: true, sha256: () => 'digest', passwords: {verify: async () => true},
-    now: () => '', id: () => 'id', media: {trashAll: async () => { writes++; }}};
+  const ctx = {store, resetEnabled: true, sha256: s => 'h' + s.length + s.slice(0, 40), passwords: {verify: async pw => pw === 'synthetic'},
+    now: () => '2026-11-29T00:00:00.000Z', id: () => 'id' + Math.random(), clockMs: () => clock.ms + Date.parse('2026-11-29T00:00:00.000Z'),
+    media: {trashAll: async () => { trashed++; return {trashed: 5, more: false}; }}};
   const preview = await resetPreview({}, actor, ctx);
-  assert.equal(preview.deleteTotal, 4100);
-  assert.equal(preview.deleteByTable.vc_sessions, 2099);
-  assert.equal(preview.deleteByTable.vc_change_audit, 2001);
-  await assert.rejects(resetExecute({confirmation: 'RESET P6VC', password: 'synthetic',
-    planDigest: preview.planDigest}, actor, ctx), /RESET_PLAN_TOO_LARGE/);
-  assert.equal(writes, 0);
+  assert.equal(preview.deleteTotal, 1950);
+  const call = () => resetExecute({confirmation: 'RESET P6VC', password: 'synthetic', planDigest: preview.planDigest}, actor, ctx);
+  const first = await call();
+  assert.equal(first.more, true, 'the time budget stops the first call');
+  assert.ok(first.deleted > 0 && first.deleted < 1950);
+  assert.ok(tables.vc_settings.some(r => r.key === 'system_reset_progress'), 'progress saved in a master table');
+  assert.equal(trashed, 0, 'Drive is left for the last call');
+  let last = first, calls = 1;
+  while (last.more && calls < 20) { last = await call(); calls++; }
+  assert.equal(last.more, false);
+  assert.equal(last.deleted, 1950, 'the total across every call');
+  assert.equal(last.drive.status, 'DONE'); assert.equal(trashed, 1);
+  assert.equal(tables.vc_lookup_audit.length, 0);
+  assert.deepEqual(tables.vc_sessions.map(s => s.session_id), ['s0'], 'the admin stays signed in');
+  assert.deepEqual(tables.vc_users.map(u => u.user_id), ['admin', 'u2'], 'users kept by default');
+  assert.deepEqual(tables.vc_settings.map(r => r.key), ['retention_days'], 'progress row removed, settings kept');
+  assert.equal(tables.vc_change_audit.length, 1); assert.equal(tables.vc_change_audit[0].action, 'SYSTEM_RESET');
+});
+
+test('N1A-11 a saved reset continues only for the same admin, plan and options; a wrong password never continues', async () => {
+  const {resetPreview, resetExecute} = await import('../src/use-cases/system-reset.mjs');
+  const {store, clock} = pagedStore({vc_lookup_audit: Array.from({length: 2000}, (_, i) => ({audit_id: 'a' + i})), vc_settings: []});
+  const actor = {userId: 'admin', user: {password_hash: 'fixture'}, sessionId: 's0'};
+  const ctx = {store, resetEnabled: true, sha256: s => 'h' + s.length + s.slice(0, 40), passwords: {verify: async pw => pw === 'synthetic'},
+    now: () => '2026-11-29T00:00:00.000Z', id: () => 'id', clockMs: () => clock.ms + Date.parse('2026-11-29T00:00:00.000Z'), media: null};
+  const preview = await resetPreview({}, actor, ctx);
+  const base = {confirmation: 'RESET P6VC', password: 'synthetic', planDigest: preview.planDigest};
+  assert.equal((await resetExecute(base, actor, ctx)).more, true);
+  await assert.rejects(resetExecute({...base, password: 'wrong'}, actor, ctx), /INVALID_CREDENTIALS/);
+  // another admin, or other options, cannot ride on the saved progress: the counts changed, so its digest is stale
+  await assert.rejects(resetExecute(base, {...actor, userId: 'other'}, ctx), /RESET_PLAN_STALE/);
+  await assert.rejects(resetExecute({...base, keepCampaigns: true}, actor, ctx), /RESET_PLAN_STALE/);
 });

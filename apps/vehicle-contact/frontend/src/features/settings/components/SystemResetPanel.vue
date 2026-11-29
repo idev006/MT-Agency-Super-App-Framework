@@ -29,6 +29,7 @@ const phase = ref('idle') // idle | previewing | ready | running | done | error
 const errorCode = ref('')
 const plan = ref(null)
 const result = ref(null)
+const deletedSoFar = ref(0) // the paged reset reports progress after every call (VC-ADR-060)
 const phrase = ref('')
 const password = ref('')
 const columns = [{ key: 'table', label: 'ข้อมูล', kind: 'text' }, { key: 'count', label: 'จำนวน', kind: 'number' }]
@@ -47,9 +48,10 @@ async function preview() {
 }
 async function run() {
   if (!canRun.value) return
-  phase.value = 'running'; errorCode.value = ''
+  phase.value = 'running'; errorCode.value = ''; deletedSoFar.value = 0
   try {
-    result.value = await props.repository.resetExecute({ confirmation: phrase.value, password: password.value, planDigest: plan.value.planDigest, ...options() })
+    result.value = await props.repository.resetExecute({ confirmation: phrase.value, password: password.value, planDigest: plan.value.planDigest, ...options(),
+      onProgress: (n) => { deletedSoFar.value = n } })
     phase.value = 'done'
     if (!result.value.drive.more) clearSecret()
   } catch (error) {
@@ -91,6 +93,7 @@ onBeforeUnmount(clearSecret)
           <label class="field-stack"><span class="label-text font-semibold">พิมพ์ <code class="font-mono">{{ plan.phrase }}</code> เพื่อยืนยัน</span><input v-model="phrase" class="input input-bordered w-full font-mono" autocomplete="off" spellcheck="false" :aria-label="`พิมพ์ ${plan.phrase} เพื่อยืนยัน`" /></label>
           <label class="field-stack"><span class="label-text font-semibold">รหัสผ่านของคุณ</span><input v-model="password" class="input input-bordered w-full" type="password" autocomplete="current-password" aria-label="รหัสผ่านของคุณ" /></label>
           <div class="sm:col-span-2"><button class="btn btn-error" type="submit" :disabled="!canRun"><span v-if="phase === 'running'" class="loading loading-spinner loading-sm"></span>2. ลบข้อมูลถาวร</button></div>
+          <p v-if="phase === 'running' && deletedSoFar" class="sm:col-span-2 text-sm" role="status" data-reset-progress>กำลังลบเป็นชุด… ลบแล้ว {{ deletedSoFar.toLocaleString('th-TH') }} รายการ (ข้อมูลเยอะจะใช้หลายรอบ ห้ามปิดหน้านี้)</p>
         </form>
       </template>
 
