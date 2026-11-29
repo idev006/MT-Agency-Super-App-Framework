@@ -1,5 +1,7 @@
 # MT Vehicle Contact — PDPA Governance Pack (Draft)
 
+> **Superseded in practice (2026-11-29):** the PDPA pack built on the running system is [docs/legal/pdpa](legal/pdpa/00-README/README.txt) (text files, one folder per topic). This page is kept as history.
+
 **Last updated (git):** 2026-11-16 · **Current state:** [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md)
 
 วันที่ 31 ตุลาคม 2569 | Version 0.1 | **รออนุมัติจากผู้ควบคุมข้อมูล/ฝ่ายกฎหมาย/DPO**
