@@ -10,17 +10,12 @@ const router = useRouter()
 const route = useRoute()
 const auth = useSessionStore()
 const { busy, phase, endpointValid, error } = storeToRefs(auth)
-const form = reactive({ ...loadRememberedCredentials() })
+const form = reactive({ ...loadRememberedCredentials(), password: '' })
 const showPassword = ref(false)
-function toggleRememberPassword(value) {
-  form.rememberPassword = value
-  if (value) form.rememberUsername = true
-}
 async function submit() {
-  const passwordForStorage = form.password
   if (!(await auth.signIn(form.username.trim(), form.password))) return
-  saveRememberedCredentials({ ...form, password: passwordForStorage })
-  form.password = form.rememberPassword ? passwordForStorage : ''
+  saveRememberedCredentials({ username: form.username.trim(), rememberUsername: form.rememberUsername })
+  form.password = ''
   const back = safeRedirect(route.query.redirect)
   await router.replace(back || { name: 'dashboard' })
 }
@@ -36,9 +31,7 @@ async function submit() {
       </div>
     </label>
     <div class="space-y-2 rounded-xl border border-base-300 p-3">
-      <label class="flex cursor-pointer items-center gap-3 text-sm"><input v-model="form.rememberUsername" class="checkbox checkbox-primary checkbox-sm" type="checkbox" :disabled="form.rememberPassword" /><span>จำชื่อผู้ใช้บนอุปกรณ์นี้</span></label>
-      <label class="flex cursor-pointer items-center gap-3 text-sm"><input class="checkbox checkbox-warning checkbox-sm" type="checkbox" :checked="form.rememberPassword" @change="toggleRememberPassword($event.target.checked)" /><span>จำรหัสผ่าน <strong class="font-semibold underline decoration-warning decoration-2">(POC เท่านั้น)</strong></span></label>
-      <p v-if="form.rememberPassword" class="text-xs leading-5 text-warning">รหัสผ่านจะถูกเก็บใน Browser Storage และ JavaScript บน origin เดียวกันสามารถอ่านได้ ห้ามใช้กับระบบ production</p>
+      <label class="flex cursor-pointer items-center gap-3 text-sm"><input v-model="form.rememberUsername" class="checkbox checkbox-primary checkbox-sm" type="checkbox" /><span>จำชื่อผู้ใช้บนอุปกรณ์นี้</span></label>
     </div>
     <div v-if="error" class="alert alert-error items-start text-sm" role="alert"><span aria-hidden="true">!</span><div><p class="font-semibold">{{ signInMessage(error) }}</p><small class="font-mono opacity-80">{{ error.code }}<template v-if="error.requestId"> · {{ error.requestId }}</template></small></div></div>
     <button class="btn btn-primary w-full" type="submit" :disabled="busy || !endpointValid || !form.username.trim() || !form.password">
