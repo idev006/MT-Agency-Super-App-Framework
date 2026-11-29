@@ -28,6 +28,9 @@ export async function signIn(page, to = '/#/app/dashboard') {
   await page.getByLabel('ชื่อผู้ใช้', { exact: true }).fill('e2e_admin')
   await page.locator('input[autocomplete="current-password"]').fill('e2e-synthetic-password')
   await page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click()
+  // pages load on demand (FE 0.9.26): on a cold dev server the first visit compiles the page chunk, which can take
+  // longer than one 5 s expect — wait (once, here) until the shell shows the routed page
+  await page.locator('#main-content > *').first().waitFor({ timeout: 30_000 })
 }
 
 // Owner rules (2026-11-25): every data-table column ≤ 350px; short data never wraps onto a second line;
