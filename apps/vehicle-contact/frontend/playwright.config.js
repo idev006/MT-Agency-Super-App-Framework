@@ -24,7 +24,9 @@ export default defineConfig({
     { name: 'phone', use: { ...devices['Pixel 5'], viewport: { width: 375, height: 812 } } },
   ],
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
+    // the production build served by vite preview (2026-11-29): no on-demand compiling, so a cold first page can no
+    // longer time out a test (the dev-server flakes of P1/P3), and the tests run the code users get
+    command: `npx vite build --logLevel error && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
