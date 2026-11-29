@@ -3,8 +3,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {runFlowSync, runFlowAsync} from '../src/application/flows/FlowRunner.js';
-import {sessionAuthorizeFlow} from '../src/application/flows/SessionAuthorizeFlow.js';
+import {runFlowSync, runFlowAsync} from '../../core/src/lib/application/flows/FlowRunner.js';
+import {sessionAuthorizeFlow} from '../../core/src/lib/application/flows/SessionAuthorizeFlow.js';
 
 const sha256 = x => createHash('sha256').update(String(x)).digest('hex');
 function memoryStore(tables) {

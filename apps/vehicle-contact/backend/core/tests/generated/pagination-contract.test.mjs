@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {ALLOWED_PAGE_SIZES,paginate} from '../../../gas/src/application/pagination/Pagination.js';
+import {ALLOWED_PAGE_SIZES,paginate} from '../../../core/src/lib/application/pagination/Pagination.js';
 import {createAcceptanceHarness,assertOk,assertError} from '../support/core-harness.mjs';
 
 const contract=JSON.parse(readFileSync(resolve((import.meta.dirname + '/../../../gas/tests'),'../../../contracts/list-pagination.v1.json'),'utf8'));

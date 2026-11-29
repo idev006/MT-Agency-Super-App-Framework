@@ -13,9 +13,9 @@ const built = await build({entryPoints: [source], bundle: true, write: false, me
   format: 'iife', globalName: 'P6VC_Bridge', platform: 'neutral', target: 'es2020',
   minifySyntax: true, legalComments: 'none', logLevel: 'silent'});
 const sourceFiles = Object.keys(built.metafile.inputs).map(path => relative(backend, resolve(path)).replaceAll('\\', '/')).sort();
-const expectedSources = ['gas-bridge/src/WebApp.js', 'gas/package.json',
-  'gas/src/infrastructure/media/DrivePhotos.js', 'gas/src/infrastructure/media/MediaBridgeServer.js',
-  'gas/src/infrastructure/media/MediaBridgeSignature.js'].sort();
+const expectedSources = ['gas/package.json', 'core/src/lib/infrastructure/media/DrivePhotos.js',
+  'core/src/lib/infrastructure/media/MediaBridgeServer.js', 'core/src/lib/infrastructure/media/MediaBridgeSignature.js',
+  'gas-bridge/src/WebApp.js'].sort();
 if (JSON.stringify(sourceFiles) !== JSON.stringify(expectedSources))
   throw new Error('BRIDGE_DEPENDENCIES_CHANGED: ' + JSON.stringify(sourceFiles));
 const compiled = built.outputFiles[0].text + '\nfunction doGet(e) { return P6VC_Bridge.doGet(e); }\n'
@@ -27,7 +27,7 @@ const actual = readdirSync(out).sort();
 if (JSON.stringify(actual) !== JSON.stringify(files.slice().sort()))
   throw new Error('BRIDGE_OUTPUT_HAS_EXTRA_FILES: ' + JSON.stringify(actual));
 const currentFiles = readdirSync(join(gas, 'dist')).filter(name => name.endsWith('.gs')).sort();
-const currentEntrypoints = [...readFileSync(join(gas, 'src/entrypoints/WebApp.js'), 'utf8')
+const currentEntrypoints = [...readFileSync(join(backend, 'core/src/lib/entrypoints/WebApp.js'), 'utf8')
   .matchAll(/^export function ([A-Za-z0-9_]+)/gm)].map(match => match[1]);
 const report = {status: 'DRY_RUN_ONLY', currentGsCount: currentFiles.length, candidateGsCount: 1,
   candidateFiles: files, sourceFiles, removedRemoteFileNamesIfPublished: currentFiles,

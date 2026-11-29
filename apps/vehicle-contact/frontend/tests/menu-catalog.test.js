@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ROLE_PERMISSIONS } from '../../backend/gas/src/application/security/SessionService.js'
+import { ROLE_PERMISSIONS } from '../../backend/core/src/lib/application/security/SessionService.js'
 import { menuForPermissions } from '../src/domain/navigation/menu-catalog.js'
 
 describe('permission-driven menu SSOT', () => {

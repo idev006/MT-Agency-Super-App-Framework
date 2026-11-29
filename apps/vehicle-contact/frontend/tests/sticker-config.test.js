@@ -16,7 +16,7 @@ const ORANGE = { code: 'RETIRED_OFFICER', label: 'ข้าราชการบ
 
 describe('configurable person types / sticker colours', () => {
   it('defaults and the text-colour rule mirror the backend exactly', async () => {
-    const be = await import('../../backend/gas/src/domain/policies/StickerCategoryPolicy.js')
+    const be = await import('../../backend/core/src/lib/domain/policies/StickerCategoryPolicy.js')
     expect(JSON.parse(JSON.stringify(DEFAULT_STICKER_CATEGORIES))).toEqual(JSON.parse(JSON.stringify(be.DEFAULT_STICKER_CATEGORIES)))
     for (const hex of ['#d71920', '#1f3f99', '#138a3d', '#f2c200', '#6b2fa3', '#e75aa0', '#ff7a00', '#000000', '#ffffff', '#777777']) {
       expect(stickerInk(hex)).toBe(be.stickerInk(hex))

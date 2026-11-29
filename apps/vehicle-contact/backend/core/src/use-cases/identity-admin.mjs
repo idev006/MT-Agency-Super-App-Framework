@@ -5,11 +5,11 @@
 // port (the ONE hash rule, node:crypto); sessions are revoked by the shared revokeUserFlow. A write + its audit row are one
 // commit. One fix: the role journal lookup takes THE newest journal row (listNewest limit 1) — the legacy `.at(-1)` on a
 // 20-row newest-first window picked the oldest on Firestore.
-import {paginate} from '../../../gas/src/application/pagination/Pagination.js';
-import {listFilter} from '../../../gas/src/application/pagination/ListFilter.js';
-import {runFlowAsync} from '../../../gas/src/application/flows/FlowRunner.js';
-import {revokeUserFlow} from '../../../gas/src/application/flows/AuthFlows.js';
-import {ROLE_PERMISSIONS} from '../../../gas/src/application/flows/SessionAuthorizeFlow.js';
+import {paginate} from '../lib/application/pagination/Pagination.js';
+import {listFilter} from '../lib/application/pagination/ListFilter.js';
+import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
+import {revokeUserFlow} from '../lib/application/flows/AuthFlows.js';
+import {ROLE_PERMISSIONS} from '../lib/application/flows/SessionAuthorizeFlow.js';
 
 const ROLES_OP = 'users.assignRoles';
 // identity fields: no formula check (as the legacy IdentityOperations); administration fields: with it (AdministrationOperations)

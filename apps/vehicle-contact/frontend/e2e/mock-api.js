@@ -1,10 +1,10 @@
 // In-memory mock of the P6VC v1 API envelope for E2E. Shapes follow the frontend repositories' contracts;
 // permissions come from the backend's own ROLE_PERMISSIONS so roles never drift. Data is synthetic and
 // deliberately includes long Thai names and 64-char ids to exercise the table rules.
-import { ROLE_PERMISSIONS } from '../../backend/gas/src/application/security/SessionService.js'
-import { DEFAULT_STICKER_CATEGORIES, resolveSticker, stickerInk } from '../../backend/gas/src/domain/policies/StickerCategoryPolicy.js'
-import { defaultLogPolicy, logPolicyList, parseLogPolicy } from '../../backend/gas/src/domain/policies/LogPolicy.js'
-import { DEFAULT_PHOTO_POLICY, parsePhotoPolicy } from '../../backend/gas/src/domain/policies/PhotoPolicy.js'
+import { ROLE_PERMISSIONS } from '../../backend/core/src/lib/application/security/SessionService.js'
+import { DEFAULT_STICKER_CATEGORIES, resolveSticker, stickerInk } from '../../backend/core/src/lib/domain/policies/StickerCategoryPolicy.js'
+import { defaultLogPolicy, logPolicyList, parseLogPolicy } from '../../backend/core/src/lib/domain/policies/LogPolicy.js'
+import { DEFAULT_PHOTO_POLICY, parsePhotoPolicy } from '../../backend/core/src/lib/domain/policies/PhotoPolicy.js'
 
 const CODE = (n) => n.toString(16).padStart(2, '0').repeat(32)
 const at = (m) => new Date(Date.UTC(2026, 10, 25, 4, 0) + m * 60000).toISOString()

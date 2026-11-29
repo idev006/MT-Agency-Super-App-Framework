@@ -1,7 +1,7 @@
 // R10: one-shot reference catalog job. The journal lives in Firestore, so a new process
 // sees an interrupted apply and cannot blindly repeat its 645 writes.
 import {createHash} from 'node:crypto';
-import {REFERENCE_SEED_V1} from '../../../gas/src/domain/reference/ReferenceSeedV1.js';
+import {REFERENCE_SEED_V1} from '../lib/domain/reference/ReferenceSeedV1.js';
 
 const TABLE = 'vc_reference_values';
 const JOURNAL_KEY = 'reference_seed_v1_job_state';

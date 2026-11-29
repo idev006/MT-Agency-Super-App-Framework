@@ -126,8 +126,8 @@ test('TX-06 writeMany and readMany inside a transaction; a nested sequence joins
 });
 
 test('TX-07 flows: {transaction} runs a sub-flow on ONE transaction on both runners; a retry gets a fresh sub-flow; errors reach the flow', async () => {
-  const {runFlowSync, runFlowAsync} = await import('../../gas/src/application/flows/FlowRunner.js');
-  const {createFirestoreStore} = await import('../../gas/src/infrastructure/persistence/firestore/FirestoreStore.js');
+  const {runFlowSync, runFlowAsync} = await import('../src/lib/application/flows/FlowRunner.js');
+  const {createFirestoreStore} = await import('../src/lib/infrastructure/persistence/firestore/FirestoreStore.js');
   function* claim(id) { // read-check-write: must be one transaction
     const [row] = yield {reads: [{kind: 'one', name: 'vc_users', filter: {user_id: id}}]};
     if (row) throw new Error('ALREADY_CLAIMED');

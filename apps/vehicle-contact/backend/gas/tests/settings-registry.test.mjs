@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError} from './acceptance-fixture.mjs';
-import {createSettingsOperations} from '../src/application/settings/SettingsRegistry.js';
+import {createSettingsOperations} from '../../core/src/lib/application/settings/SettingsRegistry.js';
 
 const stickers = cfg => cfg.sticker_categories.map(({ink, ...c}) => c.code === 'NCO' ? {...c, hex: '#0055AA'} : c);
 const logs = (cfg, over = {}) => cfg.log_policy.map(({code, enabled, days}) => ({code, enabled, days, ...(over[code] || {})}));

@@ -12,7 +12,7 @@
 import http from 'node:http';
 import {createAcceptanceHarness, SAMPLE_PASSWORD} from '../tests/support/core-harness.mjs';
 import {createCoreHandler} from '../src/server.mjs';
-import {REFERENCE_SEED_V1} from '../../gas/src/domain/reference/ReferenceSeedV1.js';
+import {REFERENCE_SEED_V1} from '../src/lib/domain/reference/ReferenceSeedV1.js';
 
 const port = Number(process.env.PORT || 8787);
 const h = createAcceptanceHarness({allowSystemReset: true});

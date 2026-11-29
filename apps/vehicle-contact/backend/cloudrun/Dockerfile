@@ -3,8 +3,8 @@ FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY schema/database.schema.json schema/database.schema.json
-COPY backend/gas/package.json backend/gas/package.json
-COPY backend/gas/src backend/gas/src
+COPY backend/core/package.json backend/core/package.json
+COPY backend/core/src/lib backend/core/src/lib
 COPY backend/cloudrun backend/cloudrun
 USER node
 EXPOSE 8080

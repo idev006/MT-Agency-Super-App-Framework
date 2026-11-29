@@ -6,7 +6,7 @@ import http from 'node:http';
 import {createHash, createHmac} from 'node:crypto';
 import {createHttpClient, createCircuitBreaker} from '../src/adapters/outbound/http-client.mjs';
 import {createIntegrationManager} from '../src/adapters/outbound/manager.mjs';
-import {createMediaBridgeServer} from '../../gas/src/infrastructure/media/MediaBridgeServer.js';
+import {createMediaBridgeServer} from '../src/lib/infrastructure/media/MediaBridgeServer.js';
 
 const listen = handler => new Promise(r => { const s = http.createServer(handler); s.listen(0, '127.0.0.1', () => r(s)); });
 const base = s => `http://127.0.0.1:${s.address().port}`;

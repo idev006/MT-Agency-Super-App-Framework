@@ -2,7 +2,7 @@
 
 **Document classification:** Current implementation/live-DEV handoff, not production approval.
 **Verified baseline:** PR **#110**, `main` **`bf3553d`**; GAS Web App **V48**, backend **0.9.1**.
-**Authority:** [Approved Business Baseline](../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md), [v1 inventory](../../contracts/api-inventory.v1.json), [GAS backend](../../backend/gas/src/api/controllers/OperationController.js), and [Master Web Blueprint](../../../../blueprint/MASTER_WEB_APP_BLUEPRINT.md).  
+**Authority:** [Approved Business Baseline](../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md), [v1 inventory](../../contracts/api-inventory.v1.json), [GAS backend](../../backend/core/src/lib/api/controllers/OperationController.js), and [Master Web Blueprint](../../../../blueprint/MASTER_WEB_APP_BLUEPRINT.md).  
 **Architecture:** Vue 3 → typed API adapter → Cloudflare Worker / GAS `/exec` JSON envelope → Router + session/permission enforcement → application use cases → Sheets / Drive adapters. Client-side roles are never authoritative.
 
 ## Live evidence and exclusions

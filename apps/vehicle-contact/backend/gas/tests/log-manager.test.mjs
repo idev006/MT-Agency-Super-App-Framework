@@ -1,8 +1,8 @@
 // Log Manager (VC-ADR-043 PR 2): one core, plug-in log kinds and sinks. The five default kinds behave as before (log-policy.test.mjs).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createLogManager, firestoreSink} from '../src/application/logging/LogManager.js';
-import {LOG_CATEGORIES, createLogKinds, defaultLogPolicy} from '../src/domain/policies/LogPolicy.js';
+import {createLogManager, firestoreSink} from '../../core/src/lib/application/logging/LogManager.js';
+import {LOG_CATEGORIES, createLogKinds, defaultLogPolicy} from '../../core/src/lib/domain/policies/LogPolicy.js';
 
 const NOW = '2026-11-26T00:00:00.000Z';
 function memStore({ttl = true} = {}) {

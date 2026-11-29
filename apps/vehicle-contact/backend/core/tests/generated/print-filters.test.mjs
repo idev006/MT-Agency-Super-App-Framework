@@ -4,7 +4,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError} from '../support/core-harness.mjs';
-import {withPrintStateStore} from '../../../gas/src/application/use-cases/VehicleListOperations.js';
+import {withPrintStateStore} from '../../../core/src/lib/application/use-cases/VehicleListOperations.js';
 
 async function approved(h, org, camp, plate, type) {
   const r = assertOk(assert, (await h.call('registrations.submit', h.registrationPayload(camp.campaignToken, org, (await h.stagePhotos(camp.campaignToken)),

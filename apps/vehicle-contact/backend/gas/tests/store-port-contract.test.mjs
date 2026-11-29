@@ -6,7 +6,7 @@
 // Firestore adapter behind the same port. See E1_INDEXED_DATASTORE_MIGRATION_DESIGN.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
 import {runStorePortContract} from './support/store-port-contract.mjs';
 export {runStorePortContract};
 

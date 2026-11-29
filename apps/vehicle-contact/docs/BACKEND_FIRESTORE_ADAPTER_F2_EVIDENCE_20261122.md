@@ -3,7 +3,7 @@
 **Date:** 2026-11-22 (Asia/Bangkok)
 **Doc ID:** P6VC-BE-F2-001
 **Slice:** F2 (PM plan lane F, D-E1 Option 2 / [VC-ADR-019](DECISION_LOG.md)) — **ENGINEERING DELIVERED (offline).** Not live; not wired into the runtime. The Google Sheets adapter remains the system of record (V49 / 0.9.2).
-**Companion:** [E1 datastore migration design](E1_INDEXED_DATASTORE_MIGRATION_DESIGN_20261121.md) (§7 black-box architecture), [F1 store-port contract](../backend/gas/tests/store-port-contract.test.mjs), [Firestore adapter](../backend/gas/src/infrastructure/persistence/firestore/FirestoreStore.js), [offline contract test](../backend/gas/tests/firestore-store-contract.test.mjs).
+**Companion:** [E1 datastore migration design](E1_INDEXED_DATASTORE_MIGRATION_DESIGN_20261121.md) (§7 black-box architecture), [F1 store-port contract](../backend/gas/tests/store-port-contract.test.mjs), [Firestore adapter](../backend/core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js), [offline contract test](../backend/gas/tests/firestore-store-contract.test.mjs).
 
 ## 1. What F2 delivers
 
@@ -11,7 +11,7 @@ A second persistence "black box" — `createFirestoreStore({firestore})` — tha
 
 F2 is proven **offline**: the adapter runs against an in-memory fake of the Firestore document gateway. No GCP project, billing, credentials or network are required, and **no live data is touched**. The real REST + service-account-OAuth gateway (`UrlFetchApp`) and live provisioning are **F4**; the composition-root selection flag + dual-write/backfill/cutover/rollback are **F3**.
 
-**Runtime is provably unchanged by F2:** the adapter is bundled into the GAS artifact but is **not** imported by [Container.js](../backend/gas/src/composition/Container.js) (which still calls `createSheetStore`). Default backend stays Sheets until F3.
+**Runtime is provably unchanged by F2:** the adapter is bundled into the GAS artifact but is **not** imported by [Container.js](../backend/core/src/lib/composition/Container.js) (which still calls `createSheetStore`). Default backend stays Sheets until F3.
 
 ## 2. Port → Firestore mapping (implements E1 §7)
 

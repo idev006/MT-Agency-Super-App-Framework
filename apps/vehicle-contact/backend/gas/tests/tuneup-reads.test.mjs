@@ -4,14 +4,14 @@
 // operations read the whole collection on every call.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createFirestoreStore} from '../src/infrastructure/persistence/firestore/FirestoreStore.js';
-import {createFirestoreRestGateway} from '../src/infrastructure/persistence/firestore/FirestoreRestGateway.js';
-import {createMediaRetentionOperations} from '../src/application/use-cases/MediaRetentionOperations.js';
-import {createVehicleOperations} from '../src/application/use-cases/VehicleOperations.js';
-import {createVehicleListOperations} from '../src/application/use-cases/VehicleListOperations.js';
-import {createReferenceOperations} from '../src/application/use-cases/ReferenceOperations.js';
-import {createProcessMemo} from '../src/composition/Container.js';
-import {pageWindow, pageOf, readPage} from '../src/application/pagination/Pagination.js';
+import {createFirestoreStore} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreRestGateway} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js';
+import {createMediaRetentionOperations} from '../../core/src/lib/application/use-cases/MediaRetentionOperations.js';
+import {createVehicleOperations} from '../../core/src/lib/application/use-cases/VehicleOperations.js';
+import {createVehicleListOperations} from '../../core/src/lib/application/use-cases/VehicleListOperations.js';
+import {createReferenceOperations} from '../../core/src/lib/application/use-cases/ReferenceOperations.js';
+import {createProcessMemo} from '../../core/src/lib/composition/Container.js';
+import {pageWindow, pageOf, readPage} from '../../core/src/lib/application/pagination/Pagination.js';
 import {createCloudRunApplication, createMemoryCache, METADATA_TOKEN_URL} from '../../cloudrun/runtime.mjs';
 import {createFakeFirestoreRest, makeFakeUtilities, fakeServiceAccountKey, PROJECT, DATABASE} from './fake-firestore-rest-server.mjs';
 

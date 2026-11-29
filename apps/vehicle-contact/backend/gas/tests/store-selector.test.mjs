@@ -4,9 +4,9 @@
 // any network call. No Sheets adapter exists any more (S1, VC-ADR-029).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
-import {createRuntimeStore} from '../src/composition/StoreSelector.js';
-import {createApplication} from '../src/composition/Container.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
+import {createRuntimeStore} from '../../core/src/lib/composition/StoreSelector.js';
+import {createApplication} from '../../core/src/lib/composition/Container.js';
 import {createFakeFirestoreRest,makeFakeUtilities,fakeServiceAccountKey} from './fake-firestore-rest-server.mjs';
 
 const COLS=DATABASE_SCHEMA.tables.vc_users.columns.map(c=>c.name);

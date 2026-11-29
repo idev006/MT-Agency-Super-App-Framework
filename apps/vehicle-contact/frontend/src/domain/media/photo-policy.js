@@ -1,6 +1,6 @@
 // VC-ADR-055 photo rules (owner 2026-11-28: "ถ้าสามารถกำหนดกฏ ให้ผู้ใช้ต้องถ่ายแนวนอน แนวตั้ง หรือ อนุญาตทั้ง2 แบบ ก็จะดีมาก
 // ... รูปที่อัพโหลดขึ้นมาต้องมีขนาดไม่เกินเท่าใด ... การประมวลผลรูปจะเกิดที่ FE"). The system admin sets them; the device applies
-// them (resize, quality, size, orientation); the server re-checks the file header (backend/gas/src/domain/policies/PhotoPolicy.js).
+// them (resize, quality, size, orientation); the server re-checks the file header (backend/core/src/lib/domain/policies/PhotoPolicy.js).
 // The limits and defaults below mirror the server's; tests/photo-policy.test.js fails if they drift apart.
 export const PHOTO_POLICY_LIMITS = Object.freeze({ maxSide: [800, 4000], quality: [0.5, 0.95], maxBytes: [100000, 4500000], thumbSide: [160, 640], minSide: [0, 2000] })
 export const PHOTO_ORIENTATIONS = Object.freeze(['ANY', 'LANDSCAPE', 'PORTRAIT'])

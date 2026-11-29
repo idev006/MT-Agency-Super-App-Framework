@@ -12,7 +12,7 @@ Google Sheets has no ACID transactions. `SheetStore.withLock` gives isolation (S
 
 ## 2. Fix (this slice)
 
-**Automatic, state-driven reconciliation for `registrations.submit`** — `reconcileSubmitTimeout(idemKey)` in [`VehicleOperations.js`](../backend/gas/src/application/use-cases/VehicleOperations.js), called before creating a new application (replaces the permanent-block guard):
+**Automatic, state-driven reconciliation for `registrations.submit`** — `reconcileSubmitTimeout(idemKey)` in [`VehicleOperations.js`](../backend/core/src/lib/application/use-cases/VehicleOperations.js), called before creating a new application (replaces the permanent-block guard):
 
 - Idempotency `COMPLETED` → prior attempt committed; stale `PREPARED` journal marked `APPLIED`; cached result returned (idempotent replay, no duplicate).
 - Orphan application (no `COMPLETED` idempotency) → remove orphan, restore its `CLAIMED` photos to `STAGED`, mark old journal `RECOVERY_REQUIRED` with `recovery.quotaCheck:'MANUAL'`; retry proceeds.

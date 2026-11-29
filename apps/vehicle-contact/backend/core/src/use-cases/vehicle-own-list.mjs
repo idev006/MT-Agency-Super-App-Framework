@@ -1,7 +1,7 @@
 // N1b: the owner list is scoped by the authorized session identity, with a bounded page and COUNT in one read round.
-import {pageWindow, pageOf} from '../../../gas/src/application/pagination/Pagination.js';
+import {pageWindow, pageOf} from '../lib/application/pagination/Pagination.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker}
-  from '../../../gas/src/domain/policies/StickerCategoryPolicy.js';
+  from '../lib/domain/policies/StickerCategoryPolicy.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const rowOf = v => ({vehicleId: v.vehicle_id, plate: v.plate_normalized, province: v.province_code,

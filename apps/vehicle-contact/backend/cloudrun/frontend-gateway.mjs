@@ -3,8 +3,8 @@
 // backend/cloudrun/verify-gateway-failclosed.mjs checks either): allowed Origin only (CORS),
 // JSON only, size limits, strict envelope, known operations only, DTO payload, bounded nested values, session shape.
 // The operation list, DTO fields and public operations come from the backend itself (one source), not a copy.
-import {DTO_OPERATIONS, validateOperationPayload} from '../gas/src/api/dto/OperationPayloadValidator.js';
-import {PUBLIC_OPERATIONS} from '../gas/src/api/controllers/OperationController.js';
+import {DTO_OPERATIONS, validateOperationPayload} from '../core/src/lib/api/dto/OperationPayloadValidator.js';
+import {PUBLIC_OPERATIONS} from '../core/src/lib/api/controllers/OperationController.js';
 
 export const FRONTEND_PATH = '/api/frontend';
 const ROUTER_OPERATIONS = ['system.health']; // answered by the Router, no DTO

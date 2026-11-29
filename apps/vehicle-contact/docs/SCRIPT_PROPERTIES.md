@@ -1,6 +1,6 @@
 # P6VC — GAS Script Properties catalog
 
-**SSOT in code:** [`RuntimeConfig.js`](../backend/gas/src/composition/RuntimeConfig.js) (`SCRIPT_PROPERTIES`). A test fails if source reads a property that is not catalogued. Decision: [VC-ADR-028](DECISION_LOG.md) (P1).
+**SSOT in code:** [`RuntimeConfig.js`](../backend/core/src/lib/composition/RuntimeConfig.js) (`SCRIPT_PROPERTIES`). A test fails if source reads a property that is not catalogued. Decision: [VC-ADR-028](DECISION_LOG.md) (P1).
 
 **Check without exposing values:** in the GAS editor, run `inspectVehicleConfigFromEditor`. The log prints **names only**: `missingRequired`, `gatesLeftOn`, `retiredPresent`, `unknown`, `apiEnabled`, `retentionExecuteEnabled`, `ok`. Never screenshot the Script Properties page (it shows secret values).
 

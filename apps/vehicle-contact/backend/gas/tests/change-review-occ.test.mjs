@@ -3,9 +3,9 @@
 // server, which enforces per-document updateTime preconditions like live Firestore.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createFirestoreStore} from '../src/infrastructure/persistence/firestore/FirestoreStore.js';
-import {createFirestoreRestGateway} from '../src/infrastructure/persistence/firestore/FirestoreRestGateway.js';
-import {createVehicleOperations} from '../src/application/use-cases/VehicleOperations.js';
+import {createFirestoreStore} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreRestGateway} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js';
+import {createVehicleOperations} from '../../core/src/lib/application/use-cases/VehicleOperations.js';
 import {createFakeFirestoreRest,makeFakeUtilities,fakeServiceAccountKey,PROJECT,DATABASE} from './fake-firestore-rest-server.mjs';
 
 const AT='2026-11-24T00:00:00.000Z';

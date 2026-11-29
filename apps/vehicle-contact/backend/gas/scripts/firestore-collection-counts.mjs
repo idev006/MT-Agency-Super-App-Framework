@@ -4,7 +4,7 @@
 import './load-env.mjs';
 import fs from 'node:fs';
 import {GoogleAuth} from 'google-auth-library';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
 
 export async function collectionCounts({env = process.env, client} = {}) {
   const key = JSON.parse(fs.readFileSync(env.GOOGLE_APPLICATION_CREDENTIALS, 'utf8'));

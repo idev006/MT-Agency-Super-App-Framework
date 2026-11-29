@@ -3,8 +3,8 @@
 // through a worker thread + SharedArrayBuffer (Atomics) — one keep-alive connection pool,
 // no per-call process spawn, so latency numbers reflect real network+API cost.
 // Node-only maintenance tooling (scripts/), NEVER bundled into GAS. Synthetic DEV only.
-import {createFirestoreRestGateway} from '../src/infrastructure/persistence/firestore/FirestoreRestGateway.js';
-import {createFirestoreStore} from '../src/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreRestGateway} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js';
+import {createFirestoreStore} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
 import {makeFakeUtilities} from '../tests/fake-firestore-rest-server.mjs';
 
 export {createSyncFetch} from '../../cloudrun/sync-fetch.mjs';

@@ -4,12 +4,12 @@
 // recovery DSEQ09-03). Independent reads are one parallel round; a write + its audit row are one commit.
 // retention.execute deletes rows permanently: it stays OFF unless the composition root enables it (as the legacy engine:
 // VEHICLE_RETENTION_EXECUTE_ENABLED, not set on Cloud Run) — the core does not change who may delete or when.
-import {pageWindow, pageOf, paginate} from '../../../gas/src/application/pagination/Pagination.js';
-import {runFlowAsync} from '../../../gas/src/application/flows/FlowRunner.js';
-import {organizeVehiclePhotosFlow} from '../../../gas/src/application/flows/PhotoLayoutFlow.js';
-import {photoLinks} from '../../../gas/src/domain/policies/PhotoLayout.js';
-import {PHOTO_POLICY_KEY, readPhotoPolicy, checkPhotoSize} from '../../../gas/src/domain/policies/PhotoPolicy.js';
-import {PHOTO_SLOTS} from '../../../gas/src/domain/policies/VehicleLifecycle.js';
+import {pageWindow, pageOf, paginate} from '../lib/application/pagination/Pagination.js';
+import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
+import {organizeVehiclePhotosFlow} from '../lib/application/flows/PhotoLayoutFlow.js';
+import {photoLinks} from '../lib/domain/policies/PhotoLayout.js';
+import {PHOTO_POLICY_KEY, readPhotoPolicy, checkPhotoSize} from '../lib/domain/policies/PhotoPolicy.js';
+import {PHOTO_SLOTS} from '../lib/domain/policies/VehicleLifecycle.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 

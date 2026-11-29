@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness,assertOk,assertError} from './acceptance-fixture.mjs';
-import {createDrivePhotos} from '../src/infrastructure/media/DrivePhotos.js';
+import {createDrivePhotos} from '../../core/src/lib/infrastructure/media/DrivePhotos.js';
 
 function pendingRegistration(h){
  const org=h.createOrganization(),camp=h.createCampaign(),photos=h.stagePhotos(camp.campaignToken);

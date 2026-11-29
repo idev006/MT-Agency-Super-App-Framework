@@ -2,7 +2,7 @@
 // falls back to the audited API when the image fails to load.
 import { describe, it, expect, vi } from 'vitest'
 import { DRIVE_IMAGE_URL, safeDriveImageUrl } from '../src/infrastructure/media/drive-image-url.js'
-import { DRIVE_IMAGE_URL as SERVER_RULE, photoLinks } from '../../backend/gas/src/domain/policies/PhotoLayout.js'
+import { DRIVE_IMAGE_URL as SERVER_RULE, photoLinks } from '../../backend/core/src/lib/domain/policies/PhotoLayout.js'
 import { mapVehicleResponse } from '../src/infrastructure/vehicles/gas-vehicle-search-repository.js'
 
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345'

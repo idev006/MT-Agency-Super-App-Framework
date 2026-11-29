@@ -63,7 +63,7 @@ Owner re-reported the same empty queue on 2026-11-22 (Registration Review, SYSTE
 
 ### RBAC nuance confirmed (not a bug)
 
-`registrations.listPending` requires `vehicle.registration.approve`, which **only `REGISTRATION_ADMIN` holds** — `SYSTEM_ADMIN` alone does **not** ([SessionService.js](../backend/gas/src/application/security/SessionService.js) `ROLE_PERMISSIONS`). The owner's account holds **both** roles, so the screen loads. A pure `SYSTEM_ADMIN` account would get `FORBIDDEN` on the review queue (by design, least privilege). The automation admin also holds both roles, so no temp user was needed.
+`registrations.listPending` requires `vehicle.registration.approve`, which **only `REGISTRATION_ADMIN` holds** — `SYSTEM_ADMIN` alone does **not** ([SessionService.js](../backend/core/src/lib/application/security/SessionService.js) `ROLE_PERMISSIONS`). The owner's account holds **both** roles, so the screen loads. A pure `SYSTEM_ADMIN` account would get `FORBIDDEN` on the review queue (by design, least privilege). The automation admin also holds both roles, so no temp user was needed.
 
 ### Best practice reinforced
 

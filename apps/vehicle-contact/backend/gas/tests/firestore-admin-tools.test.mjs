@@ -3,14 +3,14 @@
 // reference-seed suites; every original gate is re-asserted. No real credentials or network.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
-import {createFirestoreStore} from '../src/infrastructure/persistence/firestore/FirestoreStore.js';
-import {createFirestoreRestGateway} from '../src/infrastructure/persistence/firestore/FirestoreRestGateway.js';
-import {createOneTimeAdminPasswordReset} from '../src/infrastructure/security/AdminPasswordReset.js';
-import {createReferenceSeedInstaller} from '../src/infrastructure/reference/ReferenceSeedInstaller.js';
-import {bootstrapStagingAdmin} from '../src/infrastructure/bootstrap/BootstrapAdmin.js';
-import {createGasSecurity} from '../src/infrastructure/security/GasSecurity.js';
-import {REFERENCE_SEED_V1} from '../src/domain/reference/ReferenceSeedV1.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
+import {createFirestoreStore} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreRestGateway} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js';
+import {createOneTimeAdminPasswordReset} from '../../core/src/lib/infrastructure/security/AdminPasswordReset.js';
+import {createReferenceSeedInstaller} from '../../core/src/lib/infrastructure/reference/ReferenceSeedInstaller.js';
+import {bootstrapStagingAdmin} from '../../core/src/lib/infrastructure/bootstrap/BootstrapAdmin.js';
+import {createGasSecurity} from '../../core/src/lib/infrastructure/security/GasSecurity.js';
+import {REFERENCE_SEED_V1} from '../../core/src/lib/domain/reference/ReferenceSeedV1.js';
 import {createFakeFirestoreRest,makeFakeUtilities,fakeServiceAccountKey,PROJECT,DATABASE} from './fake-firestore-rest-server.mjs';
 
 const NOW='2026-11-23T12:00:00.000Z';

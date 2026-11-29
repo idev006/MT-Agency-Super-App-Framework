@@ -4,7 +4,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { DEFAULT_PHOTO_POLICY, PHOTO_ORIENTATIONS, PHOTO_POLICY_LIMITS, toPhotoPolicy, photoPolicyOrDefault, validPhotoPolicy, targetSize,
   photoShapeProblem, photoProblemText } from '../src/domain/media/photo-policy.js'
-import * as server from '../../backend/gas/src/domain/policies/PhotoPolicy.js'
+import * as server from '../../backend/core/src/lib/domain/policies/PhotoPolicy.js'
 import { compressForUpload, inspectPhoto } from '../src/infrastructure/media/image-compress.js'
 import { createGasRegistrationIntakeRepository } from '../src/infrastructure/registrations/gas-registration-intake-repository.js'
 import { mapVehicleResponse } from '../src/infrastructure/vehicles/gas-vehicle-search-repository.js'

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {ALLOWED_PAGE_SIZES,paginate} from '../src/application/pagination/Pagination.js';
+import {ALLOWED_PAGE_SIZES,paginate} from '../../core/src/lib/application/pagination/Pagination.js';
 import {createAcceptanceHarness,assertOk,assertError} from './acceptance-fixture.mjs';
 
 const contract=JSON.parse(readFileSync(resolve(import.meta.dirname,'../../../contracts/list-pagination.v1.json'),'utf8'));

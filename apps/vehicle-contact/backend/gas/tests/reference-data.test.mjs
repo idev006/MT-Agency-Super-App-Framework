@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createReferenceOperations} from '../src/application/use-cases/ReferenceOperations.js';
-import {createVehicleOperations} from '../src/application/use-cases/VehicleOperations.js';
+import {createReferenceOperations} from '../../core/src/lib/application/use-cases/ReferenceOperations.js';
+import {createVehicleOperations} from '../../core/src/lib/application/use-cases/VehicleOperations.js';
 const security={sha256:value=>createHash('sha256').update(value).digest('hex'),now:()=>new Date(0).toISOString(),secretToken:()=> 'token'};
 const row=(catalog,code,extra={})=>({reference_id:catalog+'-'+code,catalog,code,label_th:code,parent_code:'',sort_order:0,status:'ACTIVE',...extra});
 const complete=()=>[

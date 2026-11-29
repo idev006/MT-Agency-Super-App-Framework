@@ -4,10 +4,10 @@
 //   vehicles.list   round 1: the page window + COUNT + the sticker list (+ ACTIVE organizations when withFilterOptions)
 //                   round 2: the page's labels (colour / vehicle type / organization names)
 //   qr.markPrinted  round 1: each vehicle + its ACTIVE QRs; then one batch write (PRINTED + an audit row each)
-import {pageWindow, pageOf} from '../../../gas/src/application/pagination/Pagination.js';
+import {pageWindow, pageOf} from '../lib/application/pagination/Pagination.js';
 import {vehicleListFilters, vehicleListRow, matchesFilters, pageLabelPlan, filterOptionsOf, markPrintedIds, markPrintedReads, markPrintedPlan}
-  from '../../../gas/src/application/use-cases/VehicleListOperations.js';
-import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker} from '../../../gas/src/domain/policies/StickerCategoryPolicy.js';
+  from '../lib/application/use-cases/VehicleListOperations.js';
+import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker} from '../lib/domain/policies/StickerCategoryPolicy.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 

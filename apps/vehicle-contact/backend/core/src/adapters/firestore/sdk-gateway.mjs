@@ -1,5 +1,5 @@
 // Firestore document gateway on the official Node SDK (VC-ADR-046 phase 2b) — the asynchronous twin of
-// backend/gas/src/infrastructure/persistence/firestore/FirestoreRestGateway.js. Same interface the store rules expect
+// backend/core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js. Same interface the store rules expect
 // (query, count, commit, queryMany, queryManyAndCommit) and the SAME value rules as the REST gateway, so both engines
 // read and write identical documents: undefined → null, Date ⇄ timestamp, integers as integers, nested maps/arrays.
 import {Timestamp} from '@google-cloud/firestore';

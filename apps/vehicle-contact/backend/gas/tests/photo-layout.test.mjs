@@ -1,9 +1,9 @@
 // VC-ADR-050: an approved vehicle's photos in their own Drive folder, named by side, shared by link. Fake Drive with real folders.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {vehicleFolderPath, photoFileName, organizeRequest, VEHICLES_FOLDER} from '../src/domain/policies/PhotoLayout.js';
-import {createDrivePhotos} from '../src/infrastructure/media/DrivePhotos.js';
-import {createMediaBridgeServer} from '../src/infrastructure/media/MediaBridgeServer.js';
+import {vehicleFolderPath, photoFileName, organizeRequest, VEHICLES_FOLDER} from '../../core/src/lib/domain/policies/PhotoLayout.js';
+import {createDrivePhotos} from '../../core/src/lib/infrastructure/media/DrivePhotos.js';
+import {createMediaBridgeServer} from '../../core/src/lib/infrastructure/media/MediaBridgeServer.js';
 import {nodeUtilities} from '../../cloudrun/runtime.mjs';
 import {createMediaBridgeGateway} from '../../core/src/adapters/outbound/gateways/media-bridge.mjs';
 import {createAcceptanceHarness, assertOk} from './acceptance-fixture.mjs';

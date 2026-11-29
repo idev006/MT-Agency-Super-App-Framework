@@ -8,7 +8,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 describe('provinces mirror the backend reference seed (business key codes)', () => {
   it('has the same 77 code/label pairs as ReferenceSeedV1', () => {
-    const seed = read('../../backend/gas/src/domain/reference/ReferenceSeedV1.js')
+    const seed = read('../../backend/core/src/lib/domain/reference/ReferenceSeedV1.js')
     const block = seed.match(/const PROVINCES=Object\.freeze\(\[([\s\S]*?)\]\);/)[1]
     const backend = [...block.matchAll(/\['(\d+)','([^']+)'\]/g)].map(([, code, label]) => ({ code, label }))
     expect(backend).toHaveLength(77)

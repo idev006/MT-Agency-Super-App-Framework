@@ -13,7 +13,7 @@ import './load-env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {GoogleAuth} from 'google-auth-library';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
 import {isSyntheticVehicle} from './reset-dev-data.mjs';
 
 export const PURGE_GATE = 'PURGE_SYNTHETIC_RESIDUE';

@@ -45,20 +45,22 @@ if(existsSync(appsRoot)){
   const base='apps/'+app.name;
   const gas=base+'/backend/gas';
   if(!has(gas))continue;
+  // the layered sources: backend/gas/src, or the Node core's lib once they moved there (P6VC N4, 2026-11-29)
+  const src=has(gas+'/src')?gas+'/src':base+'/backend/core/src/lib';
   for(const p of [
     gas+'/appsscript.json',
-    gas+'/src/entrypoints',
-    gas+'/src/api',
-    gas+'/src/api/routes',
-    gas+'/src/api/groups',
-    gas+'/src/api/controllers',
-    gas+'/src/api/dto',
-    gas+'/src/api/security',
-    gas+'/src/api/responses',
-    gas+'/src/application',
-    gas+'/src/domain',
-    gas+'/src/infrastructure',
-    gas+'/src/composition',
+    src+'/entrypoints',
+    src+'/api',
+    src+'/api/routes',
+    src+'/api/groups',
+    src+'/api/controllers',
+    src+'/api/dto',
+    src+'/api/security',
+    src+'/api/responses',
+    src+'/application',
+    src+'/domain',
+    src+'/infrastructure',
+    src+'/composition',
     gas+'/tests',
     base+'/docs/GAS_API_SPEC.md',
     base+'/docs/GAS_DATA_MODEL.md',

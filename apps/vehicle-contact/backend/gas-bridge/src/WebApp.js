@@ -2,7 +2,7 @@
 // It is built and tested separately from the currently published GAS API/editor bundle.
 import packageInfo from '../../gas/package.json' with {type: 'json'};
 import {createMediaBridgeServer, isMediaBridgeRequest}
-  from '../../gas/src/infrastructure/media/MediaBridgeServer.js';
+  from '../../core/src/lib/infrastructure/media/MediaBridgeServer.js';
 
 const output = value => ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
 const error = code => ({ok: false, requestId: null, data: null, error: {code, message: 'Request could not be completed'}});

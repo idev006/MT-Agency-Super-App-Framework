@@ -3,11 +3,11 @@
 // requests are refused without touching Drive and without leaking internal errors.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createMediaBridgeServer,isMediaBridgeRequest} from '../src/infrastructure/media/MediaBridgeServer.js';
-import {mediaBridgeSignature} from '../src/infrastructure/media/MediaBridgeSignature.js';
+import {createMediaBridgeServer,isMediaBridgeRequest} from '../../core/src/lib/infrastructure/media/MediaBridgeServer.js';
+import {mediaBridgeSignature} from '../../core/src/lib/infrastructure/media/MediaBridgeSignature.js';
 import {createMediaBridgePhotos} from '../../cloudrun/media-bridge-client.mjs';
 import {nodeUtilities} from '../../cloudrun/runtime.mjs';
-import {createDrivePhotos} from '../src/infrastructure/media/DrivePhotos.js';
+import {createDrivePhotos} from '../../core/src/lib/infrastructure/media/DrivePhotos.js';
 
 const SECRET='s'.repeat(40),FOLDER='owner-drive-folder';
 const utilities=nodeUtilities();

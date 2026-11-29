@@ -102,7 +102,7 @@ describe('S5 QR link, export and print', () => {
 
   it('the sticker categories mirror the backend policy exactly', async () => {
     const { STICKER_CATEGORIES: fe } = await import('../src/domain/reference/sticker-categories.js')
-    const { STICKER_CATEGORIES: be } = await import('../../backend/gas/src/domain/policies/StickerCategoryPolicy.js')
+    const { STICKER_CATEGORIES: be } = await import('../../backend/core/src/lib/domain/policies/StickerCategoryPolicy.js')
     expect(JSON.parse(JSON.stringify(fe))).toEqual(JSON.parse(JSON.stringify(be)))
   })
 

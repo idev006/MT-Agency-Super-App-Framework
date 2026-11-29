@@ -17,7 +17,7 @@
 
 ## 2. Reverse dual-write (rollback-window correction)
 
-E1 §5.5 requires "keep Sheets writes for rollback window". The original F3b-1 selector retired the dual-write flag at `backend=firestore`, which would stop Sheets writes at cutover and **lose data on rollback**. Corrected in [StoreSelector.js](../backend/gas/src/composition/StoreSelector.js): the flag now mirrors to the **standby engine**, direction follows the primary — `firestore` + flag → Firestore SoR + warm Sheets shadow; divergence journals to the primary. Rollback = flip `VEHICLE_PERSISTENCE_BACKEND=sheets`; no committed write is lost. [F3b-1 evidence](BACKEND_FIRESTORE_DUALWRITE_F3B1_EVIDENCE_20261122.md) carries the correction note (SSOT honesty).
+E1 §5.5 requires "keep Sheets writes for rollback window". The original F3b-1 selector retired the dual-write flag at `backend=firestore`, which would stop Sheets writes at cutover and **lose data on rollback**. Corrected in [StoreSelector.js](../backend/core/src/lib/composition/StoreSelector.js): the flag now mirrors to the **standby engine**, direction follows the primary — `firestore` + flag → Firestore SoR + warm Sheets shadow; divergence journals to the primary. Rollback = flip `VEHICLE_PERSISTENCE_BACKEND=sheets`; no committed write is lost. [F3b-1 evidence](BACKEND_FIRESTORE_DUALWRITE_F3B1_EVIDENCE_20261122.md) carries the correction note (SSOT honesty).
 
 ## 3. Test matrix — [firestore-backfill.test.mjs](../backend/gas/tests/firestore-backfill.test.mjs) (8/8) + dual-write additions
 

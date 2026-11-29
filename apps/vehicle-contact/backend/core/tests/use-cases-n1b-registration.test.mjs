@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {createAcceptanceHarness} from './support/core-harness.mjs';
 import {registrationsListPending, registrationsReview} from '../src/use-cases/registration-review.mjs';
 import {createDeriveSecret} from '../src/adapters/security/derive-secret.mjs';
-import {createGasSecurity} from '../../gas/src/infrastructure/security/GasSecurity.js';
+import {createGasSecurity} from '../src/lib/infrastructure/security/GasSecurity.js';
 import {nodeUtilities} from '../../cloudrun/runtime.mjs';
 
 const OPS = ['registrations.listPending', 'registrations.detail', 'registrations.review', 'registrations.photo'];

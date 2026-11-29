@@ -3,9 +3,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createApiRouter} from '../src/api/routes/Router.js';
-import {createOperationController} from '../src/api/controllers/OperationController.js';
-import {createSessionService} from '../src/application/security/SessionService.js';
+import {createApiRouter} from '../../core/src/lib/api/routes/Router.js';
+import {createOperationController} from '../../core/src/lib/api/controllers/OperationController.js';
+import {createSessionService} from '../../core/src/lib/application/security/SessionService.js';
 const FIXED_TIME='2026-11-17T14:00:00.000Z';
 const OLD_PASSWORD='Synthetic-Password-12345!';
 const NEW_PASSWORD='Synthetic-New-Password-12345!';

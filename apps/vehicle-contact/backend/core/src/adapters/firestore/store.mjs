@@ -1,10 +1,10 @@
 // The Node core's Firestore store (port Store, async) — the same storage rules as the legacy FirestoreStore, imported from
-// ONE place (backend/gas/src/infrastructure/persistence/firestore/FirestoreRules.js); only the I/O is asynchronous.
+// ONE place (backend/core/src/lib/infrastructure/persistence/firestore/FirestoreRules.js); only the I/O is asynchronous.
 // Two paths, as in the legacy store: the FAST path on the gateway (every write one atomic commit with preconditions) and the
 // TRANSACTION path inside sequence(fn) (VC-ADR-046 phase 3 wave 0): fn gets a store bound to one read-write transaction with
 // buffered writes and read-your-writes (sdk-gateway runTransaction = the legacy REST gateway's semantics). fn may run more
 // than once (Firestore retries a contended transaction), so it must not have side effects outside the store it is given.
-import {createFirestoreRules, SEQ_FIELD, MAX_LIMIT} from '../../../../gas/src/infrastructure/persistence/firestore/FirestoreRules.js';
+import {createFirestoreRules, SEQ_FIELD, MAX_LIMIT} from '../../lib/infrastructure/persistence/firestore/FirestoreRules.js';
 
 export function createFirestoreStoreAsync({gateway}) {
   if (!gateway) throw new Error('STORAGE_NOT_CONFIGURED');

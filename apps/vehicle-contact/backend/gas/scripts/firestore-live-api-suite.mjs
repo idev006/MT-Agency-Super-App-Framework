@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {performance} from 'node:perf_hooks';
 import './load-env.mjs';
-import {DATABASE_SCHEMA} from '../src/domain/ports/SchemaRepository.js';
+import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
 import {loadDevFirestoreConfig,createFirestoreNodeComposition} from './firestore-node-composition.mjs';
 import {createRegressionCases} from './run-live-owner-dev-regression.mjs';
 

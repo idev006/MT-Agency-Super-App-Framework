@@ -6,13 +6,13 @@
 //  - listPending reads one bounded window + COUNT in one round instead of every pending request.
 // The QR token of an approval is derived (deriveSecret = HMAC with the auth pepper, the same key as the legacy engine), so a
 // replay or a recovery returns the same token from either engine.
-import {pageWindow, pageOf} from '../../../gas/src/application/pagination/Pagination.js';
-import {runFlowAsync} from '../../../gas/src/application/flows/FlowRunner.js';
-import {organizeVehiclePhotosFlow} from '../../../gas/src/application/flows/PhotoLayoutFlow.js';
-import {photoLinks} from '../../../gas/src/domain/policies/PhotoLayout.js';
-import {PHOTO_POLICY_KEY, readPhotoPolicy} from '../../../gas/src/domain/policies/PhotoPolicy.js';
+import {pageWindow, pageOf} from '../lib/application/pagination/Pagination.js';
+import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
+import {organizeVehiclePhotosFlow} from '../lib/application/flows/PhotoLayoutFlow.js';
+import {photoLinks} from '../lib/domain/policies/PhotoLayout.js';
+import {PHOTO_POLICY_KEY, readPhotoPolicy} from '../lib/domain/policies/PhotoPolicy.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker, stickerCategory, stickerInk}
-  from '../../../gas/src/domain/policies/StickerCategoryPolicy.js';
+  from '../lib/domain/policies/StickerCategoryPolicy.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const REVIEW = 'registrations.review';

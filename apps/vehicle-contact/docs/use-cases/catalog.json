@@ -47,7 +47,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/IdentityOperations.js"
+        "backend/core/src/lib/application/use-cases/IdentityOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/auth-session-integration.test.mjs"
@@ -80,7 +80,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/IdentityOperations.js"
+        "backend/core/src/lib/application/use-cases/IdentityOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/auth-session-integration.test.mjs",
@@ -113,7 +113,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/IdentityOperations.js"
+        "backend/core/src/lib/application/use-cases/IdentityOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/auth-session-integration.test.mjs"
@@ -151,7 +151,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/IdentityOperations.js"
+        "backend/core/src/lib/application/use-cases/IdentityOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -185,7 +185,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/AdministrationOperations.js"
+        "backend/core/src/lib/application/use-cases/AdministrationOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -223,8 +223,8 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/api/routes/Router.js",
-        "backend/gas/src/application/use-cases/AdministrationOperations.js"
+        "backend/core/src/lib/api/routes/Router.js",
+        "backend/core/src/lib/application/use-cases/AdministrationOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-rbac-matrix.test.mjs"
@@ -256,7 +256,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/AdministrationOperations.js"
+        "backend/core/src/lib/application/use-cases/AdministrationOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -284,7 +284,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/AdministrationOperations.js"
+        "backend/core/src/lib/application/use-cases/AdministrationOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -316,7 +316,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -357,8 +357,8 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/ReferenceOperations.js",
-        "backend/gas/src/application/use-cases/VehicleOperations.js"
+        "backend/core/src/lib/application/use-cases/ReferenceOperations.js",
+        "backend/core/src/lib/application/use-cases/VehicleOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
@@ -396,9 +396,9 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/VehicleOperations.js",
-        "backend/gas/src/application/use-cases/MediaRetentionOperations.js",
-        "backend/gas/src/infrastructure/media/DrivePhotos.js"
+        "backend/core/src/lib/application/use-cases/VehicleOperations.js",
+        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js",
+        "backend/core/src/lib/infrastructure/media/DrivePhotos.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -444,8 +444,8 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/VehicleOperations.js",
-        "backend/gas/src/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/lib/application/use-cases/VehicleOperations.js",
+        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
@@ -478,7 +478,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/VehicleOperations.js"
+        "backend/core/src/lib/application/use-cases/VehicleOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -514,7 +514,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/VehicleOperations.js"
+        "backend/core/src/lib/application/use-cases/VehicleOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -547,7 +547,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/VehicleOperations.js"
+        "backend/core/src/lib/application/use-cases/VehicleOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -587,8 +587,8 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/VehicleOperations.js",
-        "backend/gas/src/application/use-cases/VehicleListOperations.js"
+        "backend/core/src/lib/application/use-cases/VehicleOperations.js",
+        "backend/core/src/lib/application/use-cases/VehicleListOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
@@ -620,7 +620,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
@@ -654,8 +654,8 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/VehicleOperations.js",
-        "backend/gas/src/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/lib/application/use-cases/VehicleOperations.js",
+        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
@@ -694,7 +694,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/acceptance-failures.test.mjs"
@@ -725,7 +725,7 @@
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
-        "backend/gas/src/application/use-cases/MediaRetentionOperations.js"
+        "backend/core/src/lib/application/use-cases/MediaRetentionOperations.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"

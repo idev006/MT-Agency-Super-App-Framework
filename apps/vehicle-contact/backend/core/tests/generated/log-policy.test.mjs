@@ -4,10 +4,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError} from '../support/core-harness.mjs';
-import {LOG_CATEGORIES, defaultLogPolicy, logCategory, logCountSpecs, logDecision, parseLogPolicy, readLogPolicy} from '../../../gas/src/domain/policies/LogPolicy.js';
-import {withLogPolicyStore} from '../../../gas/src/application/use-cases/LogPolicyOperations.js';
-import {createFirestoreStore, TTL_FIELD} from '../../../gas/src/infrastructure/persistence/firestore/FirestoreStore.js';
-import {createFirestoreRestGateway} from '../../../gas/src/infrastructure/persistence/firestore/FirestoreRestGateway.js';
+import {LOG_CATEGORIES, defaultLogPolicy, logCategory, logCountSpecs, logDecision, parseLogPolicy, readLogPolicy} from '../../../core/src/lib/domain/policies/LogPolicy.js';
+import {withLogPolicyStore} from '../../../core/src/lib/application/use-cases/LogPolicyOperations.js';
+import {createFirestoreStore, TTL_FIELD} from '../../../core/src/lib/infrastructure/persistence/firestore/FirestoreStore.js';
+import {createFirestoreRestGateway} from '../../../core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js';
 import {createFakeFirestoreRest, makeFakeUtilities, fakeServiceAccountKey, PROJECT, DATABASE} from '../../../gas/tests/fake-firestore-rest-server.mjs';
 
 const listOf = policy => LOG_CATEGORIES.map(c => ({code: c.code, ...policy[c.code]}));
