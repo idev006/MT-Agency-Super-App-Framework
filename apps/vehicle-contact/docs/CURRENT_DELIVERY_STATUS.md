@@ -1,6 +1,6 @@
 # P6 Vehicle Contact — Current Delivery Status / Resume Here
 
-**Last verified:** 2026-11-28 (Asia/Bangkok) — backend **0.9.74** + FE **0.9.25** live, proven through the Node core (live suite 112/112 + DATA_PROOF 7/7 fresher than the suite).
+**Last verified:** 2026-11-29 (Asia/Bangkok) — backend **0.9.75** + FE **0.9.27** live (full test PASS 12/12, main `e6870af`), proven through the Node core (live suite 112/112 + DATA_PROOF 7/7 fresher than the suite).
 **Status:** DEV / synthetic data only. **p6vc-core is the only backend** (VC-ADR-051 done 2026-11-28): it answers all 64 operations; **p6vc-api was deleted from Cloud Run** (owner: "ลบ p6vc-api"; workflow retire-vehicle-api.yml run 46152626788; old URL → 404; code backed up on the owner's machine + git history). Not production-ready; go-live items in [ROADMAP.md](ROADMAP.md) R14 / R16 / R17.
 **Main:** see `git log origin/main`. Next-session handoff: [HANDOFF_NEXT_SESSION_20261128.md](HANDOFF_NEXT_SESSION_20261128.md). Before any work: `git fetch origin main`, compare, read open PRs / issues / CI.
 
@@ -12,7 +12,7 @@ Next steps, rules and the ready-to-paste prompt: [PROJECT_HANDOVER.md](PROJECT_H
 
 | Component | Now | Notes |
 |---|---|---|
-| Web app | **FE 0.9.25** on GitHub Pages (#357: 3 UI fixes found by the live sweep); the browser calls p6vc-core `/api/frontend` directly | photos shown by Drive link (thumbnail at once, full size on tap, API fallback) |
+| Web app | **FE 0.9.27** on GitHub Pages (0.9.26 #368: no password in browser storage, pages load on demand — first JS 572 → 207 KB; 0.9.27 #370: UI reaches media only through ports, FE dependency rule, `core-*` repositories; #371 FE ↔ BE request contract test); earlier #357: 3 UI fixes found by the live sweep; the browser calls p6vc-core `/api/frontend` directly | photos shown by Drive link (thumbnail at once, full size on tap, API fallback) |
 | **p6vc-core** (Cloud Run, Node 22 ESM, async, gRPC Firestore) | front door; answers **64 / 64** operations itself, health included (N4 PR 1) | 2 vCPU, 512 Mi, cpu-boost, `UV_THREADPOOL_SIZE=2×vCPU`, secrets: media bridge + `p6vc-auth-pepper` (also the key of the registration QR token, `deriveSecret`) |
 | p6vc-api (legacy engine) | **deleted 2026-11-28** (Cloud Run service gone, its deploy / rollback workflows removed, the core has no legacy integration) | the shared rules moved into the core as `backend/core/src/lib` (N4, 0.9.75); `backend/gas/tests` stays as the 914-test specification; backup `F:\programming\police6\p6vc-api-backup-20261128` |
 | GAS web app (image manager) | **photo bridge ONLY** (`MediaBridge.gs` + `appsscript.json`), pinned **@126** | the deploy chain pushes the bridge by default (#348, proven: "Pushed 2 files"); `--full-api` + RESTORE_GAS_API_FILES = rollback only |
@@ -25,10 +25,11 @@ and native async use cases (`USE_CASES`, `backend/core/src/use-cases/`) for ever
 `systemHealth()` without a store read. `retention.execute` (permanent delete) stays OFF unless `VEHICLE_RETENTION_EXECUTE_ENABLED=true`
 (not set on Cloud Run), exactly as the legacy engine.
 
-## 2. Last proof (2026-11-28 Bangkok) — one deploy + proof per slice
+## 2. Last proof (2026-11-29 Bangkok) — one deploy + proof per slice
 
 | Version (commit) | Slice | Deploy chain (all exit 0) | Live suite through the core | DATA_PROOF 7/7 started … after inventory ended … |
 |---|---|---|---|---|
+| **0.9.75** (`f1e8137`, #366; tests #367 #369; FE #368 #370 #371 → main `e6870af`) | N4 code move: the shared rules are `backend/core/src/lib` (no behaviour change); FE 0.9.26–0.9.27 | GAS @127 bridge PASS (0.9.75); core 46212654366, jobs 46212888181; Pages 46219191498 | **full test PASS 12/12** (2026-11-29 03:19Z): core 182, spec 914, web 309, E2E 31, 112/112 p50 313 ms, live UI 11/11 + 58 page views | 03:19:08.254Z after 03:19:08.115Z |
 | **0.9.74** (`fda2932`, #361) | fix: malformed requests BAD_REQUEST again without the legacy engine (0.9.73 regression LIVE-06, found by the live full test) | GAS @126 bridge PASS; core 46151487282, jobs 46151691977 (no p6vc-api step) | **full test PASS 12/12**: 112/112 p50 100 ms, live UI 11/11 + 58 page views | 13:59:03.080Z after 13:59:02.971Z |
 | 0.9.73 (`547148b`, #360) | p6vc-api retired in code: no legacy engine, chain without p6vc-api, uptime scripts on the core | GAS @125 bridge PASS; core 46149543175, jobs 46149780415 | full test FAIL: LIVE-06 (fixed in 0.9.74) + one flaky mocked E2E (31/31 on rerun) | — |
 | 0.9.72 (`090da5e`, #356) | N4 PR 1: health on the core (64/64) | GAS @124 bridge PASS; api 46140516591, core 46140708899, jobs 46140915295 | 112/112, p50 324 ms | 11:44:32.206Z after 11:44:32.115Z |
