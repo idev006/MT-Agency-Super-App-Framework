@@ -16,7 +16,7 @@ const ops=inventory.operations.map(o=>o.group+'.'+o.action);
 const known=new Set(ops),seen=new Map(),ids=new Set();
 assert(catalog.cases.length>=20,'Sequence catalog lost use cases');
 // VC-ADR-062: a use case is either API-backed (ops) or a job (jobs, no API operation); its status says how far it got
-const STATUS={LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN:'**Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN',DESIGN_APPROVED_NOT_BUILT:'**Status:** DESIGN_APPROVED; NOT_BUILT'};
+const STATUS={LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN:'**Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN',DESIGN_APPROVED_NOT_BUILT:'**Status:** DESIGN_APPROVED; NOT_BUILT',JOB_BUILT_NOT_RUN:'**Status:** JOB_BUILT; NOT_RUN_ON_LIVE_DATA'};
 // no hard-coded operation count: every inventory operation must be covered by a use case (seen.size===ops.length below)
 assert(new Set(ops).size===ops.length,'Duplicate API inventory operation');
 assert(policy.operations.length===ops.length,'Permission contract/inventory length drift');

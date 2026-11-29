@@ -11,6 +11,7 @@
 // account + organization (keepUsers); campaigns when keepCampaigns.
 import {RESET_PHRASE, RESET_MASTER_TABLES, RESET_TABLES, resetOptions, resetAuditRow} from '../lib/application/use-cases/SystemResetOperations.js';
 import {DATABASE_SCHEMA} from '../lib/domain/ports/SchemaRepository.js';
+import {assertNotInitialized} from './system-init.mjs';
 
 const CHUNK = 400; // Firestore accepts at most 500 writes per commit
 const SMALL_TABLE_LIMIT = 4000; // users / organizations are read row by row; a bigger one is refused, never cut
@@ -34,6 +35,7 @@ function ruleFor(t, actor, {keepUsers, keepCampaigns}) {
 
 async function plan(p, actor, {store, sha256, resetEnabled}) {
   if (!resetEnabled) throw new Error('OPERATION_DISABLED');
+  await assertNotInitialized(store); // VC-ADR-062: never after the go-live init, nor while it runs
   const opts = resetOptions(p);
   const rules = RESET_TABLES.map(t => [t, ruleFor(t, actor, opts)]);
   const reqs = rules.flatMap(([t, r]) => r.mode === 'filter' ? [{kind: 'list', name: t, limit: SMALL_TABLE_LIMIT}]
@@ -82,6 +84,7 @@ const readProgress = row => { try { return row ? JSON.parse(row.value) : null; }
 export async function resetExecute(p, actor, ctx) {
   const {store, now, id} = ctx, clock = ctx.clockMs || Date.now, started = clock();
   if (!ctx.resetEnabled) throw new Error('OPERATION_DISABLED');
+  await assertNotInitialized(ctx.store); // also a resumed execute (it skips the plan)
   if (p.confirmation !== RESET_PHRASE) throw new Error('RESET_CONFIRMATION_INVALID');
   if (!actor.user || !ctx.passwords || !await ctx.passwords.verify(p.password, actor.user.password_hash))
     throw new Error('INVALID_CREDENTIALS');

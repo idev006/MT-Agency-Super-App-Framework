@@ -125,7 +125,7 @@ test('N1A-09 system.reset.* are answered by the core; a big DEV table is counted
   assert.equal(h.engineFor('system.reset.execute'), 'core');
   const asked = [];
   const store = {readMany: async reqs => reqs.map(r => { asked.push(r.kind + ':' + r.name);
-    return r.kind === 'count' ? (r.name === 'vc_lookup_audit' ? 25000 : r.name === 'vc_sessions' ? 2100 : 0) : r.kind === 'one' ? {session_id: 's0'} : []; })};
+    return r.kind === 'count' ? (r.name === 'vc_lookup_audit' ? 25000 : r.name === 'vc_sessions' ? 2100 : 0) : r.kind === 'one' ? (r.name === 'vc_sessions' ? {session_id: 's0'} : null) : []; })};
   const actor = {userId: 'admin', user: {password_hash: 'fixture'}, sessionId: 's0'};
   const preview = await resetPreview({}, actor, {store, resetEnabled: true, sha256: s => 'd' + s.length});
   assert.equal(preview.deleteByTable.vc_lookup_audit, 25000, 'counted, far above the old 4,000-row read ceiling');
