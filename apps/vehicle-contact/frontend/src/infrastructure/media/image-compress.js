@@ -6,15 +6,9 @@
 // Owner (live, phone) earlier: phone photos are 3–6 MB; resized they are typically 150–400 KB.
 import { DEFAULT_PHOTO_POLICY, photoShapeProblem, targetSize } from '../../domain/media/photo-policy.js'
 
-export const MAX_SOURCE_BYTES = 25_000_000
+import { sourceImageProblem } from '../../domain/media/photo-source.js'
+export { MAX_SOURCE_BYTES, sourceImageProblem } from '../../domain/media/photo-source.js'
 const MIN_QUALITY = 0.5, QUALITY_STEP = 0.08, SIZE_STEP = 0.85, MIN_ENCODED_SIDE = 320, MAX_ATTEMPTS = 14
-
-export function sourceImageProblem(file) {
-  if (!file) return 'ยังไม่ได้เลือกภาพ'
-  if (!/^image\//.test(file.type || '')) return 'ไฟล์นี้ไม่ใช่รูปภาพ'
-  if (file.size < 1 || file.size > MAX_SOURCE_BYTES) return 'ไฟล์ใหญ่เกิน 25 MB'
-  return ''
-}
 
 const fail = (code) => Object.assign(new Error(code), { code })
 

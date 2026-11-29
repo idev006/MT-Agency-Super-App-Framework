@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGasUserDirectoryRepository, UserDirectoryContractError } from '../src/infrastructure/users/gas-user-directory-repository.js'
+import { createCoreUserDirectoryRepository, UserDirectoryContractError } from '../src/infrastructure/users/core-user-directory-repository.js'
 
 describe('GAS user directory repository contract', () => {
   it('calls users.list with server pagination and keeps only approved fields including roles', async () => {
@@ -7,7 +7,7 @@ describe('GAS user directory repository contract', () => {
       data: { items: [{ userId: 'u-1', username: 'admin', displayName: 'ผู้ดูแล', organizationId: 'org-1', status: 'ACTIVE', password_hash: 'must-not-leak', roles: ['SYSTEM_ADMIN'] }], total: 1, page: 1, pageSize: 10, totalPages: 1 },
       requestId: 'users-request',
     })
-    const repository = createGasUserDirectoryRepository({ callOperation })
+    const repository = createCoreUserDirectoryRepository({ callOperation })
     const result = await repository.list({ page: 1, pageSize: 10 })
     expect(callOperation).toHaveBeenCalledWith('users.list', { page: 1, pageSize: 10 }, { signal: undefined })
     expect(result).toEqual({ users: [{ userId: 'u-1', username: 'admin', displayName: 'ผู้ดูแล', organizationId: 'org-1', organizationName: '', status: 'ACTIVE', roles: ['SYSTEM_ADMIN'] }], pagination: { total: 1, page: 1, pageSize: 10, totalPages: 1 }, requestId: 'users-request' })
@@ -15,13 +15,13 @@ describe('GAS user directory repository contract', () => {
   })
 
   it('rejects malformed successful responses instead of guessing account fields', async () => {
-    const repository = createGasUserDirectoryRepository({ callOperation: vi.fn().mockResolvedValue({ data: { items: [{ username: 'missing-id' }], total: 1, page: 1, pageSize: 10, totalPages: 1 }, requestId: 'bad' }) })
+    const repository = createCoreUserDirectoryRepository({ callOperation: vi.fn().mockResolvedValue({ data: { items: [{ username: 'missing-id' }], total: 1, page: 1, pageSize: 10, totalPages: 1 }, requestId: 'bad' }) })
     await expect(repository.list()).rejects.toEqual(expect.any(UserDirectoryContractError))
   })
 
   it('rejects unsupported page sizes before transport', async () => {
     const callOperation = vi.fn()
-    const repository = createGasUserDirectoryRepository({ callOperation })
+    const repository = createCoreUserDirectoryRepository({ callOperation })
     await expect(repository.list({ page: 1, pageSize: 2 })).rejects.toEqual(expect.any(RangeError))
     expect(callOperation).not.toHaveBeenCalled()
   })
@@ -33,7 +33,7 @@ describe('GAS user directory repository contract', () => {
       .mockResolvedValueOnce({ data: { userId: 'u-2', suspended: true }, requestId: 'suspend' })
       .mockResolvedValueOnce({ data: { userId: 'u-2', reset: true }, requestId: 'reset' })
       .mockResolvedValueOnce({ data: { userId: 'u-2', roles: ['STAFF'] }, requestId: 'roles' })
-    const repository = createGasUserDirectoryRepository({ callOperation })
+    const repository = createCoreUserDirectoryRepository({ callOperation })
     await repository.create({ username: 'staff.two', displayName: 'Staff Two', temporaryPassword: 'temporary-only-123' })
     await repository.update({ userId: 'u-2', displayName: 'Updated' })
     await repository.suspend('u-2')

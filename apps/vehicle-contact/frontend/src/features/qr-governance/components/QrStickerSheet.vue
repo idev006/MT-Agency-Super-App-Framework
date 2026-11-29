@@ -1,11 +1,12 @@
 <script setup>
-import { computed } from 'vue'
-import { qrImageDataUrl } from '../../../infrastructure/media/qr-image.js'
+import { computed, inject } from 'vue'
+import { assertQrImageRenderer, qrImageKey } from '../../../application/qr/qr-image-port.js'
 import { stickerShortCode, vehicleQrLink } from '../../../domain/qr/vehicle-qr-link.js'
 import { provinceLabel } from '../../../domain/reference/provinces.js'
 import { stickerOf } from '../../../domain/reference/sticker-categories.js'
 import { PAPERS, sheetCapacity } from '../../../domain/qr/sticker-layout.js'
 
+const qrRenderer = assertQrImageRenderer(inject(qrImageKey))
 // S5 sticker at its REAL size: 5 × 5 cm or 8 × 8 cm, colour by the vehicle user's category (StickerCategoryPolicy).
 // Owner 2026-11-26: the WHOLE sticker is the colour so a guard sees it from far away. Only a white tile sits
 // behind the QR (a QR needs a light quiet zone to scan); the plate is printed large on the colour.
@@ -27,7 +28,7 @@ const stickers = computed(() => props.items
   .map(({ x, cat }) => {
     const size = props.sizeMode === '5' ? 5 : props.sizeMode === '8' ? 8 : cat.size
     return { ...x, cat, size, ink: cat.ink, provinceName: provinceLabel(x.province) || x.province,
-      shortCode: stickerShortCode(x.qrId), image: qrImageDataUrl(vehicleQrLink(x.token), { cellSize: 10, margin: 2 }) }
+      shortCode: stickerShortCode(x.qrId), image: qrRenderer.dataUrl(vehicleQrLink(x.token), { cellSize: 10, margin: 2 }) }
   })
   .sort((a, b) => b.size - a.size || a.cat.label.localeCompare(b.cat.label, 'th') || a.plate.localeCompare(b.plate, 'th')))
 const groups = computed(() => [8, 5].map((size) => ({ size, list: stickers.value.filter((s) => s.size === size) })).filter((g) => g.list.length))

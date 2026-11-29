@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { createGasVehicleDetailRepository } from '../src/infrastructure/vehicles/gas-vehicle-detail-repository.js'
+import { createCoreVehicleDetailRepository } from '../src/infrastructure/vehicles/core-vehicle-detail-repository.js'
 import { useVehicleDetail } from '../src/features/vehicle-search/useVehicleDetail.js'
 
 const page = readFileSync(new URL('../src/pages/VehicleDetailPage.vue', import.meta.url), 'utf8')
@@ -11,7 +11,7 @@ const vehicle = { vehicleId: 'v-1', plate: 'กข1234', province: '65', status:
 describe('vehicle detail history repository', () => {
   it('reads history through the exact DTO and maps the audit allowlist', async () => {
     const callOperation = vi.fn().mockResolvedValue({ data: [{ audit_id: 'a1', action: 'VEHICLE_UPDATED', redacted_summary: 'summary', created_at: '2026-11-20T00:00:00.000Z', actor_id: 'secret' }], requestId: 'h' })
-    const repository = createGasVehicleDetailRepository({ callOperation })
+    const repository = createCoreVehicleDetailRepository({ callOperation })
     const result = await repository.history('v-1')
     expect(callOperation).toHaveBeenCalledWith('vehicles.history', { vehicleId: 'v-1' }, { signal: undefined })
     expect(result.history).toEqual([{ id: 'a1', action: 'VEHICLE_UPDATED', summary: 'summary', occurredAt: '2026-11-20T00:00:00.000Z' }])

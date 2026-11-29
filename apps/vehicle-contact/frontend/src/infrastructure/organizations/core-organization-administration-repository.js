@@ -28,7 +28,7 @@ function mapOrganization(value) {
   })
 }
 
-export function createGasOrganizationAdministrationRepository({ callOperation }) {
+export function createCoreOrganizationAdministrationRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
     async list({ page = 1, pageSize = 10, filters = {}, signal } = {}) {

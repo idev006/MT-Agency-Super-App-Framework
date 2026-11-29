@@ -12,7 +12,7 @@ function responseData(response, requiredBoolean) {
   return { ...response.data, requestId: response.requestId || '' }
 }
 
-export function createGasAccountSecurityRepository({ callOperation }) {
+export function createCoreAccountSecurityRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
     async changePassword({ oldPassword, newPassword }, { signal } = {}) {

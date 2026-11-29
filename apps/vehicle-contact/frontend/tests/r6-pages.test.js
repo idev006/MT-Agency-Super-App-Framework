@@ -66,7 +66,7 @@ describe('R7 owner feedback', () => {
     const tabs = read('features/vehicle-search/components/VehicleDetailTabs.vue')
     expect(tabs).toContain('role="tablist"')
     expect(tabs).toContain("watch(active, (tab) => { if (tab === 'photos') openPhotos()")
-    expect(read('infrastructure/vehicles/gas-vehicle-detail-repository.js')).toContain("callOperation('vehicles.photo'")
+    expect(read('infrastructure/vehicles/core-vehicle-detail-repository.js')).toContain("callOperation('vehicles.photo'")
     expect(read('pages/VehicleDetailPage.vue')).toContain("route.query.from === 'registry'")
   })
   it('registry is a table on every screen width (DataTable) and opens detail in a drawer (VC-ADR-037)', () => {

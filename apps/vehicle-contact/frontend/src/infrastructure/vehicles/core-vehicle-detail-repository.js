@@ -1,4 +1,4 @@
-import { mapVehicleResponse, mapVehicleHistory } from './gas-vehicle-search-repository.js'
+import { mapVehicleResponse, mapVehicleHistory } from './core-vehicle-search-repository.js'
 
 const t = (v) => (typeof v === 'string' ? v : '')
 // VC-ADR-036 S2: Vehicle 360 dimensions. The server only sends what the session may see; anything absent
@@ -22,7 +22,7 @@ export function mapVehicle360(data) {
   return Object.freeze(out)
 }
 
-export function createGasVehicleDetailRepository({ callOperation }) {
+export function createCoreVehicleDetailRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
     async detail(vehicleId, { permissions = [], signal } = {}) {

@@ -1,10 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, inject } from 'vue'
 import AppIcon from '../../../components/common/AppIcon.vue'
 import { campaignDisplayName, campaignRegistrationLink } from '../../../domain/campaigns/campaign-link.js'
-import { qrImageDataUrl } from '../../../infrastructure/media/qr-image.js'
+import { assertQrImageRenderer, qrImageKey } from '../../../application/qr/qr-image-port.js'
 import { campaignState, copySecret } from '../../common/useOneTimeSecretGuard.js'
 
+const qrRenderer = assertQrImageRenderer(inject(qrImageKey))
 // VC-ADR-031 (owner 2026-11-25): the campaign code is not a secret and must stay copyable. What an admin
 // actually does with an open campaign: copy/share the registration LINK (the registrant never types the
 // code), show a QR for posters, or copy the bare code. D2: shown in the campaign drawer.
@@ -23,7 +24,7 @@ async function share() {
 }
 const qrDialog = ref(null)
 const qrOpen = ref(false)
-const qrImage = computed(() => (qrOpen.value ? qrImageDataUrl(campaignRegistrationLink(props.campaign.campaignToken)) : ''))
+const qrImage = computed(() => (qrOpen.value ? qrRenderer.dataUrl(campaignRegistrationLink(props.campaign.campaignToken)) : ''))
 function openQr() { qrOpen.value = true; qrDialog.value?.showModal?.() }
 function closeQr() { qrDialog.value?.close?.(); qrOpen.value = false }
 </script>

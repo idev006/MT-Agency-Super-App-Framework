@@ -2,7 +2,6 @@ import { computed, ref, unref } from 'vue'
 import { assertVehicleMaintenanceRepository } from '../../application/vehicles/vehicle-maintenance-port.js'
 import { assertVehicleDetailRepository } from '../../application/vehicles/vehicle-detail-port.js'
 
-import { compressForUpload } from '../../infrastructure/media/image-compress.js'
 import { photoPolicyOrDefault } from '../../domain/media/photo-policy.js'
 const WRITE_UNCERTAIN = new Set(['TIMEOUT', 'NETWORK_ERROR'])
 
@@ -10,8 +9,9 @@ function permissionList(permissions) {
   return Array.isArray(unref(permissions)) ? unref(permissions) : []
 }
 
-// compress: injectable for tests (default: the device codec, following the admin photo rules — VC-ADR-055)
-export function useVehicleMaintenance({ repository, detailRepository, permissions, compress = compressForUpload }) {
+const missingCompress = () => Promise.reject(new TypeError('useVehicleMaintenance needs compress (photo processor)'))
+// compress: the photo processor's compress (application/media/photo-processor-port.js; the page injects it, tests pass a fake)
+export function useVehicleMaintenance({ repository, detailRepository, permissions, compress = missingCompress }) {
   const source = assertVehicleMaintenanceRepository(repository)
   const detailSource = assertVehicleDetailRepository(detailRepository)
   const phase = ref('idle')

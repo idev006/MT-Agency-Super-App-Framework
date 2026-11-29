@@ -6,9 +6,9 @@ import { DEFAULT_PHOTO_POLICY, PHOTO_ORIENTATIONS, PHOTO_POLICY_LIMITS, toPhotoP
   photoShapeProblem, photoProblemText } from '../src/domain/media/photo-policy.js'
 import * as server from '../../backend/core/src/lib/domain/policies/PhotoPolicy.js'
 import { compressForUpload, inspectPhoto } from '../src/infrastructure/media/image-compress.js'
-import { createGasRegistrationIntakeRepository } from '../src/infrastructure/registrations/gas-registration-intake-repository.js'
-import { mapVehicleResponse } from '../src/infrastructure/vehicles/gas-vehicle-search-repository.js'
-import { createGasSystemSettingsRepository } from '../src/infrastructure/settings/gas-system-settings-repository.js'
+import { createCoreRegistrationIntakeRepository } from '../src/infrastructure/registrations/core-registration-intake-repository.js'
+import { mapVehicleResponse } from '../src/infrastructure/vehicles/core-vehicle-search-repository.js'
+import { createCoreSystemSettingsRepository } from '../src/infrastructure/settings/core-system-settings-repository.js'
 import { useVehicleMaintenance } from '../src/features/vehicle-maintenance/useVehicleMaintenance.js'
 import { REGISTRATION_PHOTO_SLOTS, useRegistrationIntake } from '../src/features/registrations/useRegistrationIntake.js'
 
@@ -74,13 +74,13 @@ describe('photo rules (VC-ADR-055)', () => {
 
   it('every screen gets the rules: campaigns.validate, vehicles.detail (photo readers), system.config.get + save', async () => {
     const policy = { ...DEFAULT_PHOTO_POLICY, orientation: 'PORTRAIT', minSide: 700 }
-    const intake = createGasRegistrationIntakeRepository({ callPublicOperation: async () => ({ data: { valid: true, campaignId: 'c1', photoPolicy: policy }, requestId: 'r' }) })
+    const intake = createCoreRegistrationIntakeRepository({ callPublicOperation: async () => ({ data: { valid: true, campaignId: 'c1', photoPolicy: policy }, requestId: 'r' }) })
     expect((await intake.validateCampaign('t')).photoPolicy).toEqual(policy)
     const base = { vehicleId: 'v1', plate: 'กข1', province: 'TH-10', status: 'ACTIVE', photos: [], photoPolicy: policy }
     expect(mapVehicleResponse(base, new Set(['vehicle.photos.read'])).photoPolicy).toEqual(policy)
     expect(mapVehicleResponse(base, new Set()).photoPolicy).toBeNull()
     const calls = []
-    const settings = createGasSystemSettingsRepository({ callOperation: async (op, payload) => { calls.push([op, payload]); return { data: { idle_timeout_minutes: 30, retention_days: null, photo_policy: policy }, requestId: 'r' } } })
+    const settings = createCoreSystemSettingsRepository({ callOperation: async (op, payload) => { calls.push([op, payload]); return { data: { idle_timeout_minutes: 30, retention_days: null, photo_policy: policy }, requestId: 'r' } } })
     expect((await settings.get()).settings.photoPolicy).toEqual(policy)
     await settings.updatePhotoPolicy({ policy })
     expect(calls.at(-1)).toEqual(['system.config.update', { values: { photo_policy: policy } }])

@@ -9,7 +9,7 @@ import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import { useVehicleMaintenance } from '../features/vehicle-maintenance/useVehicleMaintenance.js'
-import { inspectPhoto } from '../infrastructure/media/image-compress.js'
+import { assertPhotoProcessor, photoProcessorKey } from '../application/media/photo-processor-port.js'
 import { ORIENTATION_LABELS, photoProblemText } from '../domain/media/photo-policy.js'
 import { useSessionStore } from '../stores/session.js'
 import { useRegistrationReferenceStore } from '../stores/registration-reference.js'
@@ -19,10 +19,12 @@ import { formatThaiPhone, toE164 } from '../domain/reference/vehicle-presentatio
 const route = useRoute()
 const auth = useSessionStore()
 const { roles, permissions, session, transport } = storeToRefs(auth)
+const photos = assertPhotoProcessor(inject(photoProcessorKey))
 const work = useVehicleMaintenance({
   repository: inject(vehicleMaintenanceRepositoryKey),
   detailRepository: inject(vehicleDetailRepositoryKey),
   permissions,
+  compress: photos.compress,
 })
 
 const slotLabels = { FRONT: 'ด้านหน้า', REAR: 'ด้านหลัง', LEFT: 'ด้านซ้าย', RIGHT: 'ด้านขวา', FRONT_ANGLE: 'มุมเฉียงหน้า' }
@@ -72,7 +74,7 @@ async function onPhotoFile(slot, event) {
   photoProblems.value = { ...photoProblems.value, [slot]: '' }
   if (!file) return
   // VC-ADR-055: the photo rules checked on the device before "แทนที่รูป" is enabled
-  const problem = await inspectPhoto(file, work.photoPolicy.value)
+  const problem = await photos.inspect(file, work.photoPolicy.value)
   photoProblems.value = { ...photoProblems.value, [slot]: problem ? photoProblemText(problem, work.photoPolicy.value) : '' }
   if (!problem) photoFiles.value = { ...photoFiles.value, [slot]: file }
 }

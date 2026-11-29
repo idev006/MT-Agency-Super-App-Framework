@@ -1,12 +1,12 @@
 // S5 (owner 2026-11-25): "admin ควรเห็น QR ของ รถแต่ละคันได้อย่างสะดวก" + "หน้าที่ผู้ใช้สามารถสั่ง export qr ของรถที่เลือกได้
 // เพื่อนำไปให้โรงพิมพ์ จัดพิมพ์". VC-ADR-032: QR = link <app>#/q/<code>; plate printed beside the QR.
 import { describe, expect, it, vi } from 'vitest'
+import { ssrApp } from './support/ssr-app.js'
 import { readFileSync } from 'node:fs'
-import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { codeFromScan, stickerShortCode, vehicleQrLink } from '../src/domain/qr/vehicle-qr-link.js'
 import { safeRedirect } from '../src/application/auth/safe-redirect.js'
-import { createGasQrGovernanceRepository } from '../src/infrastructure/qr/gas-qr-governance-repository.js'
+import { createCoreQrGovernanceRepository } from '../src/infrastructure/qr/core-qr-governance-repository.js'
 import QrStickerSheet from '../src/features/qr-governance/components/QrStickerSheet.vue'
 import { useQrScanner } from '../src/features/qr-scanner/useQrScanner.js'
 
@@ -37,14 +37,14 @@ describe('S5 QR link, export and print', () => {
       { vehicleId: 'v1', status: 'READY', plate: 'กข1', province: '65', qrId: 'q1', token: CODE },
       { vehicleId: 'v2', status: 'REISSUE_NEEDED', plate: 'กข2', token: CODE },
     ] } })
-    const items = await createGasQrGovernanceRepository({ callOperation }).exportCodes(['v1', 'v2'])
+    const items = await createCoreQrGovernanceRepository({ callOperation }).exportCodes(['v1', 'v2'])
     expect(callOperation).toHaveBeenCalledWith('qr.export', { vehicleIds: ['v1', 'v2'] })
     expect(items[0].token).toBe(CODE)
     expect(items[1].token).toBe('')
   })
 
   it('a sticker shows the QR, the plate BESIDE it, province, unit mark and short code', async () => {
-    const html = await renderToString(createSSRApp(QrStickerSheet, { items: [{ vehicleId: 'v1', plate: 'กข1234', province: '65', qrId: 'a1b2c3d4ffff', token: CODE, stickerCategory: 'NCO' }] }))
+    const html = await renderToString(ssrApp(QrStickerSheet, { items: [{ vehicleId: 'v1', plate: 'กข1234', province: '65', qrId: 'a1b2c3d4ffff', token: CODE, stickerCategory: 'NCO' }] }))
     expect(html).toContain('data:image/gif;base64,')
     expect(html).toContain('กข1234')
     expect(html).toContain('ตำรวจภูธรภาค 6')
@@ -58,14 +58,14 @@ describe('S5 QR link, export and print', () => {
       { vehicleId: 'y', plate: 'ก2', province: '30', qrId: 'q2', token: CODE, stickerCategory: 'NCO' },
       { vehicleId: 'n', plate: 'ก3', province: '30', qrId: 'q3', token: CODE, stickerCategory: '' },
     ]
-    const byCat = await renderToString(createSSRApp(QrStickerSheet, { items }))
+    const byCat = await renderToString(ssrApp(QrStickerSheet, { items }))
     expect(byCat).toMatch(/data-sticker="r" data-size="8" data-category="GENERAL_OFFICER"/)
     expect(byCat).toMatch(/data-sticker="y" data-size="5" data-category="NCO"/)
     expect(byCat).toContain('--band:#d71920')
     expect(byCat).toContain('--band:#f2c200;--ink:#111111') // yellow band → dark text
     expect(byCat).not.toContain('data-sticker="n"')
     expect(byCat).toContain('พล.ต.ต. ขึ้นไป')
-    const all5 = await renderToString(createSSRApp(QrStickerSheet, { items, sizeMode: '5', mode: 'single' }))
+    const all5 = await renderToString(ssrApp(QrStickerSheet, { items, sizeMode: '5', mode: 'single' }))
     expect(all5).toMatch(/data-sticker="r" data-size="5"/)
     expect(all5).toContain('qr-sheet--single')
     const css = readFileSync(new URL('../src/features/qr-governance/components/QrStickerSheet.vue', import.meta.url), 'utf8')
@@ -76,11 +76,11 @@ describe('S5 QR link, export and print', () => {
 
   it('owner 2026-11-26: the WHOLE sticker is the colour (seen from far), white tile only behind the QR; print-shop sheet has bleed + crop marks', async () => {
     const items = [{ vehicleId: 'b', plate: 'ก9', province: '30', qrId: 'q9', token: CODE, stickerCategory: 'SENIOR_OFFICER' }]
-    const sheet = await renderToString(createSSRApp(QrStickerSheet, { items, mode: 'sheet', paper: 'A3' }))
+    const sheet = await renderToString(ssrApp(QrStickerSheet, { items, mode: 'sheet', paper: 'A3' }))
     expect(sheet).toContain('qr-sheet--paper-A3')
     expect((sheet.match(/<line /g) || []).length).toBe(8) // 8 crop marks per sticker
     expect(sheet).toContain('viewBox="0 0 64 64"') // 50 trim + 2 × (3 bleed + 4 mark zone)
-    expect(await renderToString(createSSRApp(QrStickerSheet, { items, mode: 'office' }))).not.toContain('<line ')
+    expect(await renderToString(ssrApp(QrStickerSheet, { items, mode: 'office' }))).not.toContain('<line ')
     const css = read('../src/features/qr-governance/components/QrStickerSheet.vue')
     expect(css).toMatch(/\.qr-sticker \{[^}]*background: var\(--band\)/) // colour covers the sticker
     expect(css).toMatch(/\.qr-sticker__tile \{[^}]*background: #fff/) // quiet zone for the scanner

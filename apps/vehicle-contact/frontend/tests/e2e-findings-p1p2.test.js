@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs'
 import { campaignState } from '../src/features/common/useOneTimeSecretGuard.js'
 import { REGISTRATION_PHOTO_SLOTS, useRegistrationIntake } from '../src/features/registrations/useRegistrationIntake.js'
 import { useRegistrationReview } from '../src/features/registrations/useRegistrationReview.js'
-import { createGasVehicleSearchRepository } from '../src/infrastructure/vehicles/gas-vehicle-search-repository.js'
-import { createGasVehicleDetailRepository } from '../src/infrastructure/vehicles/gas-vehicle-detail-repository.js'
+import { createCoreVehicleSearchRepository } from '../src/infrastructure/vehicles/core-vehicle-search-repository.js'
+import { createCoreVehicleDetailRepository } from '../src/infrastructure/vehicles/core-vehicle-detail-repository.js'
 // VC-ADR-055: the device codec needs a browser; a stand-in passes the bytes through (the real one never sends an unopened file)
 const compress = async (f) => ({ base64Image: btoa(String.fromCharCode(...new Uint8Array(await f.arrayBuffer()))), mimeType: f.type })
 
@@ -79,19 +79,19 @@ describe('P2 speed', () => {
   it('search uses the history embedded in the lookup (one call) and falls back for older backends', async () => {
     const perms = { permissions: ['vehicle.lookup', 'vehicle.history.read'] }
     const embedded = vi.fn().mockResolvedValue({ data: { ...vehicle, history: [auditRow] }, requestId: 'q1' })
-    const r1 = await createGasVehicleSearchRepository({ callOperation: embedded }).lookup({ plate: 'กข1', province: '65' }, perms)
+    const r1 = await createCoreVehicleSearchRepository({ callOperation: embedded }).lookup({ plate: 'กข1', province: '65' }, perms)
     expect(embedded).toHaveBeenCalledTimes(1)
     expect(r1.history.map((h) => h.action)).toEqual(['REGISTRATION_APPROVED'])
     const legacy = vi.fn().mockResolvedValueOnce({ data: vehicle, requestId: 'q1' }).mockResolvedValueOnce({ data: [auditRow], requestId: 'q2' })
-    const r2 = await createGasVehicleSearchRepository({ callOperation: legacy }).lookup({ plate: 'กข1', province: '65' }, perms)
+    const r2 = await createCoreVehicleSearchRepository({ callOperation: legacy }).lookup({ plate: 'กข1', province: '65' }, perms)
     expect(legacy.mock.calls.map(([op]) => op)).toEqual(['vehicles.lookup', 'vehicles.history'])
     expect(r2.history).toHaveLength(1)
   })
 
   it('detail exposes embedded history (null when the backend does not embed it)', async () => {
-    const withH = await createGasVehicleDetailRepository({ callOperation: vi.fn().mockResolvedValue({ data: { ...vehicle, version: 2, history: [auditRow] }, requestId: 'q' }) }).detail('v1', { permissions: [] })
+    const withH = await createCoreVehicleDetailRepository({ callOperation: vi.fn().mockResolvedValue({ data: { ...vehicle, version: 2, history: [auditRow] }, requestId: 'q' }) }).detail('v1', { permissions: [] })
     expect(withH.history).toHaveLength(1)
-    const without = await createGasVehicleDetailRepository({ callOperation: vi.fn().mockResolvedValue({ data: { ...vehicle, version: 2 }, requestId: 'q' }) }).detail('v1', { permissions: [] })
+    const without = await createCoreVehicleDetailRepository({ callOperation: vi.fn().mockResolvedValue({ data: { ...vehicle, version: 2 }, requestId: 'q' }) }).detail('v1', { permissions: [] })
     expect(without.history).toBeNull()
   })
 })
@@ -116,7 +116,7 @@ describe('P1.2 labels instead of codes', () => {
     expect(RELATIONSHIP_LABELS).toEqual(backend)
   })
   it('the mapper keeps backend labels and plateType; the card prefers labels over codes', async () => {
-    const { mapVehicleResponse } = await import('../src/infrastructure/vehicles/gas-vehicle-search-repository.js')
+    const { mapVehicleResponse } = await import('../src/infrastructure/vehicles/core-vehicle-search-repository.js')
     const v = mapVehicleResponse({ ...vehicle, vehicleType: 'RY01', color: 'WHITE', plateType: 'STANDARD',
       labels: { vehicleType: 'รถยนต์นั่ง', color: 'ขาว', plateType: 'ป้ายปกติ' } }, new Set())
     expect(v.labels).toEqual({ vehicleType: 'รถยนต์นั่ง', color: 'ขาว', plateType: 'ป้ายปกติ' })

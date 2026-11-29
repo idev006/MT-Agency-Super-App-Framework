@@ -57,7 +57,7 @@ function mapChange(value) {
   })
 }
 
-export function createGasMyVehiclesRepository({ callOperation }) {
+export function createCoreMyVehiclesRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
     async listMine({ page = 1, pageSize = 10 } = {}) {

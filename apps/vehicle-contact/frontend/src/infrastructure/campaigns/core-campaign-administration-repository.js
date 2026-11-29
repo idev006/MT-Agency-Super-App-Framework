@@ -39,7 +39,7 @@ function mapCampaign(value) {
   })
 }
 
-export function createGasCampaignAdministrationRepository({ callOperation }) {
+export function createCoreCampaignAdministrationRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
     async list({ page = 1, pageSize = 10, filters = {}, signal } = {}) {

@@ -1,7 +1,7 @@
 // VC-ADR-039: system reset — the repository contract and the page wiring.
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { createGasSystemSettingsRepository } from '../src/infrastructure/settings/gas-system-settings-repository.js'
+import { createCoreSystemSettingsRepository } from '../src/infrastructure/settings/core-system-settings-repository.js'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 describe('system reset', () => {
@@ -9,7 +9,7 @@ describe('system reset', () => {
     const callOperation = vi.fn()
       .mockResolvedValueOnce({ data: { phrase: 'RESET P6VC', planDigest: 'a'.repeat(64), deleteByTable: { vc_vehicles: 3, bad: 'x' }, keptByTable: { vc_settings: 2 }, deleteTotal: 3, driveFiles: 15 } })
       .mockResolvedValueOnce({ data: { deleted: 3, drive: { status: 'PARTIAL', trashed: 10, more: true } } })
-    const repo = createGasSystemSettingsRepository({ callOperation })
+    const repo = createCoreSystemSettingsRepository({ callOperation })
     const plan = await repo.resetPreview({ keepUsers: false })
     expect(callOperation).toHaveBeenNthCalledWith(1, 'system.reset.preview', { keepUsers: false, keepCampaigns: false }, { signal: undefined })
     expect(plan).toEqual({ phrase: 'RESET P6VC', planDigest: 'a'.repeat(64), deleteByTable: { vc_vehicles: 3 }, keptByTable: { vc_settings: 2 }, deleteTotal: 3, driveFiles: 15 })

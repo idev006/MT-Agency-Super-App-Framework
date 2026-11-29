@@ -18,7 +18,7 @@ function filled(value) {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
 }
 
-export function createGasVehicleMaintenanceRepository({ callOperation }) {
+export function createCoreVehicleMaintenanceRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
     async updateVehicle({ vehicleId, expectedVersion, fields }) {

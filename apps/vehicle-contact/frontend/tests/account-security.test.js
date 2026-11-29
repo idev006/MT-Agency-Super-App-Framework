@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGasAccountSecurityRepository } from '../src/infrastructure/auth/gas-account-security-repository.js'
+import { createCoreAccountSecurityRepository } from '../src/infrastructure/auth/core-account-security-repository.js'
 import { useAccountSecurity } from '../src/features/account-security/useAccountSecurity.js'
 
 describe('account security contract', () => {
   it('changes password, requires reauthentication, and invokes session cleanup', async () => {
     const callOperation = vi.fn().mockResolvedValue({ data: { changed: true, reauthenticate: true }, requestId: 'change-1' })
-    const source = createGasAccountSecurityRepository({ callOperation })
+    const source = createCoreAccountSecurityRepository({ callOperation })
     const onReauthenticate = vi.fn()
     const security = useAccountSecurity({ repository: source, onReauthenticate })
     await expect(security.changePassword({ oldPassword: 'old-password', newPassword: 'new-password' })).resolves.toBe(true)
@@ -15,7 +15,7 @@ describe('account security contract', () => {
 
   it('links Google through the protected adapter', async () => {
     const callOperation = vi.fn().mockResolvedValue({ data: { linked: true }, requestId: 'link-1' })
-    const source = createGasAccountSecurityRepository({ callOperation })
+    const source = createCoreAccountSecurityRepository({ callOperation })
     await expect(source.linkGoogle({ password: 'account-password', idToken: 'oidc-token' })).resolves.toMatchObject({ linked: true, requestId: 'link-1' })
   })
 

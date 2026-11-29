@@ -14,7 +14,7 @@ function text(value) {
   return value
 }
 
-export function createGasRegistrationIntakeRepository({ callPublicOperation }) {
+export function createCoreRegistrationIntakeRepository({ callPublicOperation }) {
   if (typeof callPublicOperation !== 'function') throw new TypeError('callPublicOperation is required')
   return Object.freeze({
     async validateCampaign(campaignToken) {

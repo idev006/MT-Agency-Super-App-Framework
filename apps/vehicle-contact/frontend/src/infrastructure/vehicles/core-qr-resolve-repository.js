@@ -1,8 +1,8 @@
-import { mapVehicleHistory, mapVehicleResponse } from './gas-vehicle-search-repository.js'
+import { mapVehicleHistory, mapVehicleResponse } from './core-vehicle-search-repository.js'
 
 const READ_HISTORY = 'vehicle.history.read'
 
-export function createGasQrResolveRepository({ callOperation }) {
+export function createCoreQrResolveRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
 
   return Object.freeze({
