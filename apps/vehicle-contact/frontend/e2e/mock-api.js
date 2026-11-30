@@ -25,6 +25,9 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   // VC-ADR-063: DEV default — not initialized, the test-data reset available; a test may change it before opening the page
   let rejectedDays = 90
   const lifecycle = { init: { status: 'NOT_INITIALIZED', at: '', runLabel: '', backupUri: '' }, testDataReset: { available: true, reason: '' } }
+  // VC-ADR-068 B5: the system mode and the data-owner lifecycle (the e2e admin IS the data owner unless a test says not)
+  const life = { mode: 'PREPARED', owner: true, ownerEmail: '', statusCalls: 0, run: null, rateLimitedUntil: '' }
+  const owner = (fn) => (p) => (life.owner ? fn(p) : { error: 'FORBIDDEN' })
   const orgName = (id) => orgs.find((o) => o.organization_id === id)?.name || ''
   const users = [
     { userId: 'u-admin', username: 'e2e_admin', displayName: 'ผู้ดูแลระบบทดสอบ', organizationId: '', status: 'ACTIVE', roles: ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] },
@@ -115,6 +118,32 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays }
     },
     // VC-ADR-039 system reset (mock: counts from the mock data; execute empties the vehicle list)
+    'system.mode': () => ({ mode: life.mode }),
+    'system.ownerEmail.get': owner(() => ({ isSet: Boolean(life.ownerEmail), maskedEmail: life.ownerEmail || 'Gmail ของเจ้าของ Apps Script' })),
+    'system.ownerEmail.requestChange': owner((p) => (p.password !== 'e2e-password-123' ? { error: 'INVALID_CREDENTIALS' }
+      : { expiresAt: new Date(Date.now() + 600000).toISOString(), maskedOld: 'Gmail ของเจ้าของ Apps Script', maskedNew: 'n***@example.org' })),
+    'system.ownerEmail.confirmChange': owner((p) => (p.oldCode === '111111' && p.newCode === '222222' ? (life.ownerEmail = 'n***@example.org', { changed: true, maskedEmail: 'n***@example.org' }) : { error: 'LIFECYCLE_CODE_INVALID' })),
+    'system.lifecycle.preview': owner((p) => ({ kind: p.kind, mode: life.mode, phrase: life.mode === 'PRODUCTION' ? 'ลบข้อมูลจริงทั้งหมด' : p.kind === 'DEMO' ? 'เตรียมข้อมูลนำเสนอ' : 'เริ่มใช้งานจริง',
+      planDigest: 'f'.repeat(64), toDelete: { vc_vehicles: 12, vc_registration_requests: 4, vc_sessions: 2 }, deleteTotal: 18,
+      keptOrganizations: ['สภ.ปากช่อง'], deletedOrganizations: ['หน่วยงานเดิม'], warnings: [],
+      demoSet: p.kind === 'DEMO' ? { organizations: 3, accounts: 6, vehicles: 20, pendingRegistrations: 3, changeRequests: 2, campaigns: 1, photos: 4 } : null,
+      backup: life.mode === 'PRODUCTION', keepAudit: life.mode === 'PRODUCTION', usersOnline: 3, allowed: !life.rateLimitedUntil, nextAllowedAt: life.rateLimitedUntil,
+      maskedEmail: 'Gmail ของเจ้าของ Apps Script', running: false })),
+    'system.lifecycle.requestCode': owner((p) => (p.password !== 'e2e-password-123' ? { error: 'INVALID_CREDENTIALS' } : { expiresAt: new Date(Date.now() + 600000).toISOString(), maskedEmail: 'Gmail ของเจ้าของ Apps Script' })),
+    'system.lifecycle.start': owner((p) => {
+      if (p.code !== '123456') return { error: 'LIFECYCLE_CODE_INVALID' }
+      life.run = { runId: 'run-e2e-0001', kind: p.kind }; life.statusCalls = 0
+      return { runId: life.run.runId }
+    }),
+    'system.lifecycle.status': owner((p) => {
+      if (!life.run || p.runId !== life.run.runId) return { error: 'NOT_FOUND' }
+      life.statusCalls += 1
+      const done = life.statusCalls > 1
+      if (done) life.mode = life.run.kind
+      return { runId: life.run.runId, kind: life.run.kind, status: done ? 'DONE' : 'RUNNING', phase: done ? 'DONE' : 'DELETE', counts: done ? { deleted: 18, seeded: { vehicles: 20 } } : {},
+        backupUri: '', startedAt: at(0), finishedAt: done ? at(2) : '',
+        demoAccounts: done && life.run.kind === 'DEMO' ? [{ username: 'demo_admin', role: 'ผู้ดูแลระบบ' }, { username: 'demo_approver', role: 'ผู้อนุมัติลงทะเบียน' }] : [] }
+    }),
     'system.reset.preview': (p) => ({ phrase: 'RESET P6VC', planDigest: 'd'.repeat(64), options: { keepUsers: p.keepUsers !== false, keepCampaigns: p.keepCampaigns === true },
       deleteByTable: { vc_vehicles: vehicles.length, vc_vehicle_photos: vehicles.length * 5, ...(p.keepCampaigns ? {} : { vc_campaigns: campaigns.length }), ...(p.keepUsers === false ? { vc_users: users.length - 1 } : {}) },
       deleteTotal: vehicles.length * 6 + (p.keepCampaigns ? 0 : campaigns.length) + (p.keepUsers === false ? users.length - 1 : 0),
@@ -176,5 +205,5 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       : { ok: false, data: null, error: { code: out.error, message: 'e2e' }, requestId: body.requestId || 'e2e' }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(envelope) })
   }
-  return { handle, calls, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle } }
+  return { handle, calls, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
 }

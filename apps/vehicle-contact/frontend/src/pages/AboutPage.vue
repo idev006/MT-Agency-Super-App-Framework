@@ -4,12 +4,13 @@ import { storeToRefs } from 'pinia'
 import packageInfo from '../../package.json'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import { labelsForRoles } from '../domain/identity/role-presentation.js'
+import { modeLabels } from '../domain/settings/system-mode.js'
 import { useSessionStore } from '../stores/session.js'
 
 // Owner 2026-11-25: system information lives on ONE page ("เกี่ยวกับระบบ"), not in every page footer.
 // Shown in user language: no backend product names, no endpoints, no tokens.
 const auth = useSessionStore()
-const { backendRelease, phase, busy, roles, session } = storeToRefs(auth)
+const { backendRelease, phase, busy, roles, session, systemMode } = storeToRefs(auth)
 onMounted(() => { if (!backendRelease.value) auth.checkConnection() })
 
 const statusLabel = computed(() => {
@@ -27,7 +28,7 @@ const systemRows = computed(() => [
   ['เวอร์ชันหน้าเว็บ', packageInfo.version],
   ['เวอร์ชันระบบหลัก', backendRelease.value?.backendVersion || '—'],
   ['รุ่น API', backendRelease.value?.apiVersion || '—'],
-  ['สภาพแวดล้อม', 'ระบบทดสอบ · ใช้ข้อมูลสมมติเท่านั้น ห้ามใช้ข้อมูลบุคคลจริง'],
+  ['สภาพแวดล้อม', modeLabels(systemMode.value).about],
 ])
 const sessionRows = computed(() => [
   ['ผู้ใช้', session.value?.displayName || '—'],

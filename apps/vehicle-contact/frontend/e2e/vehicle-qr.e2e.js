@@ -1,5 +1,5 @@
 // Vehicle detail (redesigned overview + tabs), QR card, the QR print page and the sticker link flow.
-import { test, expect, signIn, expectTableRules } from './fixtures.js'
+import { test, expect, signIn, expectTableRules, openSettingsTab } from './fixtures.js'
 
 test('registry → vehicle drawer: overview first, primary contact call link, every tab table follows the rules', async ({ page }) => {
   await signIn(page, '/#/app/vehicles/registry')
@@ -68,6 +68,7 @@ test('QR print → PDF: real page sizes (A4 sheet, 56 mm single page with bleed)
 test('person types + sticker colours (VC-ADR-038): a system admin changes a colour → the print uses it', async ({ page, api }) => {
   test.slow() // two pages + a dialog; under a full parallel run on a cold dev server it went past 30 s (stress run 2026-11-28)
   await signIn(page, '/#/app/admin/settings')
+  await openSettingsTab(page, 'รูปและสติกเกอร์')
   const table = page.getByRole('table', { name: 'ประเภทบุคคลและสีสติกเกอร์' })
   await expect(table).toBeVisible()
   await expectTableRules(page)

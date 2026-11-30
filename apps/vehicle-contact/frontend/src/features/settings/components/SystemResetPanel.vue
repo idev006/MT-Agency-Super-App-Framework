@@ -1,20 +1,13 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import DataTable from '../../../components/common/DataTable.vue'
+import { TABLE_LABELS } from '../../../domain/settings/system-lifecycle.js'
 
 // VC-ADR-039 (owner 2026-11-26): system admin resets the data for testing / first set-up.
 // Step 1 "ตรวจสอบก่อนลบ" counts what goes (nothing is deleted). Step 2 needs the phrase + the password;
 // the server refuses if anything changed since step 1. Drive photo files go to the Drive trash (30-day undo).
 // The password lives only in this component's memory and is cleared when done or when leaving the page.
 const props = defineProps({ repository: { type: Object, required: true } })
-const TABLE_LABELS = Object.freeze({
-  vc_vehicles: 'รถ', vc_vehicle_contacts: 'ผู้ประสานงาน', vc_vehicle_photos: 'รายการภาพรถ', vc_qr_tokens: 'QR', vc_lookup_audit: 'บันทึกการเข้าดู',
-  vc_change_audit: 'ประวัติการเปลี่ยนแปลง (audit)', vc_users: 'บัญชีผู้ใช้', vc_user_identities: 'การเชื่อมบัญชี Google', vc_user_roles: 'บทบาทของผู้ใช้',
-  vc_user_permissions: 'สิทธิ์เพิ่มของผู้ใช้', vc_sessions: 'การเข้าสู่ระบบ (session) ของผู้อื่น', vc_organizations: 'หน่วยงาน', vc_campaigns: 'แคมเปญลงทะเบียน',
-  vc_registration_requests: 'คำขอลงทะเบียน', vc_change_requests: 'คำขอเปลี่ยนแปลง', vc_retention_jobs: 'งานลบข้อมูลตามระยะเวลา', vc_photo_staging: 'ภาพที่อัปโหลดรอส่ง',
-  vc_idempotency: 'บันทึกกันส่งซ้ำ', vc_operation_journal: 'journal การทำงาน', vc_security_events: 'เหตุการณ์ความปลอดภัย',
-  vc_reference_values: 'ข้อมูลอ้างอิง (จังหวัด ยี่ห้อ สี …)', vc_settings: 'การตั้งค่า (รวมประเภทบุคคล/สีสติกเกอร์)',
-})
 const label = (t) => TABLE_LABELS[t] || t
 const ERRORS = Object.freeze({
   OPERATION_DISABLED: 'ฟังก์ชันนี้ปิดอยู่ที่เซิร์ฟเวอร์ (เปิดได้เฉพาะระบบทดสอบ)',

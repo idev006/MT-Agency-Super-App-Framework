@@ -11,6 +11,7 @@ import { registrationReviewRepositoryKey } from './application/registrations/reg
 import { registrationIntakeRepositoryKey } from './application/registrations/registration-intake-port.js'
 import { registrationReferenceRepositoryKey } from './application/reference-data/registration-reference-port.js'
 import { systemSettingsRepositoryKey } from './application/settings/system-settings-port.js'
+import { systemLifecycleRepositoryKey } from './application/settings/system-lifecycle-port.js'
 import { vehicleSearchRepositoryKey } from './application/vehicles/vehicle-search-port.js'
 import { vehicleDetailRepositoryKey } from './application/vehicles/vehicle-detail-port.js'
 import { changeReviewRepositoryKey } from './application/vehicles/change-review-port.js'
@@ -42,6 +43,7 @@ import { createCoreRegistrationReviewRepository } from './infrastructure/registr
 import { createCoreRegistrationIntakeRepository } from './infrastructure/registrations/core-registration-intake-repository.js'
 import { createCoreRegistrationReferenceRepository } from './infrastructure/reference-data/core-registration-reference-repository.js'
 import { createCoreSystemSettingsRepository } from './infrastructure/settings/core-system-settings-repository.js'
+import { createCoreSystemLifecycleRepository } from './infrastructure/settings/core-system-lifecycle-repository.js'
 import { useSessionStore } from './stores/session.js'
 import { useRegistrationReferenceStore } from './stores/registration-reference.js'
 import { useUiStore } from './stores/ui.js'
@@ -87,6 +89,7 @@ provide(accountSecurityRepositoryKey, createCoreAccountSecurityRepository({ call
 provide(organizationAdministrationRepositoryKey, createCoreOrganizationAdministrationRepository({ callOperation: session.callProtected }))
 provide(campaignAdministrationRepositoryKey, createCoreCampaignAdministrationRepository({ callOperation: session.callProtected }))
 provide(systemSettingsRepositoryKey, createCoreSystemSettingsRepository({ callOperation: session.callProtected }))
+provide(systemLifecycleRepositoryKey, createCoreSystemLifecycleRepository({ callOperation: session.callProtected }))
 provide(qrGovernanceRepositoryKey, createCoreQrGovernanceRepository({ callOperation: session.callProtected }))
 provide(retentionRepositoryKey, createCoreRetentionRepository({ callOperation: session.callProtected }))
 provide(registrationReviewRepositoryKey, createCoreRegistrationReviewRepository({ callOperation: session.callProtected }))

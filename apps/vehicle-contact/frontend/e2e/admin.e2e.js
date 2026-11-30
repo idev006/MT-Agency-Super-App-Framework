@@ -1,6 +1,6 @@
 // Admin flows an owner checks by hand, automated (desktop + phone): sign-in, admin lists with server
 // filters, drawers, create dialogs, and the table rules on every list page.
-import { test, expect, signIn, expectTableRules, expectNoSeriousA11y } from './fixtures.js'
+import { test, expect, signIn, expectTableRules, expectNoSeriousA11y, openSettingsTab } from './fixtures.js'
 
 test('sign-in lands on the dashboard with the admin menu', async ({ page, api }) => {
   await signIn(page)
@@ -53,6 +53,7 @@ test('audit: 64-character ids wrap inside their column; the page never scrolls s
 
 test('system reset (VC-ADR-039): check first → phrase + password → reset; wrong password refused', async ({ page, api }) => {
   await signIn(page, '/#/app/admin/settings')
+  await openSettingsTab(page, 'ข้อมูลระบบ')
   const panel = page.locator('[data-system-reset]')
   await expect(panel.getByRole('heading', { name: /ล้างข้อมูลทดสอบ/ })).toBeVisible()
   await expect(page.locator('[data-system-init] [data-init-status="NOT_INITIALIZED"]')).toContainText('ยังไม่ได้ตั้งต้นระบบ')
@@ -81,6 +82,7 @@ test('after the system init (VC-ADR-063): UC-ADMIN-05 shows when and the backup;
   api.data.lifecycle.init = { status: 'INITIALIZED', at: '2026-11-29T13:14:20.085Z', runLabel: 'init-20261129', backupUri: 'gs://p6vc-init-backup-x/init-20261129' }
   api.data.lifecycle.testDataReset = { available: false, reason: 'SYSTEM_INITIALIZED' }
   await signIn(page, '/#/app/admin/settings')
+  await openSettingsTab(page, 'ข้อมูลระบบ')
   const init = page.locator('[data-system-init]')
   await expect(init.getByRole('heading', { name: /ตั้งต้นระบบก่อนใช้งานจริง/ })).toBeVisible()
   await expect(init.locator('[data-init-status="INITIALIZED"]')).toContainText('ตั้งต้นระบบแล้ว เมื่อ 29 พ.ย. 2569 20:14 น.')
@@ -94,6 +96,7 @@ test('after the system init (VC-ADR-063): UC-ADMIN-05 shows when and the backup;
 
 test('log policy (VC-ADR-040/064): required logs locked (searches + sign-ins by law); switching a log off asks first; days checked; the whole list is sent', async ({ page, api }) => {
   await signIn(page, '/#/app/admin/settings')
+  await openSettingsTab(page, 'การบันทึกประวัติ')
   const card = page.locator('section', { has: page.getByRole('heading', { name: 'การบันทึกประวัติ' }) })
   await expect(card.getByRole('table', { name: 'การบันทึกประวัติ' })).toBeVisible()
   await expectTableRules(page)
@@ -127,6 +130,7 @@ test('log policy (VC-ADR-040/064): required logs locked (searches + sign-ins by 
 
 test('rejected requests (VC-ADR-065): the system admin sets the days 30–3,650; a change warns that rejected requests are recomputed', async ({ page, api }) => {
   await signIn(page, '/#/app/admin/settings')
+  await openSettingsTab(page, 'การบันทึกประวัติ')
   const card = page.locator('[data-rejected-settings]')
   const input = card.locator('[data-rejected-days]'), save = card.locator('[data-rejected-save]')
   await expect(input).toHaveValue('90')
@@ -144,6 +148,7 @@ test('rejected requests (VC-ADR-065): the system admin sets the days 30–3,650;
 
 test('photo rules (VC-ADR-055): the admin picks landscape / portrait / both and the size limits; bad values cannot be saved', async ({ page, api }) => {
   await signIn(page, '/#/app/admin/settings')
+  await openSettingsTab(page, 'รูปและสติกเกอร์')
   const card = page.locator('section', { has: page.getByRole('heading', { name: 'กฎของรูปถ่าย' }) })
   await expect(card).toBeVisible()
   await expect(card.locator('[data-photo-orientation="ANY"]')).toBeChecked()

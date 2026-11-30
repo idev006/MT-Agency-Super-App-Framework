@@ -11,7 +11,7 @@ import { useUiStore } from '../stores/ui.js'
 const router = useRouter()
 const auth = useSessionStore()
 const ui = useUiStore()
-const { busy } = storeToRefs(auth)
+const { busy, systemMode } = storeToRefs(auth)
 const confirmSignOut = ref(false)
 onMounted(() => auth.loadReleaseInfo())
 async function signOut() {
@@ -25,6 +25,7 @@ async function signOut() {
   <div class="drawer min-h-dvh lg:drawer-open">
     <input v-model="ui.navigationOpen" class="drawer-toggle" type="checkbox" tabindex="-1" aria-hidden="true" />
     <div class="drawer-content flex min-h-dvh min-w-0 flex-col bg-base-200">
+      <div v-if="systemMode === 'DEMO'" class="bg-warning px-4 py-2 text-center text-sm font-semibold text-warning-content" role="note" data-demo-banner>ข้อมูลสาธิต — ไม่ใช่ข้อมูลจริง</div>
       <AppHeader @request-signout="confirmSignOut = true" />
       <main id="main-content" class="min-w-0 flex-1" tabindex="-1"><RouterView /></main>
       <AppFooter />

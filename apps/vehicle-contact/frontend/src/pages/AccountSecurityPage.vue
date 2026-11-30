@@ -1,8 +1,10 @@
 <script setup>
-import { inject, reactive } from 'vue'
+import { computed, inject, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { accountSecurityRepositoryKey } from '../application/auth/account-security-port.js'
+import { systemLifecycleRepositoryKey } from '../application/settings/system-lifecycle-port.js'
+import OwnerEmailCard from '../features/settings/components/OwnerEmailCard.vue'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import { useAccountSecurity } from '../features/account-security/useAccountSecurity.js'
@@ -10,8 +12,11 @@ import { useSessionStore } from '../stores/session.js'
 
 const router = useRouter()
 const auth = useSessionStore()
-const { roles, session, transport } = storeToRefs(auth)
+const { roles, session, transport, permissions } = storeToRefs(auth)
 const repository = inject(accountSecurityRepositoryKey)
+// VC-ADR-068 B5: the data owner's code address (the card shows itself only for the data owner)
+const lifecycleRepository = inject(systemLifecycleRepositoryKey, null)
+const canSettings = computed(() => (permissions.value || []).includes('system.settings.manage'))
 const passwordForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
 const googleForm = reactive({ password: '', idToken: '' })
 // R16 (owner 2026-11-29): no Google OIDC client is configured, so the Google link card is hidden unless a build turns it on
@@ -65,6 +70,7 @@ async function linkGoogle() {
           <div class="card-actions justify-end"><button class="btn btn-primary" type="submit" :disabled="security.phase.value === 'submitting'"><span v-if="security.phase.value === 'submitting'" class="loading loading-spinner loading-sm"></span>เชื่อมโยง Google</button></div>
         </div>
       </form>
+      <OwnerEmailCard v-if="lifecycleRepository && canSettings" :repository="lifecycleRepository" />
     </div>
   </PageTemplateComponent>
 </template>
