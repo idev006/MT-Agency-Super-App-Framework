@@ -10,6 +10,7 @@ import {KEYS, readJson} from '../lib/domain/policies/LifecyclePolicy.js';
 import {countToDelete, deleteByPlan, trashAllPhotos} from './system-init.mjs';
 import {dropSetting, lifecyclePlan, mail, putSetting} from './system-lifecycle.mjs';
 import {seedDemoSet} from './demo-set.mjs';
+import {checkPhotoSize, photoPolicyRead, readPhotoPolicy} from '../lib/domain/policies/PhotoPolicy.js';
 
 export async function runLifecycleJob(deps) {
   const {store, media, exporter, runId, now, id} = deps;
@@ -25,6 +26,14 @@ export async function runLifecycleJob(deps) {
     await step('CHECK');
     const {plan, mode, digest} = await lifecyclePlan(kind, me, ctx);
     if (digest !== ticket.planDigest) throw new Error('PLAN_STALE');
+    // the demo photos must pass the photo rules in force (size, orientation) BEFORE anything is deleted — the first live
+    // run (2026-11-30) found an orientation rule only at the first upload, after the delete
+    if (kind === 'DEMO') {
+      const policy = readPhotoPolicy(await store.one('vc_settings', {key: photoPolicyRead.filter.key}));
+      for (const [slot, base64] of Object.entries(deps.photos || {})) {
+        try { checkPhotoSize(base64, policy); } catch (e) { throw new Error('DEMO_PHOTO_' + slot + ':' + e.message); }
+      }
+    }
     if (mode === 'PRODUCTION') {
       await step('BACKUP');
       if (!exporter) throw new Error('BACKUP_NOT_CONFIGURED');

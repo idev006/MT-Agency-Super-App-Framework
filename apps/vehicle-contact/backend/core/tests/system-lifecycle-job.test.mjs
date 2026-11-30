@@ -111,3 +111,20 @@ test('JOB-04 a run id without its work order, or a changed plan, deletes nothing
   const r = await w.job(runId);
   assert.equal(r.code, 'PLAN_STALE'); assert.equal(w.h.read('vc_vehicles').length, vehiclesBefore);
 });
+
+test('JOB-05 the demo photos are checked against the photo rules in force BEFORE anything is deleted (live 2026-11-30: PORTRAIT)', async () => {
+  const policy = rules => ({key: 'photo_policy', value: JSON.stringify({maxSide: 1600, quality: 0.82, maxBytes: 1500000, thumbSide: 320, ...rules}), updated_by: 't', updated_at: 't'});
+  const w = world();
+  w.h.store.insert('vc_settings', policy({minSide: 0, orientation: 'PORTRAIT'}));
+  const ok = await w.job(await start(w, 'DEMO', {demoPassword: 'Demo-Pass-1234'}));
+  assert.equal(ok.status, 'PASS', JSON.stringify(ok)); // square demo photos fit every orientation
+  assert.equal(w.h.read('vc_vehicles').filter(v => v.status === 'ACTIVE').length, DEMO_SET.vehicles);
+  const w2 = world();
+  w2.h.store.insert('vc_settings', policy({minSide: 1200, orientation: 'ANY'}));
+  const sessionsBefore = w2.h.read('vc_sessions').length, usersBefore = w2.h.read('vc_users').length;
+  const r = await w2.job(await start(w2, 'DEMO', {demoPassword: 'Demo-Pass-1234'}));
+  assert.equal(r.status, 'FAILED'); assert.equal(r.phase, 'CHECK'); assert.match(r.code, /^DEMO_PHOTO_[A-Z_]+:PHOTO_TOO_SMALL$/);
+  assert.equal(w2.h.read('vc_users').length, usersBefore, 'nothing deleted');
+  assert.equal(w2.h.read('vc_sessions').length, sessionsBefore);
+  assert.ok(w2.mails.some(m => /ยังไม่มีการลบ/.test(m.body)));
+});
