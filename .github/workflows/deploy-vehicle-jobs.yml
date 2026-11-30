@@ -43,6 +43,8 @@ env:
   REGION: asia-southeast3
   CORE_SERVICE: p6vc-core
   RUNTIME_SA: p6vc-api-runtime@mt-iam-core-2026.iam.gserviceaccount.com
+  LIFECYCLE_SA: p6vc-lifecycle-job@mt-iam-core-2026.iam.gserviceaccount.com
+  BACKUP_BUCKET: p6vc-init-backup-mt-iam-core-2026
 
 jobs:
   deploy:
@@ -89,6 +91,26 @@ jobs:
           }
           deploy p6vc-housekeeping drive-photo-housekeeping ",P6VC_JOB_MODE=${MODE}"
           deploy p6vc-photo-audit drive-photo-audit ""
+
+      # VC-ADR-068 B4: p6vc-system-lifecycle (UC-ADMIN-06 / UC-ADMIN-07) is deployed here but NEVER executed by a workflow:
+      # only system.lifecycle.start (data owner + password + e-mail code) starts it, with ONE run id. Its own service account
+      # (ops/lifecycle-setup.sh) holds the export right and the backup bucket; the core's runtime SA may only start it.
+      - name: Deploy the lifecycle job (skipped until ops/lifecycle-setup.sh has created its service account)
+        run: |
+          if ! gcloud iam service-accounts describe "$LIFECYCLE_SA" --project "$PROJECT_ID" >/dev/null 2>&1; then
+            echo "::warning::${LIFECYCLE_SA} does not exist yet — run apps/vehicle-contact/ops/lifecycle-setup.sh in Cloud Shell first; lifecycle job not deployed"
+            exit 0
+          fi
+          gcloud run jobs deploy p6vc-system-lifecycle --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.image.outputs.image }}" --service-account "$LIFECYCLE_SA" \
+            --command node --args "backend/core/src/job.mjs,system-lifecycle" \
+            --tasks 1 --max-retries 0 --task-timeout 1800 --cpu 1 --memory 1Gi \
+            --set-env-vars "FIRESTORE_PROJECT_ID=${PROJECT_ID},FIRESTORE_DATABASE_ID=(default),P6VC_BACKUP_BUCKET=${BACKUP_BUCKET},P6VC_LIFECYCLE_RUN_ID=none" \
+            --set-secrets "P6VC_MEDIA_BRIDGE_SECRET=p6vc-media-bridge-secret:latest,P6VC_AUTH_PEPPER=p6vc-auth-pepper:latest" \
+            --labels "app=p6vc,component=system-lifecycle,commit=${GITHUB_SHA::12}" --quiet
+          gcloud run jobs add-iam-policy-binding p6vc-system-lifecycle --project "$PROJECT_ID" --region "$REGION" \
+            --member "serviceAccount:${RUNTIME_SA}" --role roles/run.jobsExecutorWithOverrides --quiet >/dev/null
+          echo "- p6vc-system-lifecycle deployed (started only by system.lifecycle.start)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run ${{ inputs.run_job }} once and read its report
         env:

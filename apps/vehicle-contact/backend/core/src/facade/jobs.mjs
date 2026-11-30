@@ -6,6 +6,33 @@ import {drivePhotoAuditFlow} from '../lib/application/flows/DrivePhotoAuditFlow.
 import {runReferenceSeedJob} from './reference-seed.mjs';
 import {runAdminTool} from './admin-tools.mjs';
 import {runSystemInit} from '../use-cases/system-init.mjs';
+import {runLifecycleJob} from '../use-cases/system-lifecycle-job.mjs';
+import {issueSessionFlow} from '../lib/application/flows/AuthFlows.js';
+import {createCoreFacade} from './operations.mjs';
+
+// VC-ADR-068 B4: the lifecycle job calls the REAL operations (the core facade) with sessions it issues for the data owner /
+// the demo owners, and revokes exactly those sessions when it ends (success or not).
+export async function runLifecycleWithFacade({store, media, lifecycle}) {
+  const {runId, exporter, passwords, deriveSecret, photos, now, id, sha256} = lifecycle;
+  const facade = createCoreFacade({store, media, passwords, deriveSecret, now, id, sha256});
+  const issued = [];
+  const call = (op, payload, token) => { const [group, ...rest] = op.split('.');
+    return facade.dispatch({apiVersion: 'v1', group, action: rest.join('.'), payload, ...(token ? {sessionToken: token} : {}), requestId: 'lifecycle' + String(runId).slice(0, 12)}); };
+  const issueToken = async userId => {
+    const user = await store.one('vc_users', {user_id: userId});
+    if (!user) throw new Error('DEMO_USER_NOT_FOUND');
+    const {sessionToken} = await runFlowAsync(issueSessionFlow(user, {now, id, sha256}), {store});
+    issued.push(sha256(sessionToken));
+    return sessionToken;
+  };
+  try { return await runLifecycleJob({store, media, exporter, runId, now, id, sha256, passwords, deriveSecret, photos, call, issueToken}); }
+  finally {
+    for (const digest of issued) {
+      const s = await store.one('vc_sessions', {token_digest: digest}).catch(() => null);
+      if (s && s.status === 'ACTIVE') await store.update('vc_sessions', {session_id: s.session_id}, {status: 'REVOKED', revoked_at: now()});
+    }
+  }
+}
 
 // name -> ({store, media, apply, nowMs}) -> report
 export const JOBS = Object.freeze({
@@ -25,5 +52,8 @@ export const JOBS = Object.freeze({
   // Manual only (UC-ADMIN-05, VC-ADR-062): the one-time go-live init. PREVIEW reads only; APPLY needs the typed approval, the
   // PREVIEW's keep-set digest, a run label and the URI of a SUCCESSFUL Firestore export. The report holds counts and names of
   // organizations only.
-  'system-init': ({store, media, apply = false, systemInit = {}}) => runSystemInit({store, media, apply, ...systemInit})
+  'system-init': ({store, media, apply = false, systemInit = {}}) => runSystemInit({store, media, apply, ...systemInit}),
+  // On demand only (UC-ADMIN-06 / UC-ADMIN-07, VC-ADR-068): started by system.lifecycle.start with ONE run id; acts only on
+  // the single-use work order of that id. Report: counts and phases only.
+  'system-lifecycle': ({store, media, lifecycle}) => runLifecycleWithFacade({store, media, lifecycle})
 });

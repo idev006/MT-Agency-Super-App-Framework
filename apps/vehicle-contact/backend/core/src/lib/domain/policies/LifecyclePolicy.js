@@ -21,7 +21,7 @@ export const RUN_DROPS_KEYS = Object.freeze([KEYS.ticket, KEYS.code, KEYS.emailC
 
 export const CODE_DIGITS = 6, CODE_TTL_MS = 10 * 60000, CODE_TRIES = 5, SENDS_PER_HOUR = 3;
 export const TICKET_TTL_MS = 15 * 60000, LOCK_TTL_MS = 60 * 60000;
-export const DEMO_PASSWORD_MIN = 10;
+export const DEMO_PASSWORD_MIN = 12; // = the password rule of the hasher (PasswordHash.js)
 export const HISTORY_MAX = 200;
 
 const H = 3600000, DAY = 24 * H;

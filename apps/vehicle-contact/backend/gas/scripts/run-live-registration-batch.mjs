@@ -23,7 +23,8 @@ assert.equal(process.env.P6VC_ALLOW_OWNER_DEV_WRITES, 'RUN_SYNTHETIC_OWNER_DEV',
 assert.ok(Number.isInteger(COUNT) && COUNT >= 1 && COUNT <= 100, '--count 1..100');
 
 const SLOTS = ['FRONT', 'REAR', 'LEFT', 'RIGHT', 'FRONT_ANGLE'];
-const photoDir = new URL('./fixtures/registration-photos/', import.meta.url);
+// the synthetic sample photos live in the core (VC-ADR-068 B4: the demo set of the lifecycle job uses the same files)
+const photoDir = new URL('../../core/src/assets/demo-photos/', import.meta.url);
 const PHOTOS = Object.fromEntries(SLOTS.map(s => [s, fs.readFileSync(new URL(s + '.jpg', photoDir)).toString('base64')]));
 const TYPES = ['GENERAL_OFFICER', 'SENIOR_OFFICER', 'JUNIOR_OFFICER', 'NCO', 'CO_RESIDENT', 'PUBLIC'];
 

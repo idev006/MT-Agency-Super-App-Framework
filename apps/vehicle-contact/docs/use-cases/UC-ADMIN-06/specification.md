@@ -43,7 +43,7 @@ FORBIDDEN (not the data owner); LIFECYCLE_RATE_LIMIT (with the time it may be pr
 Design approved 2026-11-30 (brief v6 + mockup, owner "Approve, start PR A"; this PR: "Start PR B1"). Build: B2 e-mail, B3 core, B4 job + demo set + IAM, B5 screen.
 
 ## 8. Approval conditions
-Each build PR (B2–B5) needs the owner's OK; B2 needs the owner's one-time Apps Script authorization (send mail), B4 the owner's Cloud Shell run of the service-account setup.
+Each build PR (B2–B5) needs the owner's OK; B2 needs the owner's one-time Apps Script authorization (send mail), B4 the owner's Cloud Shell run of the service-account setup (`ops/lifecycle-setup.sh`). B4 built (backend 0.9.85): job `system-lifecycle` (`backend/core/src/use-cases/system-lifecycle-job.mjs`), demo set (`demo-set.mjs`), backup export gateway, tests `JOB-01`..`JOB-04` (`backend/core/tests/system-lifecycle-job.test.mjs`).
 
 ## 9. GitHub Mermaid Preview
 ```mermaid

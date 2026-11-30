@@ -108,6 +108,26 @@ export async function countToDelete(store, plan) {
   return counts;
 }
 
+// delete every row the plan says goes, table by table in chunks of CHUNK (the init and the lifecycle job share it)
+export async function deleteByPlan(store, plan, toDelete) {
+  let deleted = 0;
+  const byTable = {};
+  for (const t of RESET_TABLES) {
+    const rule = goes(t, plan);
+    if (!rule || !toDelete[t]) continue;
+    for (;;) {
+      const rows = await store.list(t, {}, CHUNK);
+      const gone = rows.filter(rule);
+      if (gone.length) {
+        await store.writeMany(gone.map(r => ({op: 'remove', table: t, key: {[pk(t)]: r[pk(t)]}})));
+        deleted += gone.length; byTable[t] = (byTable[t] || 0) + gone.length;
+      }
+      if (rows.length < CHUNK || !gone.length) break;
+    }
+  }
+  return {deleted, byTable};
+}
+
 export async function trashAllPhotos(media) {
   if (!media || typeof media.trashAll !== 'function') return {status: 'NOT_AVAILABLE', trashed: 0, calls: 0};
   let trashed = 0, calls = 0;
@@ -137,21 +157,7 @@ export async function runSystemInit({store, media, apply = false, init = {}, sha
     updated_by: 'system-init', updated_at: now()};
   if (plan.lock) await store.update('vc_settings', {key: INIT_LOCK_KEY}, lockRow);
   else await store.insert('vc_settings', {key: INIT_LOCK_KEY, ...lockRow});
-  let deleted = 0;
-  const byTable = {};
-  for (const t of RESET_TABLES) {
-    const rule = goes(t, plan);
-    if (!rule || !toDelete[t]) continue;
-    for (;;) {
-      const rows = await store.list(t, {}, CHUNK);
-      const gone = rows.filter(rule);
-      if (gone.length) {
-        await store.writeMany(gone.map(r => ({op: 'remove', table: t, key: {[pk(t)]: r[pk(t)]}})));
-        deleted += gone.length; byTable[t] = (byTable[t] || 0) + gone.length;
-      }
-      if (rows.length < CHUNK || !gone.length) break;
-    }
-  }
+  const {deleted, byTable} = await deleteByPlan(store, plan, toDelete);
   const drive = await trashAllPhotos(media);
   const marker = {at: now(), label: init.runLabel, adminUserId: plan.keepSet.adminUserId, backupUri: init.backupUri, deleted, drive: drive.status};
   await store.insert('vc_settings', {key: INIT_MARKER_KEY, value: JSON.stringify(marker), updated_by: 'system-init', updated_at: now()});
