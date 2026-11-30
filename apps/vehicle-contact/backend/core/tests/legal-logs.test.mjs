@@ -59,3 +59,20 @@ test('LOG-IP-05 audit.query shows the IP of each row (empty for rows written bef
   const page = await auditQuery({page: 1, pageSize: 10}, null, {store});
   assert.deepEqual(page.items.map(x => [x.eventId, x.ip]), [['a1', '198.51.100.7'], ['c1', '']]);
 });
+
+// live 0.9.79 finding: the HTTP handlers read the body with req.on('data' / 'end'), whose listeners ran OUTSIDE the request
+// context — the rows had no IP. This test goes through a real HTTP server and the real body-reading handler.
+import http from 'node:http';
+import {createApiHandler} from '../../cloudrun/http-handler.mjs';
+test('LOG-IP-06 through a real HTTP server and the real body-reading handler, the store sees the request IP', async () => {
+  const seen = [];
+  const app = {dispatch: async () => { await new Promise(r => setTimeout(r, 5)); seen.push(currentClientIp()); return {ok: true, data: {}, error: null}; },
+    engineFor: () => 'core'};
+  const server = http.createServer(withRequestContext(createApiHandler(app, {headers: {}})));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const url = 'http://127.0.0.1:' + server.address().port + '/';
+  const post = ip => fetch(url, {method: 'POST', headers: {'content-type': 'application/json', 'x-forwarded-for': '1.2.3.4, ' + ip},
+    body: JSON.stringify({apiVersion: 'v1', group: 'system', action: 'health', payload: {}, requestId: 'ipTest' + ip.replace(/\D/g, '')})});
+  try { await Promise.all([post('198.51.100.11'), post('198.51.100.12')]); } finally { server.close(); }
+  assert.deepEqual(seen.sort(), ['198.51.100.11', '198.51.100.12']);
+});
