@@ -188,7 +188,7 @@ sequenceDiagram
 - หน่วยงานชื่อลงท้าย "(สาธิต)" นับเป็นหน่วยงานทดสอบ (มีผลเฉพาะ init/lifecycle)
 
 ## 7. แบ่ง PR (แต่ละ PR ต้องได้ OK ของ owner ก่อนเริ่ม)
-1. **PR 1 เอกสาร:** UC-ADMIN-06/07 (specification + sequence), catalog, ADR VC-ADR-065 (VC-ADR-064 = PR A ประวัติตามกฎหมาย) — สถานะ `DESIGN_APPROVED; NOT_BUILT`
+1. **PR 1 เอกสาร:** UC-ADMIN-06/07 (specification + sequence), catalog, ADR VC-ADR-066 (VC-ADR-064 = PR A ประวัติตามกฎหมาย, VC-ADR-065 = PR A2 คำขอที่ถูกปฏิเสธ) — สถานะ `DESIGN_APPROVED; NOT_BUILT`
 2. **PR 2 อีเมล:** bridge op `mailOwner` + `mailStatus` + scope `send_mail` + port อีเมลใน core + เทสต์ → push GAS (ไม่ปัก) → **owner กดอนุญาต 1 ครั้ง** → probe ผ่าน → ปักเวอร์ชัน → ทดสอบส่งถึงตัวเอง 1 ฉบับ
 3. **PR 3 core:** `system_mode`, ผู้มีสิทธิ์จาก env, OTP, ใบสั่งงาน, 5 operations (รวม `system.mode`) (BE 0.9.79) + เทสต์ LC-01.. + ปรับ inventory/สิทธิ์/maps
 4. **PR 4 Job + ชุดตัวอย่าง + สิทธิ์:** job `system-lifecycle`, seed ชุดตัวอย่าง, สคริปต์ตั้งค่า SA/IAM (owner รันใน Cloud Shell เหมือนครั้งก่อน), workflow deploy job

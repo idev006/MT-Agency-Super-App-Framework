@@ -7,11 +7,27 @@
 //           entry; the planned writes go out in ONE batch (all or nothing); this instance's log-policy memo is refreshed;
 //           the answer is a fresh get (round 2)
 // Unlike the legacy view, log_policy is read from the row itself, not from the one-minute memo (never older).
-import {createSettingsOperations, numericSettings, photoPolicySettings} from '../lib/application/settings/SettingsRegistry.js';
+import {createSettingsOperations, numericSettings, photoPolicySettings, rejectedRetentionSettings} from '../lib/application/settings/SettingsRegistry.js';
 import {stickerSettings} from '../lib/application/use-cases/StickerCategoryOperations.js';
 import {logPolicySettings} from '../lib/application/use-cases/LogPolicyOperations.js';
 import {LOG_SETTING_KEY, readLogPolicy} from '../lib/domain/policies/LogPolicy.js';
 import {systemLifecycleView} from './system-init.mjs';
+import {REJECTED_DAYS_KEY, REJECTED_STATUS, REJECTED_TTL_TABLES, readRejectedDays, rejectedExpireAt}
+  from '../lib/domain/policies/RejectedRetentionPolicy.js';
+
+// VC-ADR-065: after the days for rejected requests change, every row already rejected gets its expiry recomputed
+// (reviewed_at + the new days; one already past expires at Firestore's next TTL sweep). Batches of 400 writes.
+export async function recomputeRejectedExpiry(store, days) {
+  let updated = 0;
+  for (const [table, {key, at}] of Object.entries(REJECTED_TTL_TABLES)) {
+    const ops = (await store.list(table, {status: REJECTED_STATUS}))
+      .map(r => ({r, expiry: rejectedExpireAt(r[at], days)})).filter(x => x.expiry)
+      .map(({r, expiry}) => ({op: 'update', table, key: {[key]: r[key]}, fields: {expire_at: expiry}}));
+    for (let i = 0; i < ops.length; i += 400) await store.writeMany(ops.slice(i, i + 400));
+    updated += ops.length;
+  }
+  return updated;
+}
 
 const SETTINGS = 'vc_settings';
 const WRITABLE = new Set([SETTINGS, 'vc_change_audit']);
@@ -51,7 +67,7 @@ async function readRound(store, logs) {
 function registryOver(snapshot, counts, {now, id, refreshLogPolicy}) {
   const policy = () => { const row = snapshot.one(SETTINGS, {key: LOG_SETTING_KEY}); return readLogPolicy(row && row.value); };
   return createSettingsOperations({store: snapshot, security: {now, secretToken: id}, entries: [numericSettings(), stickerSettings(),
-    logPolicySettings({policy, manager: {counts: () => counts}, memo: {clear: () => refreshLogPolicy && refreshLogPolicy()}}), photoPolicySettings()]});
+    logPolicySettings({policy, manager: {counts: () => counts}, memo: {clear: () => refreshLogPolicy && refreshLogPolicy()}}), photoPolicySettings(), rejectedRetentionSettings()]});
 }
 
 export async function configGet(_p, _principal, ctx) {
@@ -66,7 +82,11 @@ export async function configUpdate(p, principal, ctx) {
   // the registry validates, plans and "writes" into the snapshot; the memo is refreshed only after the real commit
   registryOver(snapshot, counts, {...ctx, refreshLogPolicy: null})['system.config.update'](p, principal);
   const ops = snapshot.ops();
+  const daysBefore = readRejectedDays(rows.find(r => r.key === REJECTED_DAYS_KEY));
   if (ops.length) await ctx.store.writeMany(ops);
+  const values = (p && p.values) || {};
+  if (Object.prototype.hasOwnProperty.call(values, REJECTED_DAYS_KEY) && values[REJECTED_DAYS_KEY] !== daysBefore)
+    await recomputeRejectedExpiry(ctx.store, values[REJECTED_DAYS_KEY]);
   if (ctx.refreshLogPolicy) ctx.refreshLogPolicy(); // this instance writes logs by the new policy from the next request
   return configGet(p, principal, ctx);
 }

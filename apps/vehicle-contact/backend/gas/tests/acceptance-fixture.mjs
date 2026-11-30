@@ -2,6 +2,7 @@
 // in-memory Sheets-shaped repository and fake Drive only. No live PII or credentials.
 import {createHash} from 'node:crypto';
 import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
+import {TTL_PATCH_TABLES} from '../../core/src/lib/infrastructure/persistence/firestore/FirestoreRules.js';
 import {createApiRouter} from '../../core/src/lib/api/routes/Router.js';
 import {createOperationController} from '../../core/src/lib/api/controllers/OperationController.js';
 import {createSessionService} from '../../core/src/lib/application/security/SessionService.js';
@@ -10,7 +11,7 @@ export const SAMPLE_PASSWORD='Synthetic-Staging-Password-2026!';
 export const FIXED_NOW='2026-11-17T12:00:00.000Z';
 export function createAcceptanceHarness({allowSystemReset=false}={}){
  const tables=new Map(Object.keys(DATABASE_SCHEMA.tables).map(t=>[t,[]]));
- const io={locks:0,writes:0,driveUploads:0,driveDeletes:0};
+ const io={locks:0,writes:0,driveUploads:0,driveDeletes:0,ttl:new Map()};
  let current=FIXED_NOW, counter=100,throwOnDriveTrash=false,throwOnTableWrite=null,throwOnceOnTableWrite=null,writeFailAfter=null,writeFailAfterOnce=null;
  const id=()=>String(++counter).padStart(64,'0');
  const sha256=x=>createHash('sha256').update(String(x)).digest('hex');
@@ -38,10 +39,15 @@ export function createAcceptanceHarness({allowSystemReset=false}={}){
   },
   update(t,filter,patch){
    failWrite(t);
+   // as the Firestore rule (VC-ADR-065): expire_at may be set on a TTL_PATCH_TABLES row; like Firestore it is kept apart and
+   // never shows in a read (io.ttl holds it for the tests)
+   let ttl;if(patch&&patch.expire_at!==undefined&&TTL_PATCH_TABLES.includes(t)){({expire_at:ttl,...patch}=patch);}
    if(Object.keys(patch||{}).some(k=>!schema(t).some(c=>c.name===k)))throw Error('INVALID_PATCH');
    const hits=data(t).filter(x=>where(x,filter));
    if(hits.length!==1)throw Error(hits.length?'DUPLICATE_KEY':'NOT_FOUND');
-   Object.assign(hits[0],copy(patch));io.writes++;return copy(hits[0]);
+   Object.assign(hits[0],copy(patch));io.writes++;
+   if(ttl!==undefined)io.ttl.set(t+'/'+hits[0][schema(t).find(c=>c.key==='primary').name],ttl);
+   return copy(hits[0]);
   },
   remove(t,filter){
    failWrite(t);

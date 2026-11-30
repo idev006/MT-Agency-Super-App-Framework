@@ -10,6 +10,7 @@ import {assertVehicleTransition, vehicleBusinessKey} from '../lib/domain/policie
 import {QR_SYSTEM_REASONS} from '../lib/domain/policies/QrReasonPolicy.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, stickerCategory, stickerCode}
   from '../lib/domain/policies/StickerCategoryPolicy.js';
+import {REJECTED_DAYS_KEY, REJECTED_STATUS, readRejectedDays, rejectedExpireAt} from '../lib/domain/policies/RejectedRetentionPolicy.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const need = (v, name, max = 200) => {
@@ -164,8 +165,10 @@ export async function changesReview(p, a, {store, now, id}) {
         writes.push({op: 'update', table: 'vc_vehicle_contacts', key: {contact_id: c.contact_id}, fields: changes});
       }
     }
+    // VC-ADR-065: a rejected change (it may hold a new phone number) expires after the days the system admin set
+    const expiry = target === REJECTED_STATUS ? rejectedExpireAt(at, readRejectedDays(await store.one('vc_settings', {key: REJECTED_DAYS_KEY}))) : '';
     writes.push({op: 'update', table: 'vc_change_requests', key: {change_id: requestId},
-      fields: {status: target, reviewed_by: a.userId, reviewed_at: at}, ...versionGuard(request)});
+      fields: {status: target, reviewed_by: a.userId, reviewed_at: at, ...(expiry ? {expire_at: expiry} : {})}, ...versionGuard(request)});
     writes.push(auditRow({id, at}, a, 'change', requestId, 'CHANGE_' + p.decision));
     await store.writeMany(writes);
     return {requestId, status: p.decision};

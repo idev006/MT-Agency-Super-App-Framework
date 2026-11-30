@@ -1,6 +1,6 @@
 {
   "schema": "p6vc.firestore-field-config.v1",
-  "note": "T2 (owner 2026-11-25 'Start T2'). Field-level Firestore config, applied add-only by backend/gas/scripts/ensure-firestore-field-config.mjs. ttl = Firestore deletes the document by itself once the timestamp field expire_at (written by FirestoreStore, TTL_RULES) has passed: no read, no job. indexExemptions = long text fields that are never filtered or sorted, so no single-field index is kept for them (less storage, cheaper writes). A field used in a where/orderBy must never be listed here. VC-ADR-064 (2026-11-30): client_ip on the 3 history tables, the never-queried vc_lookup_audit fields (correlation_id, result, actor_id, created_at) and vc_vehicle_contacts.phone_e164 are not indexed (cheaper writes on the busiest table; a phone number is never searchable).",
+  "note": "T2 (owner 2026-11-25 'Start T2'). Field-level Firestore config, applied add-only by backend/gas/scripts/ensure-firestore-field-config.mjs. ttl = Firestore deletes the document by itself once the timestamp field expire_at (written by FirestoreStore, TTL_RULES) has passed: no read, no job. indexExemptions = long text fields that are never filtered or sorted, so no single-field index is kept for them (less storage, cheaper writes). A field used in a where/orderBy must never be listed here. VC-ADR-064 (2026-11-30): client_ip on the 3 history tables, the never-queried vc_lookup_audit fields (correlation_id, result, actor_id, created_at) and vc_vehicle_contacts.phone_e164 are not indexed (cheaper writes on the busiest table; a phone number is never searchable). VC-ADR-065 (2026-11-30): TTL on vc_registration_requests / vc_change_requests — only a REJECTED row carries expire_at (reviewed_at + the days the system admin set); pending and approved rows never expire.",
   "ttl": [
     {
       "collection": "vc_sessions",
@@ -31,6 +31,16 @@
       "collection": "vc_change_audit",
       "field": "expire_at",
       "purpose": "change log: days set by a system admin, or kept without limit (VC-ADR-040, log_policy)"
+    },
+    {
+      "collection": "vc_registration_requests",
+      "field": "expire_at",
+      "purpose": "VC-ADR-065: a REJECTED request expires reviewed_at + rejected_request_days (set by the system admin)"
+    },
+    {
+      "collection": "vc_change_requests",
+      "field": "expire_at",
+      "purpose": "VC-ADR-065: a REJECTED request expires reviewed_at + rejected_request_days (set by the system admin)"
     }
   ],
   "indexExemptions": [

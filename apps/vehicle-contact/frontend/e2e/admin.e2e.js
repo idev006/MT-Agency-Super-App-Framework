@@ -125,6 +125,23 @@ test('log policy (VC-ADR-040/064): required logs locked (searches + sign-ins by 
   await expect(card.locator('[data-log-toggle="PHOTO"]')).not.toBeChecked()
 })
 
+test('rejected requests (VC-ADR-065): the system admin sets the days 30–3,650; a change warns that rejected requests are recomputed', async ({ page, api }) => {
+  await signIn(page, '/#/app/admin/settings')
+  const card = page.locator('[data-rejected-settings]')
+  const input = card.locator('[data-rejected-days]'), save = card.locator('[data-rejected-save]')
+  await expect(input).toHaveValue('90')
+  await expect(save).toBeDisabled()
+  await input.fill('20')
+  await expect(card.getByRole('alert')).toContainText('ตั้งได้ 30 ถึง')
+  await expect(save).toBeDisabled()
+  await input.fill('120')
+  await expect(card.locator('[data-rejected-notice]')).toContainText('คำนวณวันลบใหม่')
+  await save.click()
+  await expect(card.getByRole('status')).toContainText('บันทึกระยะเก็บคำขอที่ถูกปฏิเสธแล้ว')
+  expect(api.calls.filter((c) => c.op === 'system.config.update').at(-1).payload).toEqual({ values: { rejected_request_days: 120 } })
+  await expect(input).toHaveValue('120')
+})
+
 test('photo rules (VC-ADR-055): the admin picks landscape / portrait / both and the size limits; bad values cannot be saved', async ({ page, api }) => {
   await signIn(page, '/#/app/admin/settings')
   const card = page.locator('section', { has: page.getByRole('heading', { name: 'กฎของรูปถ่าย' }) })

@@ -10,6 +10,7 @@ import SystemResetPanel from '../features/settings/components/SystemResetPanel.v
 import SystemLifecycleCards from '../features/settings/components/SystemLifecycleCards.vue'
 import LogPolicySettings from '../features/settings/components/LogPolicySettings.vue'
 import PhotoPolicySettings from '../features/settings/components/PhotoPolicySettings.vue'
+import RejectedRetentionSettings from '../features/settings/components/RejectedRetentionSettings.vue'
 import { useSystemSettings } from '../features/settings/useSystemSettings.js'
 import { useSessionStore } from '../stores/session.js'
 
@@ -25,6 +26,7 @@ onMounted(() => systemSettings.load())
 async function saveStickers(list, done) { if (await systemSettings.saveStickerCategories(list)) done() }
 async function saveLogPolicy(list, done) { if (await systemSettings.saveLogPolicy(list)) done() }
 async function savePhotoPolicy(policy) { await systemSettings.savePhotoPolicy(policy) }
+async function saveRejectedDays(days) { await systemSettings.saveRejectedDays(days) }
 </script>
 
 <template>
@@ -47,6 +49,8 @@ async function savePhotoPolicy(policy) { await systemSettings.savePhotoPolicy(po
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.logPhase.value" :failure-code="systemSettings.logFailure.value?.code || ''" @save="saveLogPolicy" />
       <PhotoPolicySettings v-if="systemSettings.settings.value?.photoPolicy" class="mt-6" :policy="systemSettings.settings.value.photoPolicy"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.photoPhase.value" :failure-code="systemSettings.photoFailure.value?.code || ''" @save="savePhotoPolicy" />
+      <RejectedRetentionSettings v-if="systemSettings.settings.value?.rejectedRequestDays" class="mt-6" :days="systemSettings.settings.value.rejectedRequestDays"
+        :can-manage="systemSettings.canManage.value" :phase="systemSettings.rejectedPhase.value" :failure-code="systemSettings.rejectedFailure.value?.code || ''" @save="saveRejectedDays" />
       <SystemLifecycleCards v-if="lifecycle" class="mt-6" :lifecycle="lifecycle" :show-reset-card="canReset" />
       <SystemResetPanel v-if="canReset && (!lifecycle || lifecycle.testDataReset.available)" class="mt-6" :repository="settingsRepository" />
     </template>

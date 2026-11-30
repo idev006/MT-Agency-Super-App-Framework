@@ -57,6 +57,15 @@ export function useSystemSettings({ repository, permissions }) {
     catch (error) { logFailure.value = failureOf(error); logPhase.value = UNCERTAIN_FAILURES.has(logFailure.value.code) ? 'uncertain' : 'error'; return false }
   }
 
+  // VC-ADR-065: save how long rejected requests are kept (system admin)
+  const rejectedPhase = ref('idle'), rejectedFailure = ref(null)
+  async function saveRejectedDays(days) {
+    rejectedFailure.value = null
+    if (!canManage.value || typeof source.updateRejectedDays !== 'function') { rejectedPhase.value = 'forbidden'; return false }
+    rejectedPhase.value = 'submitting'
+    try { settings.value = (await source.updateRejectedDays({ days })).settings; rejectedPhase.value = 'success'; return true }
+    catch (error) { rejectedFailure.value = failureOf(error); rejectedPhase.value = UNCERTAIN_FAILURES.has(rejectedFailure.value.code) ? 'uncertain' : 'error'; return false }
+  }
   // VC-ADR-055: save the photo rules (system admin)
   const photoPhase = ref('idle'), photoFailure = ref(null)
   async function savePhotoPolicy(policy) {
@@ -68,5 +77,5 @@ export function useSystemSettings({ repository, permissions }) {
   }
 
   return { phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
-    logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy }
+    logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays }
 }

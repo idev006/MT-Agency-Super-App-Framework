@@ -2,6 +2,7 @@ import { DEFAULT_STICKER_CATEGORIES, toSticker, toStickerList } from '../../doma
 import { toLogCounts, toLogPolicy } from '../../domain/settings/log-policy.js'
 import { toPhotoPolicy } from '../../domain/media/photo-policy.js'
 import { toSystemLifecycle } from '../../domain/settings/system-lifecycle.js'
+import { toRejectedDays } from '../../domain/settings/rejected-retention.js'
 
 const MAX_RESET_CALLS = 60 // 60 x ~35 s of deleting: far beyond any DEV data set
 export class SystemSettingsContractError extends Error {
@@ -33,6 +34,8 @@ function mapSettings(value) {
     photoPolicy: toPhotoPolicy(value.photo_policy),
     // VC-ADR-063: init (UC-ADMIN-05) / test-data reset (UC-ADMIN-04) state (backend ≥0.9.78; null before that)
     systemLifecycle: toSystemLifecycle(value.systemLifecycle),
+    // VC-ADR-065: days a rejected request is kept (backend ≥0.9.81; null before that → the card is hidden)
+    rejectedRequestDays: toRejectedDays(value.rejected_request_days),
   })
 }
 
@@ -79,6 +82,10 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
     async updatePhotoPolicy({ policy, signal }) {
       const { maxSide, quality, maxBytes, thumbSide, minSide, orientation } = policy
       const response = await callOperation('system.config.update', { values: { photo_policy: { maxSide, quality, maxBytes, thumbSide, minSide, orientation } } }, { signal })
+      return { settings: mapSettings(response.data), requestId: response.requestId }
+    },
+    async updateRejectedDays({ days, signal }) {
+      const response = await callOperation('system.config.update', { values: { rejected_request_days: days } }, { signal })
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateStickerCategories({ categories, signal }) {
