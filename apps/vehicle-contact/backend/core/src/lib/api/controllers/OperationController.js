@@ -8,7 +8,7 @@ import {createVehicleOperations} from '../../application/use-cases/VehicleOperat
 import {createMediaRetentionOperations} from '../../application/use-cases/MediaRetentionOperations.js';
 import {createReferenceOperations} from '../../application/use-cases/ReferenceOperations.js';
 import {stickerSettings,withStickerCategories} from '../../application/use-cases/StickerCategoryOperations.js';
-import {createSettingsOperations,numericSettings,photoPolicySettings} from '../../application/settings/SettingsRegistry.js';
+import {createSettingsOperations,numericSettings,photoPolicySettings,rejectedRetentionSettings} from '../../application/settings/SettingsRegistry.js';
 import {createLogManager} from '../../application/logging/LogManager.js';
 import {createSystemResetOperations} from '../../application/use-cases/SystemResetOperations.js';
 import {createLogPolicyReader,logPolicySettings,withLogPolicyStore} from '../../application/use-cases/LogPolicyOperations.js';
@@ -65,7 +65,7 @@ export function createOperationController({store:rawStore,security,sessions,driv
  const admin=createAdministrationOperations({store,security});
  const references=createReferenceOperations({store,security,memo:referenceMemo});
  // system.config.get/update: one settings registry (numeric settings, person type / sticker colour, log policy)
- const settings=createSettingsOperations({store,security,entries:[numericSettings(),stickerSettings(),logPolicySettings({policy,memo:logPolicyMemo,manager:logs}),photoPolicySettings()]});
+ const settings=createSettingsOperations({store,security,entries:[numericSettings(),stickerSettings(),logPolicySettings({policy,memo:logPolicyMemo,manager:logs}),photoPolicySettings(),rejectedRetentionSettings()]});
  const handlers=withStickerCategories({
   ...createIdentityOperations({store,security,sessions}),...admin,...settings,'references.registration':references['references.registration'],
   ...createVehicleOperations({store,security,campaigns:admin,references,drivePhotos}),

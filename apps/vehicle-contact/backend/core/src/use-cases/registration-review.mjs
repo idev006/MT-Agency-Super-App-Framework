@@ -13,6 +13,7 @@ import {photoLinks} from '../lib/domain/policies/PhotoLayout.js';
 import {PHOTO_POLICY_KEY, readPhotoPolicy} from '../lib/domain/policies/PhotoPolicy.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker, stickerCategory, stickerInk}
   from '../lib/domain/policies/StickerCategoryPolicy.js';
+import {REJECTED_DAYS_KEY, readRejectedDays, rejectedExpireAt} from '../lib/domain/policies/RejectedRetentionPolicy.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const REVIEW = 'registrations.review';
@@ -165,8 +166,10 @@ async function commitReview(eventId, detail, request, app, requestVersion, deps)
   const writes = [{op: 'insert', table: 'vc_operation_journal', data: {event_id: eventId, operation: REVIEW, entity_id: request.request_id,
     actor_id: detail.actorId, status: 'APPLIED', detail_json: JSON.stringify(detail), created_at: at}}];
   if (approve) writes.push(...approvalRows(detail, request, app, token, at, sha256));
+  // VC-ADR-065: a rejected request (names, phones) expires after the days the system admin set; Firestore TTL deletes it
+  const expiry = approve ? '' : rejectedExpireAt(at, readRejectedDays(await store.one('vc_settings', {key: REJECTED_DAYS_KEY})));
   writes.push({op: 'update', table: 'vc_registration_requests', key: {request_id: request.request_id},
-    fields: {status: reviewStatus(detail.decision), reviewed_by: detail.actorId, reviewed_at: at}, ...(requestVersion ? {ifVersion: requestVersion} : {})});
+    fields: {status: reviewStatus(detail.decision), reviewed_by: detail.actorId, reviewed_at: at, ...(expiry ? {expire_at: expiry} : {})}, ...(requestVersion ? {ifVersion: requestVersion} : {})});
   if (approve) writes.push({op: 'insert', table: 'vc_change_audit', data: {audit_id: detail.auditId + '-v', actor_id: detail.actorId, entity_type: 'vehicle',
     entity_id: request.vehicle_id, action: 'REGISTRATION_APPROVED', redacted_summary: 'REGISTRATION_APPROVED', correlation_id: detail.correlationId, created_at: at}});
   writes.push({op: 'insert', table: 'vc_change_audit', data: {audit_id: detail.auditId, actor_id: detail.actorId, entity_type: 'registration',

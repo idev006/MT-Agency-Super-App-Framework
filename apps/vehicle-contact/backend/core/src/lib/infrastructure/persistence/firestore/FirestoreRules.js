@@ -1,4 +1,5 @@
 import {DATABASE_SCHEMA} from '../../../domain/ports/SchemaRepository.js';
+import {REJECTED_TTL_TABLES} from '../../../domain/policies/RejectedRetentionPolicy.js';
 
 // The Firestore storage rules — ONE source for every store over Firestore (VC-ADR-046 phase 2b): the legacy synchronous
 // FirestoreStore (REST gateway) and the Node core's asynchronous store (Firestore SDK). Moved unchanged from
@@ -19,6 +20,8 @@ export const MAX_LIMIT = 5000;
 // The store adds it on insert from the request context it was given (the core's HTTP entry); a row that already has
 // client_ip, or a write outside a request (jobs, tests), is left as it is.
 export const CLIENT_IP_FIELD = 'client_ip';
+// VC-ADR-065: tables whose rows may get expire_at in a later update (a rejected request); TTL policy in the field config
+export const TTL_PATCH_TABLES = Object.freeze(Object.keys(REJECTED_TTL_TABLES));
 export const CLIENT_IP_TABLES = Object.freeze(['vc_security_events', 'vc_lookup_audit', 'vc_change_audit']);
 
 export function createFirestoreRules(schema = DATABASE_SCHEMA, {clientIp = () => ''} = {}) {
@@ -54,6 +57,16 @@ export function createFirestoreRules(schema = DATABASE_SCHEMA, {clientIp = () =>
   };
   const checkRequired = (cols, data) => { for (const c of cols) if (c.required && (data[c.name] === undefined || data[c.name] === '')) throw new Error('REQUIRED_FIELD:' + c.name); };
   const checkPatch = (cols, patch) => { if (!patch || !Object.keys(patch).length || Object.keys(patch).some(k => !cols.some(c => c.name === k))) throw new Error('INVALID_PATCH'); };
+  // VC-ADR-065: a batch update may set the TTL field on a table listed in TTL_PATCH_TABLES (a rejected request gets its
+  // expiry); everywhere else expire_at in a patch is refused like any unknown field. The value becomes a real timestamp.
+  const patchWithTtl = (name, cols, fields) => {
+    if (!fields || fields[TTL_FIELD] === undefined || !TTL_PATCH_TABLES.includes(name)) { checkPatch(cols, fields); return fields; }
+    const {[TTL_FIELD]: expiry, ...rest} = fields;
+    if (Object.keys(rest).length) checkPatch(cols, rest);
+    const t = new Date(expiry);
+    if (!Number.isFinite(t.getTime())) throw new Error('INVALID_EXPIRY');
+    return {...rest, [TTL_FIELD]: t};
+  };
   const isPk = (name, filter) => { const ks = Object.keys(filter || {}); return ks.length === 1 && ks[0] === primaryKey(name); };
   // a create write for an insert (exists:false precondition is the gateway's job)
   const createWrite = (name, data) => {
@@ -66,7 +79,7 @@ export function createFirestoreRules(schema = DATABASE_SCHEMA, {clientIp = () =>
     if (o.op === 'insert') return createWrite(o.table, o.data);
     if (!isPk(o.table, o.key)) throw new Error('WRITE_REQUIRES_PRIMARY_KEY');
     const id = String(o.key[primaryKey(o.table)]);
-    if (o.op === 'update') { checkPatch(cols, o.fields); return {type: 'patch', coll: o.table, id, fields: o.fields, ...(o.ifVersion ? {ifUpdateTime: o.ifVersion} : {})}; }
+    if (o.op === 'update') { const fields = patchWithTtl(o.table, cols, o.fields); return {type: 'patch', coll: o.table, id, fields, ...(o.ifVersion ? {ifUpdateTime: o.ifVersion} : {})}; }
     if (o.op === 'remove') return {type: 'delete', coll: o.table, id};
     throw new Error('INVALID_WRITE');
   };

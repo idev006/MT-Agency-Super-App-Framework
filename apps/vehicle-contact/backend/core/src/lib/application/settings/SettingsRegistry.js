@@ -8,6 +8,7 @@
 // An update is checked in full first (any bad key → nothing is saved), then every row and one audit row per entry
 // that changed are written in one store.sequence (all or nothing).
 import {PHOTO_POLICY_KEY, parsePhotoPolicy, readPhotoPolicy} from '../../domain/policies/PhotoPolicy.js';
+import {REJECTED_DAYS_KEY, parseRejectedDays, readRejectedDays} from '../../domain/policies/RejectedRetentionPolicy.js';
 export function createSettingsOperations({store, security, entries}) {
   const owner = new Map();
   for (const e of entries) for (const k of e.keys) {
@@ -55,6 +56,18 @@ export const numericSettings = () => ({
       return [key, String(value)];
     });
     return {rows, audit: {action: 'SETTINGS_UPDATED'}};
+  }
+});
+
+// VC-ADR-065: how long a rejected registration / change request is kept (30–3,650 days, default 90); audited before→after.
+// The view always has a number (the default when nothing is stored); the expiry of rows already rejected is recomputed
+// by the core after the commit (use-cases/settings.mjs).
+export const rejectedRetentionSettings = () => ({
+  keys: [REJECTED_DAYS_KEY],
+  view: store => ({[REJECTED_DAYS_KEY]: readRejectedDays(store.one('vc_settings', {key: REJECTED_DAYS_KEY}))}),
+  prepare(values, store) {
+    const next = parseRejectedDays(values[REJECTED_DAYS_KEY]), before = readRejectedDays(store.one('vc_settings', {key: REJECTED_DAYS_KEY}));
+    return {rows: [[REJECTED_DAYS_KEY, String(next)]], audit: {action: 'REJECTED_RETENTION_UPDATED', summary: `REJECTED_RETENTION_UPDATED ${before}->${next}d`}};
   }
 });
 
