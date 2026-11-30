@@ -887,7 +887,7 @@
       ],
       "notes": "B3 built 2026-11-30 (backend 0.9.84): 8 operations, offline tests LC-01..11. B4 built (backend 0.9.85): job system-lifecycle + demo set + IAM setup (ops/lifecycle-setup.sh), offline tests JOB-01..04. B5 built (frontend 0.9.34): settings tab ข้อมูลระบบ with the two Init cards, the 4-step dialog, 6-box code, progress (survives reload), demo accounts; mode labels + demo banner on every page; the code-address card on the account page; E2E LC-E2E-01..04, unit LC-UI-01..07. PROVEN LIVE 2026-11-30 (BE 0.9.87, FE 0.9.34): owner run DONE — 20 vehicles, 23 registrations (3 pending), 2 change requests, 6 demo accounts, mode DEMO, read back from Firestore (VC-ADR-068).",
       "kind": "API_BUILT_JOB_PENDING",
-      "status": "API_BUILT_JOB_PENDING",
+      "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [
         "backend/core/src/use-cases/system-lifecycle.mjs",
@@ -945,7 +945,7 @@
       ],
       "notes": "Design approved 2026-11-30 (brief v6 + mockup). Replaces the earlier \"DEMO clean-up run\" idea. Build as UC-ADMIN-06; B4 (backend 0.9.85): the PRODUCTION run of job system-lifecycle with the backup gate, offline tests JOB-02/03; B5 (frontend 0.9.34): the Init สำหรับใช้งานจริง card (red frame, real data that goes, users online), E2E LC-E2E-02. PROVEN LIVE 2026-11-30 (owner run from DEMO): 455 rows + 115 Drive photos removed, systemadmin + หน่วยงานทดสอบ P6 kept, mode PRODUCTION, next press 24 h later; the backup export path is proven on the first press from PRODUCTION.",
       "kind": "DESIGN_APPROVED_NOT_BUILT",
-      "status": "DESIGN_APPROVED_NOT_BUILT",
+      "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [],
       "testSources": [

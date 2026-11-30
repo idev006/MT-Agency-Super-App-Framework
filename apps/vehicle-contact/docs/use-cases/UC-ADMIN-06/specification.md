@@ -1,5 +1,5 @@
 # UC-ADMIN-06 — Init for presentation (demo data, repeatable)
-**Status:** API_BUILT; JOB_AND_SCREEN_PENDING
+**Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN
 **Actor:** systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app
 
 ## 1. Authority and scope
