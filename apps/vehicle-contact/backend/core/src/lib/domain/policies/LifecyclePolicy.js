@@ -1,6 +1,7 @@
 // VC-ADR-068 (UC-ADMIN-06 Init for presentation, UC-ADMIN-07 Init for real use): the ONE owner of the lifecycle rules —
 // kinds, system modes, the typed phrases, the press limits (in code on purpose: a stolen account cannot raise them), the
 // e-mail code rules and the vc_settings keys the lifecycle uses. Pure: no store, no clock of its own.
+import {PHOTO_SLOTS} from './VehicleLifecycle.js';
 export const KINDS = Object.freeze(['DEMO', 'PRODUCTION']);
 export const MODES = Object.freeze(['PREPARED', 'DEMO', 'PRODUCTION']);
 
@@ -29,7 +30,8 @@ const H = 3600000, DAY = 24 * H;
 export const LIMITS = Object.freeze({DEMO: {perDay: 3, gapMs: 10 * 60000}, PRODUCTION: {perDay: 1, gapMs: 0}, productionModeGapMs: DAY});
 
 // the demo set UC-ADMIN-06 inserts (built in B4; the preview shows these numbers)
-export const DEMO_SET = Object.freeze({organizations: 3, accounts: 6, vehicles: 20, pendingRegistrations: 3, changeRequests: 2, campaigns: 1, photos: 4});
+export const DEMO_SET = Object.freeze({organizations: 3, accounts: 6, vehicles: 20, pendingRegistrations: 3, changeRequests: 2, campaigns: 1,
+  photos: PHOTO_SLOTS.length}); // photos per vehicle: every slot (the demo set uploads all of them)
 
 export function phraseFor(kind, mode) {
   if (mode === 'PRODUCTION') return 'ลบข้อมูลจริงทั้งหมด';
