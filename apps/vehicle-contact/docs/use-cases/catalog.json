@@ -885,7 +885,7 @@
         "vc_lookup_audit",
         "vc_security_events"
       ],
-      "notes": "B3 built 2026-11-30 (backend 0.9.84): 8 operations, offline tests LC-01..11. B4 built (backend 0.9.85): job system-lifecycle + demo set + IAM setup (ops/lifecycle-setup.sh), offline tests JOB-01..04. B5 built (frontend 0.9.34): settings tab ข้อมูลระบบ with the two Init cards, the 4-step dialog, 6-box code, progress (survives reload), demo accounts; mode labels + demo banner on every page; the code-address card on the account page; E2E LC-E2E-01..04, unit LC-UI-01..07. Live proof with the owner signed in.",
+      "notes": "B3 built 2026-11-30 (backend 0.9.84): 8 operations, offline tests LC-01..11. B4 built (backend 0.9.85): job system-lifecycle + demo set + IAM setup (ops/lifecycle-setup.sh), offline tests JOB-01..04. B5 built (frontend 0.9.34): settings tab ข้อมูลระบบ with the two Init cards, the 4-step dialog, 6-box code, progress (survives reload), demo accounts; mode labels + demo banner on every page; the code-address card on the account page; E2E LC-E2E-01..04, unit LC-UI-01..07. PROVEN LIVE 2026-11-30 (BE 0.9.87, FE 0.9.34): owner run DONE — 20 vehicles, 23 registrations (3 pending), 2 change requests, 6 demo accounts, mode DEMO, read back from Firestore (VC-ADR-068).",
       "kind": "API_BUILT_JOB_PENDING",
       "status": "API_BUILT_JOB_PENDING",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
