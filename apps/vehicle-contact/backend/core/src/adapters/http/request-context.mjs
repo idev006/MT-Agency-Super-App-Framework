@@ -4,7 +4,7 @@
 //
 // Cloud Run's Google front end APPENDS the address it saw to X-Forwarded-For, so the LAST entry is the real client;
 // earlier entries are whatever the caller sent and can be forged. Only a well-formed IPv4 / IPv6 address is kept.
-import {AsyncLocalStorage} from 'node:async_hooks';
+import {AsyncLocalStorage, AsyncResource} from 'node:async_hooks';
 
 export const requestContext = new AsyncLocalStorage();
 
@@ -21,5 +21,13 @@ export function clientIpOf(headers = {}) {
 
 export const currentClientIp = () => requestContext.getStore()?.clientIp || '';
 
-// wrap a (req, res) handler: everything the request awaits sees its own client IP
-export const withRequestContext = handle => (req, res) => requestContext.run({clientIp: clientIpOf(req.headers)}, () => handle(req, res));
+// wrap a (req, res) handler: everything the request awaits sees its own client IP. The handlers read the body with
+// req.on('data' / 'end'); an event listener runs in the context of whoever EMITS (the socket, created outside run()), so
+// each listener added during the request is bound to the request's context (live 0.9.79: without this the rows had no IP).
+export const withRequestContext = handle => (req, res) => requestContext.run({clientIp: clientIpOf(req.headers)}, () => {
+  for (const name of ['on', 'addListener', 'once', 'prependListener', 'prependOnceListener']) {
+    const original = req[name];
+    if (typeof original === 'function') req[name] = (event, listener) => original.call(req, event, typeof listener === 'function' ? AsyncResource.bind(listener) : listener);
+  }
+  return handle(req, res);
+});
