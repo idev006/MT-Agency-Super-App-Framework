@@ -43,7 +43,7 @@ As UC-ADMIN-06: FORBIDDEN; LIFECYCLE_RATE_LIMIT; INVALID_CREDENTIALS; code check
 Design approved 2026-11-30 (brief v6 + mockup). Replaces the earlier "DEMO clean-up run" idea. Build as UC-ADMIN-06.
 
 ## 8. Approval conditions
-Each build PR (B2–B5) needs the owner's OK; B2 needs the owner's one-time Apps Script authorization (send mail), B4 the owner's Cloud Shell run of the service-account setup.
+Each build PR (B2–B5) needs the owner's OK; B2 needs the owner's one-time Apps Script authorization (send mail), B4 the owner's Cloud Shell run of the service-account setup (`ops/lifecycle-setup.sh`). B4 built (backend 0.9.85): job `system-lifecycle` (`backend/core/src/use-cases/system-lifecycle-job.mjs`), demo set (`demo-set.mjs`), backup export gateway, tests `JOB-01`..`JOB-04` (`backend/core/tests/system-lifecycle-job.test.mjs`).
 
 ## 9. GitHub Mermaid Preview
 ```mermaid

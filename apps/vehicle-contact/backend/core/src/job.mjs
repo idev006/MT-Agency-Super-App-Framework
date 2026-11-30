@@ -20,10 +20,24 @@ const systemInit = name !== 'system-init' ? undefined : {sha256: s => createHash
   now: () => new Date().toISOString(), id: () => randomBytes(32).toString('hex'),
   init: {approval: env.P6VC_INIT_APPROVAL || '', adminUserId: env.P6VC_INIT_ADMIN_USER_ID || '', keepDigest: env.P6VC_INIT_KEEP_DIGEST || '',
     runLabel: env.P6VC_INIT_RUN_LABEL || '', backupUri: env.P6VC_INIT_BACKUP_URI || ''}};
+// UC-ADMIN-06/07 lifecycle (VC-ADR-068 B4): the run id from system.lifecycle.start; the pepper (demo password hashes + the
+// registration QR tokens) and the bridge secret as mounted secrets; the backup bucket by name
+const lifecycle = name !== 'system-lifecycle' ? undefined : await (async () => {
+  const {readFileSync} = await import('node:fs');
+  const {createDeriveSecret} = await import('./adapters/security/derive-secret.mjs');
+  const {createFirestoreExporter} = await import('./adapters/outbound/gateways/firestore-export.mjs');
+  const dir = new URL('./assets/demo-photos/', import.meta.url);
+  const {PHOTO_SLOTS} = await import('./lib/domain/policies/VehicleLifecycle.js');
+  return {runId: env.P6VC_LIFECYCLE_RUN_ID || '', now: () => new Date().toISOString(), id: () => randomBytes(32).toString('hex'),
+    sha256: s => createHash('sha256').update(s).digest('hex'),
+    passwords: createNodePasswordHasher({pepper: env.P6VC_AUTH_PEPPER || null}), deriveSecret: createDeriveSecret(env.P6VC_AUTH_PEPPER),
+    exporter: createFirestoreExporter({project: env.FIRESTORE_PROJECT_ID, bucket: env.P6VC_BACKUP_BUCKET}),
+    photos: Object.fromEntries(PHOTO_SLOTS.map(s => [s, readFileSync(new URL(s + '.jpg', dir)).toString('base64')]))};
+})();
 if (!Object.prototype.hasOwnProperty.call(JOBS, name)) { console.error(JSON.stringify({event: 'job', status: 'UNKNOWN_JOB'})); process.exit(2); }
 try {
   const report = await JOBS[name]({store: firestoreStoreFromEnv()(),
-    media: name === 'reference-seed' || name === 'admin-tools' ? undefined : createIntegrationManager().gateway('media-bridge'), adminTool, systemInit,
+    media: name === 'reference-seed' || name === 'admin-tools' ? undefined : createIntegrationManager().gateway('media-bridge'), adminTool, systemInit, lifecycle,
     apply: process.env.P6VC_JOB_MODE === 'APPLY', mode: process.env.P6VC_JOB_MODE || 'DRY_RUN',
     approval: process.env.P6VC_REFERENCE_SEED_APPROVAL || '', nowMs: Date.now()});
   console.log('JOB ' + JSON.stringify({event: 'job', job: name, ...report}));

@@ -14,13 +14,13 @@ import {DEMO_PASSWORD_MIN, CODE_DIGITS, CODE_TRIES, CODE_TTL_MS, DEMO_SET, HISTO
 import {maskEmail} from '../lib/infrastructure/media/OwnerMail.js';
 import {INIT_MARKER_KEY, SMALL_LIMIT, countToDelete, keepPlanFrom} from './system-init.mjs';
 
-const settingRow = (key, value, now, by) => ({key, value: JSON.stringify(value), updated_by: by, updated_at: now});
-async function putSetting(store, key, value, now, by) {
+export const settingRow = (key, value, now, by) => ({key, value: JSON.stringify(value), updated_by: by, updated_at: now});
+export async function putSetting(store, key, value, now, by) {
   const row = settingRow(key, value, now, by);
   if (await store.one('vc_settings', {key})) await store.update('vc_settings', {key}, {value: row.value, updated_by: by, updated_at: now});
   else await store.insert('vc_settings', row);
 }
-async function dropSetting(store, key) { if (await store.one('vc_settings', {key})) await store.remove('vc_settings', {key}); }
+export async function dropSetting(store, key) { if (await store.one('vc_settings', {key})) await store.remove('vc_settings', {key}); }
 const audit = (ctx, actor, action, summary) => ctx.store.insert('vc_change_audit', {audit_id: ctx.id(), actor_id: actor, entity_type: 'administration',
   entity_id: 'GLOBAL', action, redacted_summary: summary, correlation_id: ctx.id().slice(0, 16), created_at: ctx.now()});
 
@@ -36,7 +36,7 @@ const codeHash = (ctx, purpose, code) => {
 };
 // a 6-digit code from the injected random id (64 random hex): the use case does not touch node:crypto (Dependency Rule)
 const newCode = ctx => String(BigInt('0x0' + String(ctx.id()).replace(/[^0-9a-f]/gi, '')) % BigInt(10 ** CODE_DIGITS)).padStart(CODE_DIGITS, '0');
-async function mail(ctx, to, subject, body) {
+export async function mail(ctx, to, subject, body) {
   if (!ctx.media || typeof ctx.media.mailOwner !== 'function') throw new Error('MAIL_UNAVAILABLE');
   try { return await ctx.media.mailOwner(subject, body, to || ''); }
   catch { throw new Error('MAIL_UNAVAILABLE'); }
@@ -58,7 +58,7 @@ export async function systemMode(_p, _a, {store}) {
 }
 
 // ---- the plan (preview + start re-check)
-async function lifecyclePlan(kind, me, ctx) {
+export async function lifecyclePlan(kind, me, ctx) {
   const {store, sha256} = ctx;
   const [users, roles, orgs, settings] = await store.readMany([{kind: 'list', name: 'vc_users', limit: SMALL_LIMIT},
     {kind: 'list', name: 'vc_user_roles', limit: SMALL_LIMIT}, {kind: 'list', name: 'vc_organizations', limit: SMALL_LIMIT},
