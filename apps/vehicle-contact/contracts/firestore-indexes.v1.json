@@ -1,6 +1,6 @@
 {
   "schema": "p6vc.firestore-indexes.v1",
-  "note": "Composite indexes the application needs (equality filters + _seq order). Applied with backend/gas/scripts/ensure-firestore-indexes.mjs (adds only, never deletes). A new query shape must be added here in the same PR.",
+  "note": "Composite indexes the application needs (equality filters + _seq order). Applied with backend/gas/scripts/ensure-firestore-indexes.mjs (adds only, never deletes). A new query shape must be added here in the same PR. VC-ADR-066 (2026-11-30, database review D3): removed vc_lookup_audit(vehicle_id,_seq ASC) — the core reads that log newest-first only — and vc_users(status,_seq DESC) — nothing reads users newest-first by status; removal by scripts/remove-firestore-indexes.mjs (gated, exact list).",
   "indexes": [
     {
       "collection": "vc_change_audit",
@@ -21,20 +21,6 @@
       "fields": [
         {
           "fieldPath": "status",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "_seq",
-          "order": "ASCENDING"
-        }
-      ],
-      "purpose": "existing (live READY 2026-11-25)"
-    },
-    {
-      "collection": "vc_lookup_audit",
-      "fields": [
-        {
-          "fieldPath": "vehicle_id",
           "order": "ASCENDING"
         },
         {
@@ -220,20 +206,6 @@
         {
           "fieldPath": "_seq",
           "order": "ASCENDING"
-        }
-      ],
-      "purpose": "existing (live READY 2026-11-25)"
-    },
-    {
-      "collection": "vc_users",
-      "fields": [
-        {
-          "fieldPath": "status",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "_seq",
-          "order": "DESCENDING"
         }
       ],
       "purpose": "existing (live READY 2026-11-25)"
