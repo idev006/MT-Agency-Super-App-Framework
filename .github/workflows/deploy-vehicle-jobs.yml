@@ -97,17 +97,18 @@ jobs:
       # (ops/lifecycle-setup.sh) holds the export right and the backup bucket; the core's runtime SA may only start it.
       - name: Deploy the lifecycle job (skipped until ops/lifecycle-setup.sh has created its service account)
         run: |
-          if ! gcloud iam service-accounts describe "$LIFECYCLE_SA" --project "$PROJECT_ID" >/dev/null 2>&1; then
-            echo "::warning::${LIFECYCLE_SA} does not exist yet — run apps/vehicle-contact/ops/lifecycle-setup.sh in Cloud Shell first; lifecycle job not deployed"
-            exit 0
-          fi
-          gcloud run jobs deploy p6vc-system-lifecycle --project "$PROJECT_ID" --region "$REGION" \
+          # no separate "does the SA exist" read (the deployer may act as the SA without being allowed to describe it):
+          # the deploy itself fails when the SA is missing, and that is reported as a warning, not a failed jobs run
+          if ! gcloud run jobs deploy p6vc-system-lifecycle --project "$PROJECT_ID" --region "$REGION" \
             --image "${{ steps.image.outputs.image }}" --service-account "$LIFECYCLE_SA" \
             --command node --args "backend/core/src/job.mjs,system-lifecycle" \
             --tasks 1 --max-retries 0 --task-timeout 1800 --cpu 1 --memory 1Gi \
             --set-env-vars "FIRESTORE_PROJECT_ID=${PROJECT_ID},FIRESTORE_DATABASE_ID=(default),P6VC_BACKUP_BUCKET=${BACKUP_BUCKET},P6VC_LIFECYCLE_RUN_ID=none" \
             --set-secrets "P6VC_MEDIA_BRIDGE_SECRET=p6vc-media-bridge-secret:latest,P6VC_AUTH_PEPPER=p6vc-auth-pepper:latest" \
-            --labels "app=p6vc,component=system-lifecycle,commit=${GITHUB_SHA::12}" --quiet
+            --labels "app=p6vc,component=system-lifecycle,commit=${GITHUB_SHA::12}" --quiet; then
+            echo "::warning::lifecycle job not deployed — has apps/vehicle-contact/ops/lifecycle-setup.sh been run in Cloud Shell? (error above)"
+            exit 0
+          fi
           gcloud run jobs add-iam-policy-binding p6vc-system-lifecycle --project "$PROJECT_ID" --region "$REGION" \
             --member "serviceAccount:${RUNTIME_SA}" --role roles/run.jobsExecutorWithOverrides --quiet >/dev/null
           echo "- p6vc-system-lifecycle deployed (started only by system.lifecycle.start)" >> "$GITHUB_STEP_SUMMARY"
