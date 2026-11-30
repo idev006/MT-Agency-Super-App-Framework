@@ -1,5 +1,5 @@
 # UC-ADMIN-07 — Init for real use (clean the system for go-live)
-**Status:** DESIGN_APPROVED; NOT_BUILT
+**Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN
 **Actor:** systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app
 
 ## 1. Authority and scope
