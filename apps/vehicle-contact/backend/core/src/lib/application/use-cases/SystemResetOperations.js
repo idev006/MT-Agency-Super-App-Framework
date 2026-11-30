@@ -10,7 +10,8 @@
 import {DATABASE_SCHEMA} from '../../domain/ports/SchemaRepository.js';
 
 export const RESET_PHRASE = 'RESET P6VC';
-export const RESET_MASTER_TABLES = Object.freeze(['vc_reference_values', 'vc_settings', 'vc_roles', 'vc_role_permissions', 'vc_migration_journal']);
+// VC-ADR-067: vc_roles / vc_role_permissions / vc_migration_journal left the schema (no code used them; live COUNT 0)
+export const RESET_MASTER_TABLES = Object.freeze(['vc_reference_values', 'vc_settings']);
 const USER_TABLES = ['vc_user_roles', 'vc_user_permissions', 'vc_user_identities'];
 export const RESET_TABLES = Object.freeze(Object.keys(DATABASE_SCHEMA.tables));
 const pk = t => DATABASE_SCHEMA.tables[t].columns.find(c => c.key === 'primary').name;

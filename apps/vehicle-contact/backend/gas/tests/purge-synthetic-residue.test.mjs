@@ -51,7 +51,7 @@ test('RES-04 --apply refuses without the exact gate (no reads, no deletes)', asy
 import {classifyInit, MASTER_TABLES, isSyntheticOrgRow} from '../scripts/purge-synthetic-residue.mjs';
 test('RES-05 init keeps only master tables, the admin account and real organizations', () => {
   const r = {...rows, vc_organizations: [{organization_id: 'o-real', name: 'หน่วยงานทดสอบ P6'}, {organization_id: 'o-t', name: 'P6VC Reset x'}, {organization_id: 'o-p', name: 'CR probe org 1'}],
-    vc_campaigns: [{campaign_id: 'cp1'}], vc_idempotency: [{key: 'k1'}], vc_roles: [{role_id: 'R'}]};
+    vc_campaigns: [{campaign_id: 'cp1'}], vc_idempotency: [{key: 'k1'}], vc_settings: [{key: 'k'}]}; // VC-ADR-067: vc_roles left the schema
   const {ids, kept} = classifyInit(r, {now: NOW, adminUsername: 'admin'});
   assert.deepEqual(ids.vc_vehicles, ['vr', 'vs'], 'every vehicle, real-looking ones too');
   assert.deepEqual(ids.vc_users, ['u-d', 'u-t']); assert.deepEqual(ids.vc_user_roles, ['rt']);

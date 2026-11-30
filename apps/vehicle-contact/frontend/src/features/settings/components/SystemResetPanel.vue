@@ -13,7 +13,7 @@ const TABLE_LABELS = Object.freeze({
   vc_user_permissions: 'สิทธิ์เพิ่มของผู้ใช้', vc_sessions: 'การเข้าสู่ระบบ (session) ของผู้อื่น', vc_organizations: 'หน่วยงาน', vc_campaigns: 'แคมเปญลงทะเบียน',
   vc_registration_requests: 'คำขอลงทะเบียน', vc_change_requests: 'คำขอเปลี่ยนแปลง', vc_retention_jobs: 'งานลบข้อมูลตามระยะเวลา', vc_photo_staging: 'ภาพที่อัปโหลดรอส่ง',
   vc_idempotency: 'บันทึกกันส่งซ้ำ', vc_operation_journal: 'journal การทำงาน', vc_security_events: 'เหตุการณ์ความปลอดภัย',
-  vc_reference_values: 'ข้อมูลอ้างอิง (จังหวัด ยี่ห้อ สี …)', vc_settings: 'การตั้งค่า (รวมประเภทบุคคล/สีสติกเกอร์)', vc_roles: 'บทบาท', vc_role_permissions: 'สิทธิ์ของบทบาท', vc_migration_journal: 'ประวัติการย้ายข้อมูล',
+  vc_reference_values: 'ข้อมูลอ้างอิง (จังหวัด ยี่ห้อ สี …)', vc_settings: 'การตั้งค่า (รวมประเภทบุคคล/สีสติกเกอร์)',
 })
 const label = (t) => TABLE_LABELS[t] || t
 const ERRORS = Object.freeze({

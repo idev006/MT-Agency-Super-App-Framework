@@ -1,5 +1,8 @@
 # P6 Vehicle Contact — Logical Data Model ER Diagram (DB-agnostic SSOT)
 
+> **Update 2026-11-30 (VC-ADR-067):** `vc_roles`, `vc_role_permissions` and `vc_migration_journal` were removed from [database.schema.json](../schema/database.schema.json) — no code read or wrote them (role permissions live in code, `ROLE_PERMISSIONS`) and the live COUNT of each was 0. The schema now has 22 tables; the diagrams and tables below still show the 25 of 2026-11-22.
+
+
 **Document ID:** P6VC-ER-001 | **Date:** 2026-11-22 (refreshed) | **Classification:** **DB-AGNOSTIC LOGICAL DATA-MODEL SSOT** (relationship view) — not production/schema approval.
 **Authority:** [database.schema.json](../schema/database.schema.json) is the machine-readable logical SSOT (`schemaVersion 0.3.0-draft`, `PROPOSED_NOT_BUSINESS_APPROVED`); this ER diagram is its logical relationship view. The 25 entities, attributes, keys and relationships below are **constant across engines** (Sheets / Firestore). [Architecture SSOT](ARCHITECTURE_SSOT.md) · [Code Map](CODE_MAP_20261121.md).
 **Derived physical projections (NOT authoritative):** [Sheets tab/column mapping](GAS_DATA_MODEL.md) · [Firestore collection/document/index mapping](FIRESTORE_PHYSICAL_MAPPING_20261122.md). Both adapters implement this same logical model behind the [8-method store port](ARCHITECTURE_SSOT.md).

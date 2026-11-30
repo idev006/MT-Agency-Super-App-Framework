@@ -3,7 +3,7 @@
   "schemaVersion": "0.3.0-draft",
   "status": "PROPOSED_NOT_BUSINESS_APPROVED",
   "storage": "db-agnostic-logical",
-  "modelNote": "DB-agnostic LOGICAL SSOT: the 25 entities (tables), attributes (columns), logical types, keys and relationships stay constant across engines. Physical mappings are DERIVED projections, not authoritative: google-sheets (one worksheet per table, columns = declared headers) and firestore (one collection per table, document id = primary key, persisted _seq ordering). Logical relationship view: docs/DATA_MODEL_ER_DIAGRAM_20261122.md; Firestore physical projection: docs/FIRESTORE_PHYSICAL_MAPPING_20261122.md. schemaId/schemaVersion are consumed by migration + reference-seed checksums and must not change without a versioned migration.",
+  "modelNote": "DB-agnostic LOGICAL SSOT: the 22 entities (tables; vc_roles, vc_role_permissions, vc_migration_journal removed 2026-11-30, VC-ADR-067), attributes (columns), logical types, keys and relationships stay constant across engines. Physical mappings are DERIVED projections, not authoritative: google-sheets (one worksheet per table, columns = declared headers) and firestore (one collection per table, document id = primary key, persisted _seq ordering). Logical relationship view: docs/DATA_MODEL_ER_DIAGRAM_20261122.md; Firestore physical projection: docs/FIRESTORE_PHYSICAL_MAPPING_20261122.md. schemaId/schemaVersion are consumed by migration + reference-seed checksums and must not change without a versioned migration.",
   "policy": {
     "oneWorksheetPerTable": true,
     "fieldOrder": "declared",
@@ -732,35 +732,6 @@
         }
       ]
     },
-    "vc_roles": {
-      "description": "Phase 1 logical extension; additive migration; no destructive changes",
-      "columns": [
-        {
-          "name": "role_id",
-          "type": "string",
-          "required": true,
-          "key": "primary",
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "name",
-          "type": "string",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "status",
-          "type": "string",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        }
-      ]
-    },
     "vc_user_roles": {
       "description": "Phase 1 logical extension; additive migration; no destructive changes",
       "columns": [
@@ -782,43 +753,6 @@
         },
         {
           "name": "role_id",
-          "type": "string",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "status",
-          "type": "string",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        }
-      ]
-    },
-    "vc_role_permissions": {
-      "description": "Phase 1 logical extension; additive migration; no destructive changes",
-      "columns": [
-        {
-          "name": "assignment_id",
-          "type": "string",
-          "required": true,
-          "key": "primary",
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "role_id",
-          "type": "string",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "permission",
           "type": "string",
           "required": false,
           "key": null,
@@ -1587,67 +1521,6 @@
         {
           "name": "created_at",
           "type": "datetime-iso8601",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        }
-      ]
-    },
-    "vc_migration_journal": {
-      "description": "Phase 1 logical extension; additive migration; no destructive changes",
-      "columns": [
-        {
-          "name": "migration_id",
-          "type": "string",
-          "required": true,
-          "key": "primary",
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "schema_version",
-          "type": "string",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "status",
-          "type": "string",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "backup_ref",
-          "type": "string",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "started_at",
-          "type": "datetime-iso8601",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "completed_at",
-          "type": "datetime-iso8601",
-          "required": false,
-          "key": null,
-          "classification": "internal",
-          "notes": "Versioned forward-only extension; deployment approval separate"
-        },
-        {
-          "name": "error",
-          "type": "string",
           "required": false,
           "key": null,
           "classification": "internal",

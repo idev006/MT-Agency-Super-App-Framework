@@ -15,6 +15,8 @@ import path from 'node:path';
 import {GoogleAuth} from 'google-auth-library';
 import {DATABASE_SCHEMA} from '../../core/src/lib/domain/ports/SchemaRepository.js';
 import {isSyntheticVehicle} from './reset-dev-data.mjs';
+import {RESET_MASTER_TABLES} from '../../core/src/lib/application/use-cases/SystemResetOperations.js';
+
 
 export const PURGE_GATE = 'PURGE_SYNTHETIC_RESIDUE';
 export const STAGING_TTL_DAYS = 7; // unclaimed (STAGED) uploads older than this are abandoned
@@ -61,7 +63,8 @@ export function classify(rows, {now = Date.now(), adminUsername = ''} = {}) {
   return {ids, kept, driveRefs, rule: {stagingTtlDays: STAGING_TTL_DAYS}};
 }
 
-export const MASTER_TABLES = Object.freeze(['vc_reference_values', 'vc_settings', 'vc_roles', 'vc_role_permissions', 'vc_migration_journal']);
+// ONE list of master tables (VC-ADR-067): the reset's own
+export const MASTER_TABLES = RESET_MASTER_TABLES;
 const USER_TABLES = ['vc_user_roles', 'vc_user_permissions', 'vc_user_identities'];
 export const isSyntheticOrgRow = o => /^(P6VC|CR probe)/.test(String(o.name || ''));
 export function classifyInit(rows, {now = Date.now(), adminUsername = ''} = {}) {
