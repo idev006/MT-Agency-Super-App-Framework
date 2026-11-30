@@ -15,11 +15,13 @@ const built = await build({entryPoints: [source], bundle: true, write: false, me
 const sourceFiles = Object.keys(built.metafile.inputs).map(path => relative(backend, resolve(path)).replaceAll('\\', '/')).sort();
 const expectedSources = ['gas/package.json', 'core/src/lib/infrastructure/media/DrivePhotos.js',
   'core/src/lib/infrastructure/media/MediaBridgeServer.js', 'core/src/lib/infrastructure/media/MediaBridgeSignature.js',
+  'core/src/lib/infrastructure/media/OwnerMail.js', // VC-ADR-068 B2
   'gas-bridge/src/WebApp.js'].sort();
 if (JSON.stringify(sourceFiles) !== JSON.stringify(expectedSources))
   throw new Error('BRIDGE_DEPENDENCIES_CHANGED: ' + JSON.stringify(sourceFiles));
 const compiled = built.outputFiles[0].text + '\nfunction doGet(e) { return P6VC_Bridge.doGet(e); }\n'
-  + 'function doPost(e) { return P6VC_Bridge.doPost(e); }\n';
+  + 'function doPost(e) { return P6VC_Bridge.doPost(e); }\n'
+  + 'function authorizeOwnerMail() { return P6VC_Bridge.authorizeOwnerMail(); }\n'; // VC-ADR-068 B2: run once in the editor
 mkdirSync(out, {recursive: true});
 writeFileSync(join(out, 'MediaBridge.gs'), compiled);
 copyFileSync(join(gas, 'appsscript.json'), join(out, 'appsscript.json'));

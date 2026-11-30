@@ -23,7 +23,7 @@ export function doPost(e) {
     const request=JSON.parse(e.postData.contents);
     // VC-ADR-034: signed Drive bridge for the Cloud Run API (not part of the public API).
     if(isMediaBridgeRequest(request))
-      return gasJson(createMediaBridgeServer({propertiesService:PropertiesService,utilities:Utilities,driveApp:DriveApp}).handle(request));
+      return gasJson(createMediaBridgeServer({propertiesService:PropertiesService,utilities:Utilities,driveApp:DriveApp,mailApp:typeof MailApp==="undefined"?null:MailApp,session:typeof Session==="undefined"?null:Session}).handle(request));
     const isMedia=request&&request.group==='photos'&&['upload','replace'].includes(request.action);
     if(!isMedia&&e.postData.contents.length>8192)return gasJson(apiFailure("BAD_REQUEST","Oversized request",null));
     return gasJson(createApplication().dispatch(request,"POST"));
