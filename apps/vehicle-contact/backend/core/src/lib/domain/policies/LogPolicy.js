@@ -14,14 +14,15 @@ export const LOG_EXPIRE_FIELD = 'expire_at'; // the Firestore TTL field (Firesto
 // kind whose match names its value; otherwise to the kind that owns the table (fallback).
 export const LOG_CATEGORIES = Object.freeze([
   {code: 'LOOKUP', match: [{table: 'vc_lookup_audit', field: 'lookup_source', values: ['PLATE', 'QR', 'DETAIL']}],
-    fallbackFor: 'vc_lookup_audit', enabled: true, days: 365, canDisable: true, minDays: 30, allowForever: false},
+    // VC-ADR-064 (owner 2026-11-30, Computer-Related Crime Act s.26): who viewed which vehicle is always kept, ≥ 90 days
+    fallbackFor: 'vc_lookup_audit', enabled: true, days: 90, canDisable: false, minDays: 90, allowForever: false},
   {code: 'CONTACT', match: [{table: 'vc_lookup_audit', field: 'lookup_source', values: ['CONTACT']}], enabled: true, days: 365, canDisable: false, minDays: 90, allowForever: false},
   // a photo view is a photo view wherever it is written: vehicle photos (lookup log) and the reviewer opening a
   // pending registration's photo (change log, REGISTRATION_PHOTO_VIEWED) — both follow this switch (live read-back 0.9.35)
   {code: 'PHOTO', match: [{table: 'vc_lookup_audit', field: 'lookup_source', values: ['PHOTO']},
     {table: 'vc_change_audit', field: 'action', values: ['REGISTRATION_PHOTO_VIEWED']}], enabled: false, days: 90, canDisable: true, minDays: 30, allowForever: false},
   {code: 'CHANGE', match: [{table: 'vc_change_audit'}], fallbackFor: 'vc_change_audit', enabled: true, days: 1825, canDisable: false, minDays: 365, allowForever: true},
-  {code: 'LOGIN', match: [{table: 'vc_security_events'}], fallbackFor: 'vc_security_events', enabled: true, days: 90, canDisable: false, minDays: 30, allowForever: false}
+  {code: 'LOGIN', match: [{table: 'vc_security_events'}], fallbackFor: 'vc_security_events', enabled: true, days: 90, canDisable: false, minDays: 90, allowForever: false}
 ].map(c => Object.freeze({...c, match: Object.freeze(c.match.map(m => Object.freeze({...m})))})));
 
 // A log-kind registry (VC-ADR-043 PR 2 "plug-in log kinds"): every rule below works on a given list of kinds, so a new

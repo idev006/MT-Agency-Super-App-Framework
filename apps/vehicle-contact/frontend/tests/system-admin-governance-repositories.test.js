@@ -34,8 +34,8 @@ describe('SYSTEM_ADMIN governance repositories', () => {
       .mockResolvedValueOnce({ data: { items: [row], total: 1, page: 1, pageSize: 10, totalPages: 1 }, requestId: 'r1' })
       .mockResolvedValueOnce({ data: { format: 'JSON', rows: [row] }, requestId: 'r2' })
     const repository = createCoreAuditRepository({ callOperation })
-    expect((await repository.query({ page: 1, pageSize: 10 })).rows[0]).toEqual(row)
-    expect((await repository.exportJson({ limit: 50 })).rows[0]).toEqual(row)
+    expect((await repository.query({ page: 1, pageSize: 10 })).rows[0]).toEqual({ ...row, ip: '' }) // VC-ADR-064: ip '' from an older backend
+    expect((await repository.exportJson({ limit: 50 })).rows[0]).toEqual({ ...row, ip: '' })
     expect(callOperation.mock.calls.map((call) => call[0])).toEqual(['audit.query', 'audit.export'])
   })
 })

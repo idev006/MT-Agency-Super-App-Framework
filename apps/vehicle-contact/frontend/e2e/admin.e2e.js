@@ -44,6 +44,9 @@ test('audit: 64-character ids wrap inside their column; the page never scrolls s
   await signIn(page, '/#/app/admin/audit')
   await page.getByRole('button', { name: 'ค้นหา' }).click()
   await expect(page.getByRole('table', { name: 'เหตุการณ์ audit' })).toBeVisible()
+  // VC-ADR-064: each row shows the source IP (traffic data under the Computer-Related Crime Act s.26)
+  await expect(page.locator('table[aria-label="เหตุการณ์ audit"] thead th').last()).toHaveText('IP')
+  await expect(page.locator('[data-audit-ip]').first()).toHaveText(/^203\.0\.113\.\d+$/)
   const report = await expectTableRules(page)
   expect(report.cells).toBeGreaterThan(20)
 })
@@ -89,30 +92,37 @@ test('after the system init (VC-ADR-063): UC-ADMIN-05 shows when and the backup;
   expect(api.calls.some((c) => c.op.startsWith('system.reset.'))).toBe(false)
 })
 
-test('log policy (VC-ADR-040): required logs locked; switching a log off asks first; days checked; the whole list is sent', async ({ page, api }) => {
+test('log policy (VC-ADR-040/064): required logs locked (searches + sign-ins by law); switching a log off asks first; days checked; the whole list is sent', async ({ page, api }) => {
   await signIn(page, '/#/app/admin/settings')
   const card = page.locator('section', { has: page.getByRole('heading', { name: 'การบันทึกประวัติ' }) })
   await expect(card.getByRole('table', { name: 'การบันทึกประวัติ' })).toBeVisible()
   await expectTableRules(page)
-  for (const code of ['CONTACT', 'CHANGE', 'LOGIN']) await expect(card.locator(`[data-log-locked="${code}"]`)).toHaveText('บันทึกเสมอ')
+  for (const code of ['LOOKUP', 'CONTACT', 'CHANGE', 'LOGIN']) await expect(card.locator(`[data-log-locked="${code}"]`)).toContainText('บันทึกเสมอ')
+  for (const code of ['LOOKUP', 'CONTACT', 'LOGIN']) await expect(card.locator(`[data-log-legal="${code}"]`)).toContainText('พ.ร.บ.คอมพิวเตอร์ฯ มาตรา 26')
+  await expect(card.locator('[data-log-toggle="LOOKUP"]')).toHaveCount(0)
   await expect(card.locator('[data-log-toggle="PHOTO"]')).not.toBeChecked()
   await expect(card.getByRole('table', { name: 'การบันทึกประวัติ' })).toContainText('1,240')
   const save = card.locator('[data-log-save]')
   await expect(save).toBeDisabled()
   await card.locator('[data-log-days="LOOKUP"]').fill('5')
-  await expect(save).toBeDisabled() // below the 30-day minimum
+  await expect(save).toBeDisabled() // below the 90-day minimum
   await card.locator('[data-log-days="LOOKUP"]').fill('180')
-  await card.locator('[data-log-toggle="LOOKUP"]').uncheck()
+  await card.locator('[data-log-toggle="PHOTO"]').check()
   await card.locator('[data-log-forever="CHANGE"]').check()
+  await save.click() // turning a log ON needs no confirmation
+  await expect(card.getByRole('status')).toContainText('บันทึกการตั้งค่าการบันทึกประวัติแล้ว')
+  const sentOn = api.calls.filter((c) => c.op === 'system.config.update').at(-1).payload.values.log_policy
+  expect(sentOn).toEqual([{ code: 'LOOKUP', enabled: true, days: 180 }, { code: 'CONTACT', enabled: true, days: 365 }, { code: 'PHOTO', enabled: true, days: 90 },
+    { code: 'CHANGE', enabled: true, days: 0 }, { code: 'LOGIN', enabled: true, days: 90 }])
+  await card.locator('[data-log-toggle="PHOTO"]').uncheck()
   await save.click()
   const dialog = page.getByRole('dialog', { name: 'ยืนยันการหยุดบันทึก' })
-  await expect(dialog).toContainText('ค้นหา / เปิดดูรถ')
+  await expect(dialog).toContainText('ดูรูปรถ')
   await dialog.locator('[data-log-confirm]').click()
   await expect(card.getByRole('status')).toContainText('บันทึกการตั้งค่าการบันทึกประวัติแล้ว')
   const sent = api.calls.filter((c) => c.op === 'system.config.update').at(-1).payload.values.log_policy
-  expect(sent).toEqual([{ code: 'LOOKUP', enabled: false, days: 180 }, { code: 'CONTACT', enabled: true, days: 365 }, { code: 'PHOTO', enabled: false, days: 90 },
-    { code: 'CHANGE', enabled: true, days: 0 }, { code: 'LOGIN', enabled: true, days: 90 }])
-  await expect(card.locator('[data-log-toggle="LOOKUP"]')).not.toBeChecked()
+  expect(sent.find((x) => x.code === 'PHOTO')).toEqual({ code: 'PHOTO', enabled: false, days: 90 })
+  await expect(card.locator('[data-log-toggle="PHOTO"]')).not.toBeChecked()
 })
 
 test('photo rules (VC-ADR-055): the admin picks landscape / portrait / both and the size limits; bad values cannot be saved', async ({ page, api }) => {

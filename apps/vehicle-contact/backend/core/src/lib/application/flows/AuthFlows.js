@@ -67,7 +67,8 @@ export function* loginFlow(p, deps) {
     const upgraded = yield {hashPassword: p.password};
     yield {patch: {table: 'vc_users', filter: {user_id: user.user_id}, fields: {password_hash: upgraded}}};
   }
-  const success = event('SUCCESS');
+  // VC-ADR-064: a SUCCESS row names the user (who signed in, for traffic-data requests); a FAILED row never does
+  const success = {...event('SUCCESS'), user_id: user.user_id};
   const idle = Number(policy && policy.value);
   if (!Number.isSafeInteger(idle) || idle < 1 || idle > 480) { // as the legacy: the success is recorded, then the policy fails
     yield {insert: {table: 'vc_security_events', row: success}}; throw new Error('IDLE_POLICY_NOT_CONFIGURED');

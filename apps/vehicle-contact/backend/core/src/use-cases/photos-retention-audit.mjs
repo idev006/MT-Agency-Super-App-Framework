@@ -127,8 +127,8 @@ export async function auditQuery(p, _a, {store}) {
   const [l, c, ln, cn] = await store.readMany([{kind: 'newest', name: 'vc_lookup_audit', filter: lf, limit: w.n},
     {kind: 'newest', name: 'vc_change_audit', filter: cf, limit: w.n},
     {kind: 'count', name: 'vc_lookup_audit', filter: lf}, {kind: 'count', name: 'vc_change_audit', filter: cf}]);
-  const lookup = (l || []).map(x => ({type: 'LOOKUP', eventId: x.audit_id, actorId: x.actor_id, vehicleId: x.vehicle_id, action: x.lookup_source, at: x.created_at}));
-  const changes = (c || []).map(x => ({type: 'CHANGE', eventId: x.audit_id, actorId: x.actor_id, entityId: x.entity_id, action: x.action, at: x.created_at}));
+  const lookup = (l || []).map(x => ({type: 'LOOKUP', eventId: x.audit_id, actorId: x.actor_id, vehicleId: x.vehicle_id, action: x.lookup_source, at: x.created_at, ip: x.client_ip || ''}));
+  const changes = (c || []).map(x => ({type: 'CHANGE', eventId: x.audit_id, actorId: x.actor_id, entityId: x.entity_id, action: x.action, at: x.created_at, ip: x.client_ip || ''}));
   const items = [...lookup, ...changes].sort((a, b) => String(b.at).localeCompare(String(a.at)));
   return pageOf(items.slice(0, w.n), Number(ln) + Number(cn), w);
 }

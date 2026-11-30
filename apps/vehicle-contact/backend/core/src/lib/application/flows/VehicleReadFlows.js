@@ -115,7 +115,7 @@ export function* vehicle360Flow(v, actor) {
       approvedByName: nameOf(job.approved_by), legalHold: job.legal_hold === true || job.legal_hold === 'true'} : null;
   }
   if (auditor) out.accessLog = access.map(a => ({at: a.created_at || '', actorName: nameOf(a.actor_id),
-    source: a.lookup_source || '', result: a.result || ''})).sort((x, y) => String(y.at).localeCompare(String(x.at)));
+    source: a.lookup_source || '', result: a.result || '', ip: a.client_ip || ''})).sort((x, y) => String(y.at).localeCompare(String(x.at)));
   return out;
 }
 

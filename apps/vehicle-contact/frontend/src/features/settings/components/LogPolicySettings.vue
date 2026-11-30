@@ -67,7 +67,10 @@ const countText = (n) => (Number.isSafeInteger(n) ? n.toLocaleString('th-TH') : 
             <input v-model="draft[row.index].enabled" type="checkbox" class="toggle toggle-primary" :disabled="!canManage || busy" :data-log-toggle="row.code" :aria-label="`บันทึก ${row.label}`" />
             <span>{{ draft[row.index].enabled ? 'บันทึก' : 'ไม่บันทึก' }}</span>
           </label>
-          <span v-else class="badge badge-ghost whitespace-nowrap" :data-log-locked="row.code" title="ปิดไม่ได้">บันทึกเสมอ</span>
+          <span v-else class="flex flex-col gap-1" :data-log-locked="row.code">
+            <span class="badge badge-ghost gap-1 whitespace-nowrap"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>บันทึกเสมอ</span>
+            <small v-if="row.legal" class="p6-col-sub" :data-log-legal="row.code">{{ row.legal }}</small>
+          </span>
         </template>
         <template #cell-days="{ row }">
           <div v-if="canManage">

@@ -514,6 +514,14 @@
           "key": null,
           "classification": "internal",
           "notes": "Candidate; pending business/data steward approval"
+        },
+        {
+          "name": "client_ip",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "restricted",
+          "notes": "VC-ADR-064: source IP of the request (Computer-Related Crime Act s.26 traffic data); written by the store rule on insert, never indexed"
         }
       ]
     },
@@ -583,6 +591,14 @@
           "key": null,
           "classification": "internal",
           "notes": "Candidate; pending business/data steward approval"
+        },
+        {
+          "name": "client_ip",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "restricted",
+          "notes": "VC-ADR-064: source IP of the request (Computer-Related Crime Act s.26 traffic data); written by the store rule on insert, never indexed"
         }
       ]
     },
@@ -1750,6 +1766,22 @@
           "key": null,
           "classification": "internal",
           "notes": "Versioned forward-only extension; deployment approval separate"
+        },
+        {
+          "name": "client_ip",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "restricted",
+          "notes": "VC-ADR-064: source IP of the request (Computer-Related Crime Act s.26 traffic data); written by the store rule on insert, never indexed"
+        },
+        {
+          "name": "user_id",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-064: the signed-in user on a SUCCESS row only (a FAILED row keeps the username digest, never whether the user exists)"
         }
       ]
     }

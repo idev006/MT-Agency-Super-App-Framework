@@ -10,6 +10,7 @@ import {createNodePasswordHasher} from './adapters/security/password-hasher.mjs'
 import {createDeriveSecret} from './adapters/security/derive-secret.mjs';
 import {createCoreFacade} from './facade/operations.mjs';
 import {createRouter} from './http/routing.mjs';
+import {currentClientIp, withRequestContext} from './adapters/http/request-context.mjs';
 
 // Firestore client from the environment (Cloud Run: the runtime service account); built on the first ported call.
 // gRPC transport (the SDK default), NOT preferRest: one HTTP/2 connection multiplexes the concurrent calls of an instance.
@@ -17,7 +18,8 @@ import {createRouter} from './http/routing.mjs';
 // and 145 ms. On Cloud Run's 1 vCPU, REST made the core's lookup p50 grow with load (364 ms at 1 -> 3 s at 50).
 // preferRest stays right for short one-off scripts (faster start, no long-lived connection).
 export const firestoreStoreFromEnv = (env = process.env) => () => createFirestoreStoreAsync({gateway: createSdkGateway({
-  db: new Firestore({projectId: env.FIRESTORE_PROJECT_ID, databaseId: env.FIRESTORE_DATABASE_ID || '(default)'})})});
+  db: new Firestore({projectId: env.FIRESTORE_PROJECT_ID, databaseId: env.FIRESTORE_DATABASE_ID || '(default)'})}),
+  clientIp: currentClientIp});
 
 // integrations: the Integration Manager (VC-ADR-047); every outbound call goes through it
 // legacy: none in production since 0.9.73 (p6vc-api retired); the L1 dev server passes the in-process legacy engine
@@ -33,5 +35,6 @@ export function createCoreHandler({integrations = createIntegrationManager(), le
   // (no envelope = GET / = health)
   const headers = envelope => ({'x-p6vc-engine': 'core',
     'x-p6vc-answered-by': router.engineFor(envelope && typeof envelope === 'object' ? envelope.group + '.' + envelope.action : 'system.health')});
-  return createApiHandler(router, {headers});
+  // VC-ADR-064: each request runs in its own context so the store can stamp its source IP on history rows
+  return withRequestContext(createApiHandler(router, {headers}));
 }

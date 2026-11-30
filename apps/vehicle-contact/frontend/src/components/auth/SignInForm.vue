@@ -2,7 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { loadRememberedCredentials, saveRememberedCredentials } from '../../application/auth/remembered-credentials.js'
+import { forgetRememberedUsername, loadRememberedCredentials, saveRememberedCredentials } from '../../application/auth/remembered-credentials.js'
 import { useSessionStore } from '../../stores/session.js'
 import { signInMessage } from '../../application/auth/sign-in-messages.js'
 import { safeRedirect } from '../../application/auth/safe-redirect.js'
@@ -13,7 +13,11 @@ const { busy, phase, endpointValid, error } = storeToRefs(auth)
 const form = reactive({ ...loadRememberedCredentials(), password: '' })
 const showPassword = ref(false)
 async function submit() {
-  if (!(await auth.signIn(form.username.trim(), form.password))) return
+  if (!(await auth.signIn(form.username.trim(), form.password))) {
+    // U12: the remembered name was refused — forget it (the field keeps what was typed for this try)
+    if (error.value?.code === 'INVALID_CREDENTIALS' && forgetRememberedUsername(form.username.trim())) form.rememberUsername = false
+    return
+  }
   saveRememberedCredentials({ username: form.username.trim(), rememberUsername: form.rememberUsername })
   form.password = ''
   const back = safeRedirect(route.query.redirect)
