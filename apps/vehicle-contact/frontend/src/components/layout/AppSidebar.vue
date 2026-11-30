@@ -5,10 +5,11 @@ import { useSessionStore } from '../../stores/session.js'
 import { useUiStore } from '../../stores/ui.js'
 import ThemePicker from '../common/ThemePicker.vue'
 import AppIcon from '../common/AppIcon.vue'
+import { modeLabels } from '../../domain/settings/system-mode.js'
 const auth = useSessionStore()
 const ui = useUiStore()
 const route = useRoute()
-const { menuItems } = storeToRefs(auth)
+const { menuItems, systemMode } = storeToRefs(auth)
 </script>
 <template>
   <aside class="flex min-h-full w-[17rem] flex-col border-r border-base-300 bg-base-100 p-4">
@@ -18,7 +19,7 @@ const { menuItems } = storeToRefs(auth)
     </RouterLink>
     <div class="mb-3 flex items-center justify-between px-2">
       <span class="text-sm font-medium text-base-content/60">เมนูหลัก</span>
-      <span class="badge badge-warning">ระบบทดสอบ</span>
+      <span class="badge" :class="modeLabels(systemMode).badgeClass" data-sidebar-mode>{{ modeLabels(systemMode).badge }}</span>
     </div>
     <nav class="w-full" aria-label="เมนูหลัก">
       <ul class="menu w-full gap-1 p-0 text-base">

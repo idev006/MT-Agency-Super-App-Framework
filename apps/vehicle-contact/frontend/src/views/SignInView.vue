@@ -1,6 +1,13 @@
 <script setup>
 import ThemePicker from '../components/common/ThemePicker.vue'
 import SignInForm from '../components/auth/SignInForm.vue'
+import { onMounted } from 'vue'
+import { storeToRefs } from 'pinia'
+import { modeLabels } from '../domain/settings/system-mode.js'
+import { useSessionStore } from '../stores/session.js'
+const auth = useSessionStore()
+const { systemMode } = storeToRefs(auth)
+onMounted(() => auth.loadSystemMode())
 </script>
 <template>
   <main class="min-h-dvh bg-base-200 p-4 sm:p-6 lg:p-10">
@@ -20,7 +27,7 @@ import SignInForm from '../components/auth/SignInForm.vue'
       <section class="flex flex-col p-5 sm:p-8 lg:p-10">
         <div class="mb-8 flex items-center justify-between"><div class="flex items-center gap-3 lg:hidden"><span class="grid size-10 place-items-center rounded-xl bg-primary font-black text-primary-content">P6</span><strong>Vehicle Contact</strong></div><ThemePicker class="ml-auto" /></div>
         <div class="mx-auto my-auto w-full max-w-md">
-          <span class="badge badge-warning mb-3">ระบบทดสอบ · ข้อมูลสมมติเท่านั้น</span>
+          <span class="badge mb-3" :class="modeLabels(systemMode).badgeClass" data-signin-mode>{{ systemMode ? modeLabels(systemMode).footer : 'ระบบทดสอบ · ข้อมูลสมมติเท่านั้น' }}</span>
           <h2 class="text-3xl font-black">เข้าสู่ระบบ</h2>
           <p class="mt-2 mb-7 leading-7 text-base-content/80">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากผู้ดูแลระบบ</p>
           <SignInForm />

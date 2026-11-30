@@ -23,6 +23,11 @@ export const test = base.extend({
 })
 export { expect }
 
+// VC-ADR-068 B5 (U11): the settings page has four tabs; a test opens the one its card is on
+export async function openSettingsTab(page, name) {
+  await page.getByRole('tab', { name, exact: true }).click()
+}
+
 export async function signIn(page, to = '/#/app/dashboard') {
   await page.goto(to)
   await page.getByLabel('ชื่อผู้ใช้', { exact: true }).fill('e2e_admin')

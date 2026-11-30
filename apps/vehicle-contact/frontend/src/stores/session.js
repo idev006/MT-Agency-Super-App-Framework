@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { CoreApiClient, CoreApiError, isValidApiEndpoint } from '../infrastructure/api/core-api-client.js'
 import { menuForPermissions } from '../domain/navigation/menu-catalog.js'
+import { toSystemMode } from '../domain/settings/system-mode.js'
 import { clearSessionSummary, loadSessionSummary, saveSessionSummary } from '../application/auth/session-summary-cache.js'
 
 const SESSION_KEY = 'p6vc-session-token'
@@ -42,6 +43,8 @@ export const useSessionStore = defineStore('session', () => {
   const lastResult = ref(null)
   const error = ref(null)
   const backendRelease = ref(null)
+  // VC-ADR-068 B5: DEVELOPMENT | PREPARED | DEMO | PRODUCTION ('' = not known yet / older backend → the old test-system words)
+  const systemMode = ref('')
 
   const endpointValid = computed(() => isValidApiEndpoint(endpoint.value))
   const authenticated = computed(() => Boolean(sessionToken.value))
@@ -114,7 +117,13 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
+  async function loadSystemMode() {
+    try { systemMode.value = toSystemMode((await client().call('system.mode')).data) || systemMode.value } catch { /* keep what is shown */ }
+    return systemMode.value
+  }
+
   async function loadReleaseInfo() {
+    loadSystemMode()
     try {
       const result = await client().call('system.health')
       captureBackendRelease(result.data)
@@ -196,7 +205,7 @@ export const useSessionStore = defineStore('session', () => {
 
   return {
     transport, endpoint, endpointValid,
-    phase, session, sessionVerified, lastResult, error, backendRelease, authenticated, busy, roles, permissions, menuItems,
-    checkConnection, loadReleaseInfo, signIn, restoreSession, signOut, callProtected, callPublic,
+    phase, session, sessionVerified, lastResult, error, backendRelease, systemMode, authenticated, busy, roles, permissions, menuItems,
+    checkConnection, loadReleaseInfo, loadSystemMode, signIn, restoreSession, signOut, callProtected, callPublic,
   }
 })

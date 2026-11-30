@@ -43,7 +43,7 @@ FORBIDDEN (not the data owner); LIFECYCLE_RATE_LIMIT (with the time it may be pr
 Design approved 2026-11-30 (brief v6 + mockup, owner "Approve, start PR A"; this PR: "Start PR B1"). Build: B2 e-mail, B3 core, B4 job + demo set + IAM, B5 screen.
 
 ## 8. Approval conditions
-Each build PR (B2–B5) needs the owner's OK; B2 needs the owner's one-time Apps Script authorization (send mail), B4 the owner's Cloud Shell run of the service-account setup (`ops/lifecycle-setup.sh`). B4 built (backend 0.9.85): job `system-lifecycle` (`backend/core/src/use-cases/system-lifecycle-job.mjs`), demo set (`demo-set.mjs`), backup export gateway, tests `JOB-01`..`JOB-04` (`backend/core/tests/system-lifecycle-job.test.mjs`).
+Each build PR (B2–B5) needs the owner's OK; B2 needs the owner's one-time Apps Script authorization (send mail), B4 the owner's Cloud Shell run of the service-account setup (`ops/lifecycle-setup.sh`). B4 built (backend 0.9.85): job `system-lifecycle` (`backend/core/src/use-cases/system-lifecycle-job.mjs`), demo set (`demo-set.mjs`), backup export gateway, tests `JOB-01`..`JOB-04` (`backend/core/tests/system-lifecycle-job.test.mjs`). B5 built (frontend 0.9.34): settings → tab ข้อมูลระบบ (`frontend/src/features/settings/components/SystemLifecyclePanel.vue`, `LifecycleInitDialog.vue`, `CodeInput.vue`), the code-address card on บัญชีและความปลอดภัย (`OwnerEmailCard.vue`), mode words + demo banner (`frontend/src/domain/settings/system-mode.js`); tests `LC-UI-01`..`07`, `LC-E2E-01`..`04`.
 
 ## 9. GitHub Mermaid Preview
 ```mermaid

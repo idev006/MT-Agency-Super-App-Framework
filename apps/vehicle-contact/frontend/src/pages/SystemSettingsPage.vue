@@ -1,7 +1,8 @@
 <script setup>
-import { computed, inject, onMounted } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { systemSettingsRepositoryKey } from '../application/settings/system-settings-port.js'
+import { systemLifecycleRepositoryKey } from '../application/settings/system-lifecycle-port.js'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import SystemSettingsForm from '../features/settings/components/SystemSettingsForm.vue'
@@ -11,12 +12,24 @@ import SystemLifecycleCards from '../features/settings/components/SystemLifecycl
 import LogPolicySettings from '../features/settings/components/LogPolicySettings.vue'
 import PhotoPolicySettings from '../features/settings/components/PhotoPolicySettings.vue'
 import RejectedRetentionSettings from '../features/settings/components/RejectedRetentionSettings.vue'
+import SystemLifecyclePanel from '../features/settings/components/SystemLifecyclePanel.vue'
 import { useSystemSettings } from '../features/settings/useSystemSettings.js'
 import { useSessionStore } from '../stores/session.js'
 
 const auth = useSessionStore()
 const { roles, permissions, session, transport } = storeToRefs(auth)
 const settingsRepository = inject(systemSettingsRepositoryKey)
+const lifecycleRepository = inject(systemLifecycleRepositoryKey, null)
+// VC-ADR-068 B5 (U11): four tabs; every card that deletes data is on the last one only
+const TABS = Object.freeze([{ id: 'general', label: 'ทั่วไป' }, { id: 'logs', label: 'การบันทึกประวัติ' }, { id: 'media', label: 'รูปและสติกเกอร์' }, { id: 'data', label: 'ข้อมูลระบบ' }])
+const tab = ref('general')
+function tabKey(event, i) {
+  const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+  if (!step) return
+  const next = TABS[(i + step + TABS.length) % TABS.length]
+  tab.value = next.id
+  document.getElementById(`settings-tab-${next.id}`)?.focus()
+}
 const systemSettings = useSystemSettings({ repository: settingsRepository, permissions })
 // VC-ADR-039: shown only to sessions with system.reset (the server also checks it and its own switch)
 const canReset = computed(() => (permissions.value || []).includes('system.reset') && typeof settingsRepository?.resetPreview === 'function')
@@ -42,17 +55,30 @@ async function saveRejectedDays(days) { await systemSettings.saveRejectedDays(da
       <div v-if="systemSettings.savePhase.value === 'uncertain'" class="alert alert-warning mb-4"><span>ไม่สามารถยืนยันผลการบันทึกได้ กรุณาโหลดค่าใหม่ก่อนบันทึกซ้ำ</span></div>
       <div v-else-if="systemSettings.savePhase.value === 'error'" class="alert alert-error mb-4"><span>บันทึกการตั้งค่าไม่สำเร็จ</span></div>
       <div v-else-if="systemSettings.savePhase.value === 'success'" class="alert alert-success mb-4"><span>บันทึกการตั้งค่าระบบแล้ว</span></div>
+      <div role="tablist" class="tabs tabs-border mb-6 overflow-x-auto" aria-label="หมวดการตั้งค่า" data-settings-tabs>
+        <button v-for="(t, i) in TABS" :id="`settings-tab-${t.id}`" :key="t.id" class="tab min-h-11 whitespace-nowrap" :class="{ 'tab-active': tab === t.id }" type="button" role="tab"
+          :aria-selected="tab === t.id" :aria-controls="`settings-panel-${t.id}`" :tabindex="tab === t.id ? 0 : -1" @click="tab = t.id" @keydown="tabKey($event, i)">{{ t.label }}</button>
+      </div>
+      <div v-show="tab === 'general'" id="settings-panel-general" role="tabpanel" aria-labelledby="settings-tab-general">
       <SystemSettingsForm :settings="systemSettings.settings.value" :can-manage="systemSettings.canManage.value" :busy="systemSettings.savePhase.value === 'submitting'" @save="systemSettings.save" />
+      </div>
+      <div v-show="tab === 'media'" id="settings-panel-media" role="tabpanel" aria-labelledby="settings-tab-media">
       <StickerCategorySettings class="mt-6" :categories="systemSettings.settings.value?.stickerCategories || []" :can-manage="systemSettings.canManage.value"
         :phase="systemSettings.stickerPhase.value" :failure-code="systemSettings.stickerFailure.value?.code || ''" @save="saveStickers" />
-      <LogPolicySettings v-if="systemSettings.settings.value?.logPolicy" class="mt-6" :policy="systemSettings.settings.value.logPolicy" :counts="systemSettings.settings.value.logCounts"
-        :can-manage="systemSettings.canManage.value" :phase="systemSettings.logPhase.value" :failure-code="systemSettings.logFailure.value?.code || ''" @save="saveLogPolicy" />
       <PhotoPolicySettings v-if="systemSettings.settings.value?.photoPolicy" class="mt-6" :policy="systemSettings.settings.value.photoPolicy"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.photoPhase.value" :failure-code="systemSettings.photoFailure.value?.code || ''" @save="savePhotoPolicy" />
+      </div>
+      <div v-show="tab === 'logs'" id="settings-panel-logs" role="tabpanel" aria-labelledby="settings-tab-logs">
+      <LogPolicySettings v-if="systemSettings.settings.value?.logPolicy" :policy="systemSettings.settings.value.logPolicy" :counts="systemSettings.settings.value.logCounts"
+        :can-manage="systemSettings.canManage.value" :phase="systemSettings.logPhase.value" :failure-code="systemSettings.logFailure.value?.code || ''" @save="saveLogPolicy" />
       <RejectedRetentionSettings v-if="systemSettings.settings.value?.rejectedRequestDays" class="mt-6" :days="systemSettings.settings.value.rejectedRequestDays"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.rejectedPhase.value" :failure-code="systemSettings.rejectedFailure.value?.code || ''" @save="saveRejectedDays" />
-      <SystemLifecycleCards v-if="lifecycle" class="mt-6" :lifecycle="lifecycle" :show-reset-card="canReset" />
+      </div>
+      <div v-show="tab === 'data'" id="settings-panel-data" role="tabpanel" aria-labelledby="settings-tab-data">
+      <SystemLifecyclePanel v-if="lifecycleRepository && systemSettings.canManage.value" class="mb-6" :repository="lifecycleRepository" />
+      <SystemLifecycleCards v-if="lifecycle" :lifecycle="lifecycle" :show-reset-card="canReset" />
       <SystemResetPanel v-if="canReset && (!lifecycle || lifecycle.testDataReset.available)" class="mt-6" :repository="settingsRepository" />
+      </div>
     </template>
   </PageTemplateComponent>
 </template>

@@ -6,6 +6,16 @@ const INIT = Object.freeze(['INITIALIZED', 'IN_PROGRESS', 'NOT_INITIALIZED'])
 const REASONS = Object.freeze(['', 'SYSTEM_INITIALIZED', 'INIT_IN_PROGRESS', 'SERVER_SWITCH_OFF'])
 const str = (v) => (typeof v === 'string' ? v : '')
 
+// Firestore table → the words on the screens that count data before deleting it (UC-ADMIN-04 / 06 / 07)
+export const TABLE_LABELS = Object.freeze({
+  vc_vehicles: 'รถ', vc_vehicle_contacts: 'ผู้ประสานงาน', vc_vehicle_photos: 'รายการภาพรถ', vc_qr_tokens: 'QR', vc_lookup_audit: 'บันทึกการเข้าดู',
+  vc_change_audit: 'ประวัติการเปลี่ยนแปลง (audit)', vc_users: 'บัญชีผู้ใช้', vc_user_identities: 'การเชื่อมบัญชี Google', vc_user_roles: 'บทบาทของผู้ใช้',
+  vc_user_permissions: 'สิทธิ์เพิ่มของผู้ใช้', vc_sessions: 'การเข้าสู่ระบบ (session) ของผู้อื่น', vc_organizations: 'หน่วยงาน', vc_campaigns: 'แคมเปญลงทะเบียน',
+  vc_registration_requests: 'คำขอลงทะเบียน', vc_change_requests: 'คำขอเปลี่ยนแปลง', vc_retention_jobs: 'งานลบข้อมูลตามระยะเวลา', vc_photo_staging: 'ภาพที่อัปโหลดรอส่ง',
+  vc_idempotency: 'บันทึกกันส่งซ้ำ', vc_operation_journal: 'journal การทำงาน', vc_security_events: 'เหตุการณ์ความปลอดภัย',
+  vc_reference_values: 'ข้อมูลอ้างอิง (จังหวัด ยี่ห้อ สี …)', vc_settings: 'การตั้งค่า (รวมประเภทบุคคล/สีสติกเกอร์)',
+})
+
 export const RESET_OFF_REASONS = Object.freeze({
   SYSTEM_INITIALIZED: 'ปิดถาวร เพราะระบบตั้งต้นแล้ว (ข้อมูลจริงจะไม่ถูกล้างจากหน้านี้อีก)',
   INIT_IN_PROGRESS: 'ปิดชั่วคราว ระหว่างการตั้งต้นระบบกำลังทำงาน',
