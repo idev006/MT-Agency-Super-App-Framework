@@ -450,6 +450,62 @@
       "requiredPermission": "audit.read",
       "identitySource": "SERVER_VERIFIED_SESSION",
       "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-006",
+      "operation": "system.mode",
+      "requiredPermission": null,
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-007",
+      "operation": "system.lifecycle.preview",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-008",
+      "operation": "system.lifecycle.requestCode",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-009",
+      "operation": "system.lifecycle.start",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-010",
+      "operation": "system.lifecycle.status",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-011",
+      "operation": "system.ownerEmail.get",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-012",
+      "operation": "system.ownerEmail.requestChange",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-013",
+      "operation": "system.ownerEmail.confirmChange",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
     }
   ]
 }

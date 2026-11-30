@@ -41,10 +41,13 @@ export function createAcceptanceHarness(options = {}) {
       list: async t => (h.drivePhotos.list ? h.drivePhotos.list(t) : {files: [], nextPageToken: null}),
       organize: async req => (h.drivePhotos.organize ? h.drivePhotos.organize(req) : {folderId: ''}),
       stat: async refs => (h.drivePhotos.stat ? h.drivePhotos.stat(refs) : {files: []}),
-      trashAll: async () => h.drivePhotos.trashAll()},
+      trashAll: async () => h.drivePhotos.trashAll(),
+      // VC-ADR-068: the owner-mail op of the bridge (tests pass a recorder)
+      mailOwner: async (subject, body, to) => (options.mailOwner ? options.mailOwner(subject, body, to) : {sent: true, to: 'o***@example.org'})},
     passwords: {hash: async p => s.hashPassword(p), verify: async (p, stored) => (stored == null ? false : s.verifyPassword(p, stored))},
     google: {verify: async token => s.verifyGoogle(token)},
-    now: () => s.now(), sha256: x => s.sha256(x), id: () => s.secretToken(), deriveSecret: purpose => s.deriveSecret(purpose), retentionExecuteEnabled: true, resetEnabled: options.allowSystemReset === true});
+    now: () => s.now(), sha256: x => s.sha256(x), id: () => s.secretToken(), deriveSecret: purpose => s.deriveSecret(purpose), retentionExecuteEnabled: true, resetEnabled: options.allowSystemReset === true,
+    dataOwnerUserId: options.dataOwnerUserId || '', lifecycleRunner: options.lifecycleRunner || null});
   const router = createRouter({legacy: {dispatch: async (e, m) => h.dispatch(e, m)}, core});
   const call = (operation, payload = {}, actor = null, opts = {}) => {
     const [group, ...actions] = operation.split('.');

@@ -5,18 +5,19 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 64,
-    "sessionProtectedOperations": 58,
+    "operations": 72,
+    "sessionProtectedOperations": 65,
     "publicOperations": [
       "system.health",
       "auth.login",
       "auth.googleLogin",
       "campaigns.validate",
       "registrations.submit",
-      "photos.upload"
+      "photos.upload",
+      "system.mode"
     ],
     "testsPassed": "live suite 112/112 through p6vc-core + DATA_PROOF (Firestore read-back); live UI journey 11/11 + 58 page views",
-    "operationCoverage": "64/64",
+    "operationCoverage": "64/72 proven live (2026-11-29); the 8 lifecycle operations of VC-ADR-068 B3 are tested offline (LC-01..11), live proof pending",
     "verifiedOn": "2026-11-29 (full test PASS 12/12)",
     "scope": "DEV synthetic data; not business UAT, destructive retention execution, real OIDC provider, physical QR, PDPA/security or production release approval"
   },
@@ -835,7 +836,16 @@
       "id": "UC-ADMIN-06",
       "title": "Init for presentation (demo data, repeatable)",
       "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
-      "ops": [],
+      "ops": [
+        "system.mode",
+        "system.lifecycle.preview",
+        "system.lifecycle.requestCode",
+        "system.lifecycle.start",
+        "system.lifecycle.status",
+        "system.ownerEmail.get",
+        "system.ownerEmail.requestChange",
+        "system.ownerEmail.confirmChange"
+      ],
       "jobs": [
         "system-lifecycle"
       ],
@@ -875,12 +885,18 @@
         "vc_lookup_audit",
         "vc_security_events"
       ],
-      "notes": "Design approved 2026-11-30 (brief v6 + mockup, owner \"Approve, start PR A\"; this PR: \"Start PR B1\"). Build: B2 e-mail, B3 core, B4 job + demo set + IAM, B5 screen.",
-      "kind": "DESIGN_APPROVED_NOT_BUILT",
-      "status": "DESIGN_APPROVED_NOT_BUILT",
+      "notes": "B3 built 2026-11-30 (backend 0.9.84): 8 operations, offline tests LC-01..11. B4 job + demo set + IAM, B5 screen pending; live proof after B5.",
+      "kind": "API_BUILT_JOB_PENDING",
+      "status": "API_BUILT_JOB_PENDING",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
-      "source": [],
-      "testSources": []
+      "source": [
+        "backend/core/src/use-cases/system-lifecycle.mjs",
+        "backend/core/src/lib/domain/policies/LifecyclePolicy.js",
+        "backend/core/src/adapters/outbound/gateways/lifecycle-runner.mjs"
+      ],
+      "testSources": [
+        "backend/core/tests/system-lifecycle.test.mjs"
+      ]
     },
     {
       "id": "UC-ADMIN-07",

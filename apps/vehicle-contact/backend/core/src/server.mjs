@@ -11,6 +11,7 @@ import {createDeriveSecret} from './adapters/security/derive-secret.mjs';
 import {createCoreFacade} from './facade/operations.mjs';
 import {createRouter} from './http/routing.mjs';
 import {currentClientIp, withRequestContext} from './adapters/http/request-context.mjs';
+import {lifecycleRunnerFromEnv} from './adapters/outbound/gateways/lifecycle-runner.mjs';
 
 // Firestore client from the environment (Cloud Run: the runtime service account); built on the first ported call.
 // gRPC transport (the SDK default), NOT preferRest: one HTTP/2 connection multiplexes the concurrent calls of an instance.
@@ -29,7 +30,9 @@ export function createCoreHandler({integrations = createIntegrationManager(), le
     deriveSecret: createDeriveSecret(process.env.P6VC_AUTH_PEPPER),
     // retention.execute deletes permanently: off unless set (the legacy property; not set on Cloud Run)
     retentionExecuteEnabled: process.env.VEHICLE_RETENTION_EXECUTE_ENABLED === 'true',
-    resetEnabled: process.env.P6VC_SYSTEM_RESET === 'ENABLED'})} = {}) {
+    resetEnabled: process.env.P6VC_SYSTEM_RESET === 'ENABLED',
+    // VC-ADR-068: the data owner (a user id, not a secret) and the lifecycle job starter (B4 sets P6VC_LIFECYCLE_JOB)
+    dataOwnerUserId: process.env.P6VC_DATA_OWNER_USER_ID || '', lifecycleRunner: lifecycleRunnerFromEnv(process.env)})} = {}) {
   const router = createRouter({legacy, core});
   // x-p6vc-answered-by: which engine answered this operation (evidence for each ported group; no data in it)
   // (no envelope = GET / = health)
