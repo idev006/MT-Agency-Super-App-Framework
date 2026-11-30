@@ -830,6 +830,108 @@
         "backend/gas/tests/actor-usecase-acceptance.test.mjs"
       ],
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)"
+    },
+    {
+      "id": "UC-ADMIN-06",
+      "title": "Init for presentation (demo data, repeatable)",
+      "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
+      "ops": [],
+      "jobs": [
+        "system-lifecycle"
+      ],
+      "tests": [
+        "LC-01",
+        "LC-02",
+        "LC-03",
+        "LC-04",
+        "LC-05",
+        "LC-06",
+        "LC-07",
+        "LC-08",
+        "LC-09",
+        "LC-10",
+        "LC-11",
+        "LC-12",
+        "LC-13",
+        "LC-14"
+      ],
+      "pre": "The session user is the data owner (P6VC_DATA_OWNER_USER_ID); the press limits allow it (3 a day, 10 minutes apart; 24 hours apart when the system is in PRODUCTION); no lifecycle run in progress; the owner reviewed the preview, typed the phrase, re-entered the password and the 6-digit code sent to the Apps Script owner's Gmail; the demo accounts' password is set in the dialog.",
+      "success": "Usage data is deleted (master tables, systemadmin, its organization chain and real organizations kept; audit and logs kept when the system was in PRODUCTION; a backup export first when in PRODUCTION) and the deterministic demo set is inserted: 3 organizations named \"(สาธิต)\", 6 demo accounts in every role with the password set by the admin (hash only), 20 vehicles with contacts, QR and sample photos, 3 pending registrations, 2 change requests, 1 campaign; system_mode = DEMO; one lifecycle history row kept for good; e-mails: code, started, done.",
+      "failure": "FORBIDDEN (not the data owner); LIFECYCLE_RATE_LIMIT (with the time it may be pressed again); INVALID_CREDENTIALS; code wrong / expired / used / for another kind (5 tries); LIFECYCLE_PLAN_STALE; another run in progress (lock, 60 minutes); MAIL_UNAVAILABLE (no code = no run); backup not SUCCESSFUL in PRODUCTION = nothing deleted; a failed job = FAILED + e-mail.",
+      "tables": [
+        "vc_users",
+        "vc_user_roles",
+        "vc_organizations",
+        "vc_settings",
+        "vc_vehicles",
+        "vc_vehicle_contacts",
+        "vc_qr_tokens",
+        "vc_vehicle_photos",
+        "vc_registration_requests",
+        "vc_change_requests",
+        "vc_campaigns",
+        "vc_sessions",
+        "vc_change_audit",
+        "vc_lookup_audit",
+        "vc_security_events"
+      ],
+      "notes": "Design approved 2026-11-30 (brief v6 + mockup, owner \"Approve, start PR A\"; this PR: \"Start PR B1\"). Build: B2 e-mail, B3 core, B4 job + demo set + IAM, B5 screen.",
+      "kind": "DESIGN_APPROVED_NOT_BUILT",
+      "status": "DESIGN_APPROVED_NOT_BUILT",
+      "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
+      "source": [],
+      "testSources": []
+    },
+    {
+      "id": "UC-ADMIN-07",
+      "title": "Init for real use (clean the system for go-live)",
+      "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
+      "ops": [],
+      "jobs": [
+        "system-lifecycle"
+      ],
+      "tests": [
+        "LC-01",
+        "LC-02",
+        "LC-03",
+        "LC-04",
+        "LC-05",
+        "LC-06",
+        "LC-07",
+        "LC-08",
+        "LC-09",
+        "LC-10",
+        "LC-11",
+        "LC-12",
+        "LC-13",
+        "LC-14"
+      ],
+      "pre": "As UC-ADMIN-06 (data owner, press limits: 1 a day, 24 hours apart in PRODUCTION, phrase, password, e-mail code); organizations kept and deleted are listed by name in the preview.",
+      "success": "Usage, demo and test data are deleted (organizations named \"(สาธิต)\" or created after the latest DEMO run count as demo); master tables, systemadmin, its organization chain and real organizations remain; audit and logs kept when the system was already in PRODUCTION; a backup export first when in PRODUCTION; system_mode = PRODUCTION (labels on every page say so); one lifecycle history row kept for good; e-mails: code, started, done.",
+      "failure": "As UC-ADMIN-06: FORBIDDEN; LIFECYCLE_RATE_LIMIT; INVALID_CREDENTIALS; code checks; LIFECYCLE_PLAN_STALE; run in progress; MAIL_UNAVAILABLE; backup not SUCCESSFUL in PRODUCTION = nothing deleted.",
+      "tables": [
+        "vc_users",
+        "vc_user_roles",
+        "vc_organizations",
+        "vc_settings",
+        "vc_vehicles",
+        "vc_vehicle_contacts",
+        "vc_qr_tokens",
+        "vc_vehicle_photos",
+        "vc_registration_requests",
+        "vc_change_requests",
+        "vc_campaigns",
+        "vc_sessions",
+        "vc_change_audit",
+        "vc_lookup_audit",
+        "vc_security_events"
+      ],
+      "notes": "Design approved 2026-11-30 (brief v6 + mockup). Replaces the earlier \"DEMO clean-up run\" idea. Build as UC-ADMIN-06.",
+      "kind": "DESIGN_APPROVED_NOT_BUILT",
+      "status": "DESIGN_APPROVED_NOT_BUILT",
+      "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
+      "source": [],
+      "testSources": []
     }
   ]
 }
