@@ -1,5 +1,8 @@
 # Firestore physical mapping (DERIVED projection of the logical SSOT)
 
+> **Update 2026-11-30 (VC-ADR-067):** `vc_roles`, `vc_role_permissions` and `vc_migration_journal` were removed from [database.schema.json](../schema/database.schema.json) — no code read or wrote them (role permissions live in code, `ROLE_PERMISSIONS`) and the live COUNT of each was 0. The schema now has 22 tables; the diagrams and tables below still show the 25 of 2026-11-22.
+
+
 **Document:** P6VC-FS-MAP-001 | **Date:** 2026-11-22 (Asia/Bangkok) | **Status:** **DERIVED PHYSICAL PROJECTION — NOT AUTHORITATIVE.** The DB-agnostic logical SSOT is [database.schema.json](../schema/database.schema.json) + [ER diagram](DATA_MODEL_ER_DIAGRAM_20261122.md). This document maps that logical model onto Firestore for the [F2 adapter](BACKEND_FIRESTORE_ADAPTER_F2_EVIDENCE_20261122.md); it never defines fields/keys/relationships on its own.
 **Companion:** [E1 datastore design](E1_INDEXED_DATASTORE_MIGRATION_DESIGN_20261121.md) · [VC-ADR-019](DECISION_LOG.md) · [Architecture SSOT §6](ARCHITECTURE_SSOT.md) · [Sheets physical projection](GAS_DATA_MODEL.md).
 
