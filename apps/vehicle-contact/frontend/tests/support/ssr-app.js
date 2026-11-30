@@ -6,9 +6,10 @@ import { photoProcessorKey } from '../../src/application/media/photo-processor-p
 import { qrImageDataUrl } from '../../src/infrastructure/media/qr-image.js'
 import { compressForUpload, inspectPhoto } from '../../src/infrastructure/media/image-compress.js'
 
-export function ssrApp(component, props) {
+// ports: replace one for a test that does not look at its output (e.g. counting pages without drawing 32 real QR codes)
+export function ssrApp(component, props, ports = {}) {
   const app = createSSRApp(component, props)
-  app.provide(qrImageKey, { dataUrl: qrImageDataUrl })
+  app.provide(qrImageKey, ports.qrImage || { dataUrl: qrImageDataUrl })
   app.provide(photoProcessorKey, { inspect: inspectPhoto, compress: compressForUpload })
   return app
 }
