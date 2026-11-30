@@ -14,7 +14,7 @@
 
 ## Coverage
 
-22 business Use Case specifications + 22 versioned Mermaid `.mmd` sequence diagrams (one of them, UC-ADMIN-05, is a job with no API operation) cover **64/64 declared v1 API operations exactly once as primary owner**, and every diagram draws each operation it owns. Sharing an operation across UI screens is allowed by reference to its owning UC; do not fork competing diagrams.
+24 business Use Case specifications + 24 versioned Mermaid `.mmd` sequence diagrams (UC-ADMIN-05 is a job with no API operation; UC-ADMIN-06 / -07 are designed, not built) cover **64/64 declared v1 API operations exactly once as primary owner**, and every diagram draws each operation it owns. Sharing an operation across UI screens is allowed by reference to its owning UC; do not fork competing diagrams.
 
 | Use Case | Title | Owned operations | Source diagram | Evidence / remaining scope |
 |---|---|---:|---|---|
@@ -26,6 +26,8 @@
 | [UC-ADMIN-03](UC-ADMIN-03/specification.md) | System settings and public health check | 3 | [sequence](./UC-ADMIN-03/sequence.mmd) | Public/authenticated live API; release gates open |
 | [UC-ADMIN-04](UC-ADMIN-04/specification.md) | Clear test data (DEV reset, paged) | 2 | [sequence](./UC-ADMIN-04/sequence.mmd) | Live through p6vc-core (0.9.76 preview); permanent runs need the owner's OK |
 | [UC-ADMIN-05](UC-ADMIN-05/specification.md) | Initialize the system before go-live (one-time job `system-init`) | 0 (job) | [sequence](./UC-ADMIN-05/sequence.mmd) | Job built (0.9.77), not run on live data; workflow = VC-ADR-062 PR 3 |
+| [UC-ADMIN-06](UC-ADMIN-06/specification.md) | Init for presentation (demo data, repeatable; job `system-lifecycle`) | 0 (planned 4 + `system.mode`) | [sequence](./UC-ADMIN-06/sequence.mmd) | Design approved (VC-ADR-068), not built |
+| [UC-ADMIN-07](UC-ADMIN-07/specification.md) | Init for real use (clean for go-live; job `system-lifecycle`) | 0 (planned, shared with UC-ADMIN-06) | [sequence](./UC-ADMIN-07/sequence.mmd) | Design approved (VC-ADR-068), not built |
 | [UC-CAMP-01](UC-CAMP-01/specification.md) | Create, list and revoke registration campaigns | 3 | [sequence](./UC-CAMP-01/sequence.mmd) | Live API; browser/business UAT open |
 | [UC-CAMP-02](UC-CAMP-02/specification.md) | Validate a public registration campaign token | 1 | [sequence](./UC-CAMP-02/sequence.mmd) | Live through p6vc-core; browser/business UAT open |
 | [UC-PHOTO-01](UC-PHOTO-01/specification.md) | Upload five staged vehicle photos | 1 | [sequence](./UC-PHOTO-01/sequence.mmd) | Live API; device/browser media UAT open |

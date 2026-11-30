@@ -1,0 +1,45 @@
+sequenceDiagram
+  autonumber
+  actor Admin as systemadmin (data owner, web app)
+  participant Core as p6vc-core
+  participant DB as Firestore
+  participant Bridge as GAS media bridge (Drive + owner Gmail)
+  participant Job as Cloud Run Job system-lifecycle
+  participant GCS as Cloud Storage backup (90 days)
+  Admin->>Core: system.lifecycle.preview {kind: DEMO}
+  Core->>Core: session user == P6VC_DATA_OWNER_USER_ID (else FORBIDDEN)
+  Core->>DB: Read system_mode, lock, history (press limits), COUNTs, users and organizations, live sessions
+  alt Press limit reached (3 a day, 10 minutes apart; 24 hours apart in PRODUCTION)
+    Core-->>Admin: LIFECYCLE_RATE_LIMIT with the time it may be pressed again
+  else Plan ready
+    Core-->>Admin: Plan (delete / keep / demo set), planDigest, phrase, mode, users online now
+  end
+  Admin->>Admin: Review, confirm dialog, type the phrase (red box and a longer phrase when mode is PRODUCTION)
+  Admin->>Core: system.lifecycle.requestCode {kind, planDigest, password}
+  Core->>Core: Check the password (INVALID_CREDENTIALS), 3 codes an hour
+  Core->>DB: Store HMAC of the 6-digit code, kind, planDigest, expiry 10 minutes
+  Core->>Bridge: mailOwner (signed) code for "Init for presentation"
+  Bridge-->>Core: Sent, masked address
+  Core-->>Admin: expiresAt, maskedEmail
+  Admin->>Core: system.lifecycle.start {kind, planDigest, confirmation, code, demoPassword}
+  Core->>DB: Check code (5 tries), phrase, plan unchanged, no run in progress
+  Core->>DB: Work order runId (single use, 15 minutes, hash of the demo accounts' password), code used
+  Core->>Job: Run system-lifecycle with runId only (permission on this one job)
+  Core->>Bridge: mailOwner "started"
+  Core-->>Admin: runId
+  Job->>DB: Read the work order (missing, used or expired = stop), take the lock (60 minutes)
+  opt mode is PRODUCTION only
+    Job->>GCS: Firestore export of the whole database, must be SUCCESSFUL (else stop, nothing deleted)
+  end
+  loop Chunks of 400
+    Job->>DB: Delete usage data (keep master tables, systemadmin, its organization chain, real organizations; audit and logs kept in PRODUCTION)
+  end
+  Job->>Bridge: trashAll old photos (Drive trash)
+  Job->>DB: Insert the demo set (3 demo organizations, 6 demo accounts, 20 vehicles, QR, pending requests, campaign)
+  Job->>Bridge: Upload the 4 sample photos
+  Job->>DB: system_mode = DEMO, lifecycle history row (kept for good), release the lock
+  Job->>Bridge: mailOwner "done" (counts only)
+  loop Every 5 seconds until done
+    Admin->>Core: system.lifecycle.status {runId}
+    Core-->>Admin: phase and counts, then the demo account names (no passwords)
+  end

@@ -80,6 +80,7 @@ The permission column is from `contracts/api-permissions.v1.json` and retains **
 | Job | Owning UC / specification | Trigger | Status |
 |---|---|---|---|
 | `system-init` | [UC-ADMIN-05](use-cases/UC-ADMIN-05/specification.md) | manual workflow `system-init-job.yml` (owner) | Job built (backend 0.9.77), not run on live data; workflow = VC-ADR-062 PR 3 |
+| `system-lifecycle` | [UC-ADMIN-06](use-cases/UC-ADMIN-06/specification.md), [UC-ADMIN-07](use-cases/UC-ADMIN-07/specification.md) | web app (data owner) → core → job | Design approved (VC-ADR-068), not built |
 
 ## Delivery and evidence gates
 - **Business/source traceability:** [Approved baseline](APPROVED_REQUIREMENTS_BASELINE_R01_R26.md), [implementation test matrix](IMPLEMENTATION_TEST_MATRIX_PHASE1.md), Router/Controller, use-case services, SessionService, SheetStore and DrivePhotos remain the authorities; historical reports do not override `bf3553d`.
