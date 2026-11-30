@@ -25,6 +25,11 @@ assert(policy.operations.every(p=>known.has(p.operation)),'Unknown permission-co
 const live=catalog.liveEvidence||{},publicOps=live.publicOperations||[];
 assert(live.operations===ops.length,'Live evidence operation count must equal the inventory');
 assert(publicOps.every(o=>known.has(o))&&live.sessionProtectedOperations+publicOps.length===ops.length,'Live evidence: public + session-protected operations must cover the inventory exactly');
+// 2026-11-30 live guard check: the inventory's protected flag, the catalog's public list and the core's PUBLIC_OPERATIONS agree
+// (system.health is answered before any session check, so it is public but not in PUBLIC_OPERATIONS)
+for(const o of inventory.operations){const op=o.group+'.'+o.action;assert(o.protected===!publicOps.includes(op),'Inventory protected flag disagrees with the public list: '+op);}
+const corePublic=(await import('../apps/vehicle-contact/backend/core/src/lib/api/controllers/OperationController.js')).PUBLIC_OPERATIONS;
+assert(JSON.stringify([...corePublic,'system.health'].sort())===JSON.stringify([...publicOps].sort()),'Catalog public operations differ from the core PUBLIC_OPERATIONS (+ system.health)');
 // P2 (2026-11-29): diagrams show the system that runs today — no retired runtime as a participant
 const RETIRED=/\b(GAS API|GAS doPost|GAS Router|Sheets|Cloudflare|Worker gateway|LockService|ScriptLock)\b/i;
 const indexDoc=txt(index+'README.md'),matrix=txt(app+'docs/traceability-matrix.md');
