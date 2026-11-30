@@ -116,7 +116,7 @@ test('T2-06 the runtime always uses the (default) database (free tier); a stale 
 // from the code itself (every {name: 'vc_x', ... filter: {...}} request and every store.list/one/count/newest('vc_x', {...}))
 // plus every composite-index field, so a new query on an exempted field fails here, not in production.
 import {readdirSync, readFileSync, statSync} from 'node:fs';
-import {join, dirname} from 'node:path';
+import {join, dirname, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 test('T2-07 index exemptions never cover a field the code filters on in that collection (read from the code)', () => {
   const here = dirname(fileURLToPath(import.meta.url)), src = join(here, '../../core/src');
@@ -137,3 +137,52 @@ test('T2-07 index exemptions never cover a field the code filters on in that col
   for (const t of ['vc_security_events', 'vc_lookup_audit', 'vc_change_audit'])
     assert.ok(FIELD_SSOT.indexExemptions.some(x => x.collection === t && x.field === 'client_ip'), t + '.client_ip is not indexed');
 });
+
+// VC-ADR-066 (database review D3): an ordered query with an equality filter needs a composite index (filter fields + _seq).
+// Every such query is read from the code — {kind: 'list'|'newest', name, filter: {...}} requests and store.list('vc_x',
+// {...}) calls (list = _seq ascending, newest = descending) — and must be declared in the index contract, so removing an
+// index nothing uses can never remove one a query needs. Requests whose filter is a variable are listed by hand.
+test('T2-08 every filtered ordered query in the code has its composite index in the contract (read from the code)', () => {
+  const here = dirname(fileURLToPath(import.meta.url)), src = join(here, '../../core/src');
+  const files = []; const walk = d => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (/\.(m?js)$/.test(n)) files.push(p); } };
+  walk(src);
+  const keysOf = body => [...body.matchAll(/([A-Za-z_][A-Za-z0-9_]*)\s*:/g)].map(m => m[1]).sort();
+  const queries = [
+    {coll: 'vc_lookup_audit', keys: ['vehicle_id'], dir: 'DESCENDING', where: 'audit.query (filter lf)'},
+    {coll: 'vc_change_audit', keys: ['entity_id'], dir: 'DESCENDING', where: 'audit.query (filter cf)'}];
+  for (const f of files) {
+    const code = readFileSync(f, 'utf8');
+    for (const m of code.matchAll(/kind\s*:\s*'(list|newest)'\s*,\s*name\s*:\s*'(vc_[a-z_]+)'\s*,\s*filter\s*:\s*\{([^{}]*)\}/g))
+      queries.push({coll: m[2], keys: keysOf(m[3]), dir: m[1] === 'newest' ? 'DESCENDING' : 'ASCENDING', where: relative(src, f)});
+    for (const m of code.matchAll(/\.list\(\s*'(vc_[a-z_]+)'\s*,\s*\{([^{}]*)\}/g))
+      queries.push({coll: m[1], keys: keysOf(m[2]), dir: 'ASCENDING', where: relative(src, f)});
+  }
+  const indexes = JSON.parse(readFileSync(join(here, '../../../contracts/firestore-indexes.v1.json'), 'utf8'));
+  const declared = new Set((indexes.indexes || indexes).map(ix => ix.collection + '|' + ix.fields.slice(0, -1).map(x => x.fieldPath).sort().join(',')
+    + '|' + ix.fields.at(-1).fieldPath + ':' + ix.fields.at(-1).order));
+  const needed = queries.filter(q => q.keys.length), missing = needed.filter(q => !declared.has(q.coll + '|' + q.keys.join(',') + '|_seq:' + q.dir));
+  assert.ok(needed.length > 20, 'the scan finds the real queries');
+  assert.deepEqual(missing.map(q => q.coll + '(' + q.keys + ' ' + q.dir + ') ' + q.where), [], 'ordered query without its index');
+});
+
+import {removeExtraIndexes} from '../scripts/remove-firestore-indexes.mjs';
+test('T2-09 index removal: gated; dry run lists only undeclared indexes; apply needs the exact list; deletes and re-checks', async () => {
+  const declared = INDEX_SSOT_FOR_TEST();
+  let live = [...declared.map((ix, n) => ({name: `p/x/collectionGroups/${ix.collection}/indexes/d${n}`, queryScope: 'COLLECTION', state: 'READY', fields: ix.fields})),
+    {name: 'p/x/collectionGroups/vc_users/indexes/extra1', queryScope: 'COLLECTION', state: 'READY', fields: [{fieldPath: 'status', order: 'ASCENDING'}, {fieldPath: '_seq', order: 'DESCENDING'}]}];
+  const deleted = [];
+  const client = {request: async ({url, method}) => {
+    if (method === 'DELETE') { deleted.push(url); live = live.filter(i => !url.endsWith(i.name)); return {data: {}}; }
+    return {data: {indexes: live}};
+  }};
+  const env = {P6VC_ALLOW_INDEX_ADMIN: 'ENSURE_FIRESTORE_INDEXES'};
+  assert.equal((await removeExtraIndexes({env: {}, client})).status, 'BLOCKED');
+  const dry = await removeExtraIndexes({env, client});
+  assert.equal(dry.status, 'EXTRA'); assert.deepEqual(dry.extras, ['vc_users(status:ASCENDING,_seq:DESCENDING)']); assert.equal(deleted.length, 0);
+  assert.equal((await removeExtraIndexes({env, client, apply: true})).status, 'REFUSED', 'no list named');
+  assert.equal((await removeExtraIndexes({env: {...env, P6VC_REMOVE_INDEXES: 'vc_users(other)'}, client, apply: true})).status, 'REFUSED');
+  assert.equal(deleted.length, 0, 'nothing deleted on a refusal');
+  const done = await removeExtraIndexes({env: {...env, P6VC_REMOVE_INDEXES: dry.extras.join(',')}, client, apply: true});
+  assert.equal(done.status, 'PASS'); assert.equal(deleted.length, 1); assert.ok(deleted[0].endsWith('/extra1'));
+});
+const INDEX_SSOT_FOR_TEST = () => JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../contracts/firestore-indexes.v1.json'), 'utf8')).indexes;
