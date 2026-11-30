@@ -14,7 +14,10 @@ const NEEDS = {
   'https://www.googleapis.com/auth/drive': ['DriveApp'],
   'https://www.googleapis.com/auth/script.external_request': ['UrlFetchApp'],
   'https://www.googleapis.com/auth/script.storage': ['PropertiesService'],
-  'https://www.googleapis.com/auth/spreadsheets': ['SpreadsheetApp']
+  'https://www.googleapis.com/auth/spreadsheets': ['SpreadsheetApp'],
+  // VC-ADR-068 B2: mail to the script owner (MailApp) at the address the script runs as (Session.getEffectiveUser)
+  'https://www.googleapis.com/auth/script.send_mail': ['MailApp'],
+  'https://www.googleapis.com/auth/userinfo.email': ['Session']
 };
 
 test('GAS-SCOPE-01 every manifest scope is used by the code, and every used service has its scope', () => {
