@@ -14,13 +14,17 @@ import {DATABASE_SCHEMA} from '../lib/domain/ports/SchemaRepository.js';
 export const INIT_MARKER_KEY = 'system_initialized';
 export const INIT_LOCK_KEY = 'system_init_in_progress';
 export const INIT_APPROVAL = 'INIT_P6VC_ONCE';
-const DROP_SETTINGS = ['system_reset_progress']; // test-era rows that must not survive the init
-const USER_TABLES = ['vc_user_roles', 'vc_user_permissions', 'vc_user_identities'];
-const CHUNK = 400;
-const SMALL_LIMIT = 4000; // users / organizations / settings are read row by row
-export const isTestOrganization = o => /^(P6VC|CR probe)/.test(String(o.name || ''));
-const pk = t => DATABASE_SCHEMA.tables[t].columns.find(c => c.key === 'primary').name;
-const read = row => { try { return row ? JSON.parse(row.value) : null; } catch { return {}; } };
+export const DROP_SETTINGS = Object.freeze(['system_reset_progress']); // test-era rows that must not survive the init
+export const USER_TABLES = Object.freeze(['vc_user_roles', 'vc_user_permissions', 'vc_user_identities']);
+// VC-ADR-068: history the law asks for — never deleted while the system is in real use (UC-ADMIN-06/07)
+export const AUDIT_TABLES = Object.freeze(['vc_change_audit', 'vc_lookup_audit', 'vc_security_events']);
+export const CHUNK = 400;
+export const SMALL_LIMIT = 4000; // users / organizations / settings are read row by row
+// test organizations: P6VC* / CR probe* (automation) and "… (สาธิต)" (the demo set, VC-ADR-068)
+const DEMO_SUFFIX = /\(สาธิต\)\s*$/;
+export const isTestOrganization = o => /^(P6VC|CR probe)/.test(String(o.name || '')) || DEMO_SUFFIX.test(String(o.name || ''));
+export const pk = t => DATABASE_SCHEMA.tables[t].columns.find(c => c.key === 'primary').name;
+export const read = row => { try { return row ? JSON.parse(row.value) : null; } catch { return {}; } };
 
 // the settings screen's view of UC-ADMIN-04 / UC-ADMIN-05 (VC-ADR-063), from the vc_settings rows system.config.get already
 // reads: no extra read, no ids of people. resetEnabled = the server switch P6VC_SYSTEM_RESET; the marker / lock turn it off too.
@@ -51,6 +55,13 @@ async function planInit({store, sha256, adminUserId}) {
     {kind: 'one', name: 'vc_settings', filter: {key: INIT_MARKER_KEY}}, {kind: 'one', name: 'vc_settings', filter: {key: INIT_LOCK_KEY}}]);
   if ([users, roles, orgs, settings].some(rows => rows.length >= SMALL_LIMIT)) throw new Error('INIT_PLAN_TOO_LARGE');
   if (marker) return {initialized: true, marker: read(marker)};
+  return {initialized: false, lock: read(lock), ...keepPlanFrom({users, roles, orgs, settings, adminUserId, sha256, transientSettings: [INIT_LOCK_KEY]})};
+}
+
+// the ONE keep rule (UC-ADMIN-05 init, UC-ADMIN-06/07 lifecycle): master tables, the named admin (an ACTIVE SYSTEM_ADMIN)
+// with its organization + parent chain, and every organization that is not a test one; isDemoOrg adds organizations to
+// delete (UC-ADMIN-07: made after the latest demo run). transientSettings: keys that never count in the kept set.
+export function keepPlanFrom({users, roles, orgs, settings, adminUserId, sha256, isDemoOrg = () => false, transientSettings = []}) {
   const admin = users.find(u => String(u.user_id) === String(adminUserId));
   const isSysAdmin = admin && admin.status === 'ACTIVE'
     && roles.some(r => String(r.user_id) === String(admin.user_id) && r.role_id === 'SYSTEM_ADMIN' && r.status === 'ACTIVE');
@@ -59,21 +70,23 @@ async function planInit({store, sha256, adminUserId}) {
   const byId = new Map(orgs.map(o => [String(o.organization_id), o]));
   const chain = new Set();
   for (let id = String(admin.org_id || ''), hops = 0; id && byId.has(id) && !chain.has(id) && hops < 50; hops++) { chain.add(id); id = String(byId.get(id).parent_id || ''); }
-  const keepOrg = o => chain.has(String(o.organization_id)) || !isTestOrganization(o);
+  const keepOrg = o => chain.has(String(o.organization_id)) || (!isTestOrganization(o) && !isDemoOrg(o));
   const keptOrgs = orgs.filter(keepOrg), deletedOrgs = orgs.filter(o => !keepOrg(o));
   const keptOrgIds = new Set(keptOrgs.map(o => String(o.organization_id)));
   const warnings = keptOrgs.filter(o => o.parent_id && !keptOrgIds.has(String(o.parent_id))).map(o => 'KEPT_ORG_PARENT_DELETED:' + o.name);
-  const keptSettings = settings.map(s => s.key).filter(k => !DROP_SETTINGS.includes(k) && k !== INIT_LOCK_KEY).sort();
+  const keptSettings = settings.map(s => s.key).filter(k => !DROP_SETTINGS.includes(k) && !transientSettings.includes(k)).sort();
   const keepSet = {adminUserId: String(admin.user_id), organizations: [...keptOrgIds].sort(), settings: keptSettings};
-  return {initialized: false, lock: read(lock), admin, keepOrg, keepSet, digest: sha256(JSON.stringify(keepSet)),
+  return {admin, keepOrg, keepSet, digest: sha256(JSON.stringify(keepSet)),
     report: {keptOrganizations: keptOrgs.map(o => o.name).sort(), deletedOrganizations: deletedOrgs.map(o => o.name).sort(), warnings,
       keptSettingKeys: keptSettings, droppedSettingKeys: settings.map(s => s.key).filter(k => DROP_SETTINGS.includes(k)).sort()}};
 }
 
-// which rows of a table go (null = the whole table is kept)
-function goes(t, plan) {
+// which rows of a table go (null = the whole table is kept). plan.keepAudit (real use): the history tables stay;
+// plan.dropSettings: more vc_settings keys that go (lifecycle work rows)
+export function goes(t, plan) {
   const me = plan.keepSet.adminUserId;
-  if (t === 'vc_settings') return r => DROP_SETTINGS.includes(r.key);
+  if (plan.keepAudit && AUDIT_TABLES.includes(t)) return null;
+  if (t === 'vc_settings') return r => DROP_SETTINGS.includes(r.key) || (plan.dropSettings || []).includes(r.key);
   if (RESET_MASTER_TABLES.includes(t)) return null;
   if (t === 'vc_users' || USER_TABLES.includes(t)) return r => String(r.user_id) !== me;
   if (t === 'vc_sessions') return r => String(r.user_id) !== me || r.status !== 'ACTIVE' || Boolean(r.revoked_at);
@@ -81,7 +94,7 @@ function goes(t, plan) {
   return () => true;
 }
 
-async function countToDelete(store, plan) {
+export async function countToDelete(store, plan) {
   const counts = {};
   for (const t of RESET_TABLES) {
     const rule = goes(t, plan);
@@ -95,7 +108,7 @@ async function countToDelete(store, plan) {
   return counts;
 }
 
-async function trashAllPhotos(media) {
+export async function trashAllPhotos(media) {
   if (!media || typeof media.trashAll !== 'function') return {status: 'NOT_AVAILABLE', trashed: 0, calls: 0};
   let trashed = 0, calls = 0;
   for (; calls < 200; calls++) { // the bridge stops after ~25 s and answers more:true (DrivePhotos.js) — loop until done

@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DTO_OPERATIONS,DTO_SCHEMAS,validateOperationPayload} from '../../../core/src/lib/api/dto/OperationPayloadValidator.js';
-import {OPERATION_PERMISSIONS,PUBLIC_OPERATIONS} from '../../../core/src/lib/api/controllers/OperationController.js';
+import {CORE_ONLY_OPERATIONS,OPERATION_PERMISSIONS,PUBLIC_OPERATIONS} from '../../../core/src/lib/api/controllers/OperationController.js';
 import {ROLE_PERMISSIONS} from '../../../core/src/lib/application/security/SessionService.js';
 import {createAcceptanceHarness} from '../support/core-harness.mjs';
 const inventory=JSON.parse(readFileSync(new URL('../../../contracts/api-inventory.v1.json',new URL('../../../gas/tests/actor-rbac-matrix.test.mjs', import.meta.url).href),'utf8'));
@@ -28,7 +28,8 @@ test('MATRIX-00 inventory = DTOs + router ops (health), no duplicates, public en
  assert.equal(new Set(declared).size,declared.length,'no duplicate operation');
  assert.equal(declared.length,DTO_OPERATIONS.length+ROUTER_OPS.length);
  assert.deepEqual(DTO_OPERATIONS.slice().sort(),declared.filter(x=>x!=='system.health').sort());
- assert.deepEqual([...publicOps].sort(),['auth.login','auth.googleLogin','campaigns.validate','photos.upload','registrations.submit'].sort());
+ // VC-ADR-068: system.mode is public on purpose (the sign-in page shows the system's mode before anyone signs in)
+ assert.deepEqual([...publicOps].sort(),['auth.login','auth.googleLogin','campaigns.validate','photos.upload','registrations.submit','system.mode'].sort());
  assert.deepEqual(Object.keys(OPERATION_PERMISSIONS).sort(),declared.filter(op=>op!=='system.health'&&!publicOps.has(op)).sort());
 });
 test('MATRIX-01 every protected route rejects missing session using a valid DTO, before doing business work',async ()=>{
@@ -66,7 +67,7 @@ test('MATRIX-02 five actor roles × every protected operation: server session, n
  console.log('RBAC '+Object.keys(actors).length+' roles × '+protectedOps().length+' operations = '+total+' checks; role-allowed='+granted+', denied='+denied);
 });
 test('MATRIX-03 anonymous public operations require correct business token or credentials, not fake role',async ()=>{
- for(const op of [...publicOps]){
+ for(const op of [...publicOps].filter(op=>!CORE_ONLY_OPERATIONS.includes(op))){ // core-only ops: core tests (LC-*)
   const h=createAcceptanceHarness();
   const r=(await h.call(op,validPayload(op)));
   assert.notEqual(r.error?.code,'UNAUTHENTICATED',op+' must not require session for public entrance');

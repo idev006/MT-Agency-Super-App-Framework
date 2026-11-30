@@ -6,6 +6,7 @@ sequenceDiagram
   participant Bridge as GAS media bridge (Drive + owner Gmail)
   participant Job as Cloud Run Job system-lifecycle
   participant GCS as Cloud Storage backup (90 days)
+  Admin->>Core: system.mode (public, every page: PREPARED / DEMO / PRODUCTION label)
   Admin->>Core: system.lifecycle.preview {kind: DEMO}
   Core->>Core: session user == P6VC_DATA_OWNER_USER_ID (else FORBIDDEN)
   Core->>DB: Read system_mode, lock, history (press limits), COUNTs, users and organizations, live sessions
@@ -42,4 +43,12 @@ sequenceDiagram
   loop Every 5 seconds until done
     Admin->>Core: system.lifecycle.status {runId}
     Core-->>Admin: phase and counts, then the demo account names (no passwords)
+  end
+  opt Change the address the codes go to (Account and security page)
+    Admin->>Core: system.ownerEmail.get
+    Admin->>Core: system.ownerEmail.requestChange {password, newEmail}
+    Core->>Bridge: mailOwner code to the OLD address, mailOwner code to the NEW address
+    Admin->>Core: system.ownerEmail.confirmChange {oldCode, newCode}
+    Core->>DB: data_owner_email = new address, audit DATA_OWNER_EMAIL_CHANGED
+    Core->>Bridge: mailOwner notice to both addresses
   end

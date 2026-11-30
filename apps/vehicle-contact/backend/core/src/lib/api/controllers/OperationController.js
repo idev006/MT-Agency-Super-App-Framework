@@ -15,6 +15,9 @@ import {createLogPolicyReader,logPolicySettings,withLogPolicyStore} from '../../
 import {createVehicleListOperations,withPrintStateStore} from '../../application/use-cases/VehicleListOperations.js';
 const permissions={
  'system.config.get':'system.settings.read','system.config.update':'system.settings.manage','system.reset.preview':'system.reset','system.reset.execute':'system.reset',
+ // VC-ADR-068: the system admin permission + the data-owner check inside the use case
+ 'system.lifecycle.preview':'system.settings.manage','system.lifecycle.requestCode':'system.settings.manage','system.lifecycle.start':'system.settings.manage','system.lifecycle.status':'system.settings.manage',
+ 'system.ownerEmail.get':'system.settings.manage','system.ownerEmail.requestChange':'system.settings.manage','system.ownerEmail.confirmChange':'system.settings.manage',
  'auth.changePassword':'session.authenticated','auth.logout':'session.authenticated','auth.session':'session.authenticated','auth.linkGoogle':'session.authenticated',
  'users.create':'users.manage','users.list':'users.manage','users.update':'users.manage','users.suspend':'users.manage','users.reactivate':'users.manage','users.resetPassword':'users.manage','users.assignRoles':'users.manage',
  'organizations.list':'organizations.read','organizations.create':'organizations.manage','organizations.update':'organizations.manage','organizations.disable':'organizations.manage','organizations.enable':'organizations.manage',
@@ -29,7 +32,9 @@ const permissions={
  'retention.listDue':'retention.read','retention.listExecutable':'retention.worker','retention.approve':'retention.delete.approve','retention.execute':'retention.worker','retention.jobStatus':'retention.read',
  'audit.query':'audit.read','audit.export':'audit.read'
 };
-const publicOps=new Set(['auth.login','auth.googleLogin','campaigns.validate','registrations.submit','photos.upload']);
+const publicOps=new Set(['auth.login','auth.googleLogin','campaigns.validate','registrations.submit','photos.upload','system.mode']);
+export const CORE_ONLY_OPERATIONS=Object.freeze(['system.mode','system.lifecycle.preview','system.lifecycle.requestCode','system.lifecycle.start',
+ 'system.lifecycle.status','system.ownerEmail.get','system.ownerEmail.requestChange','system.ownerEmail.confirmChange']);
 export const OPERATION_PERMISSIONS=Object.freeze({...permissions});
 export const PUBLIC_OPERATIONS=Object.freeze([...publicOps]);
 const safeErrors=new Set([
@@ -43,7 +48,10 @@ const safeErrors=new Set([
  'DELETION_NOT_AUTHORIZED','DELETION_RETRY_REQUIRED','BUSY','CAMPAIGN_BUSY','SCHEMA_MISMATCH','MISSING_TABLE','IDLE_POLICY_NOT_CONFIGURED',
  'INVALID_LIMIT','INVALID_PAGINATION','NO_CHANGES','ORGANIZATION_INACTIVE','PARENT_NOT_FOUND','INVALID_ORG_TYPE','INVALID_ORG_PARENT',
  'SELF_DEMOTION_DENIED','SELF_ROLE_EXPANSION_DENIED','SELF_SUSPEND_DENIED','RETENTION_POLICY_NOT_CONFIGURED','OPERATION_DISABLED','OPERATION_RECOVERY_REQUIRED',
- 'REFERENCE_DATA_INVALID','REFERENCE_DATA_BOUNDS','REFERENCE_VERSION_STALE','INVALID_REFERENCE_VALUE'
+ 'REFERENCE_DATA_INVALID','REFERENCE_DATA_BOUNDS','REFERENCE_VERSION_STALE','INVALID_REFERENCE_VALUE',
+ // VC-ADR-068
+ 'LIFECYCLE_NOT_CONFIGURED','LIFECYCLE_RATE_LIMIT','LIFECYCLE_PLAN_STALE','LIFECYCLE_CODE_INVALID','LIFECYCLE_CODE_EXPIRED','LIFECYCLE_CONFIRMATION_INVALID',
+ 'LIFECYCLE_IN_PROGRESS','LIFECYCLE_RUNNER_NOT_CONFIGURED','LIFECYCLE_RUNNER_FAILED','MAIL_UNAVAILABLE','INVALID_EMAIL','DEMO_PASSWORD_INVALID','INIT_PLAN_TOO_LARGE'
 ]);
 // VC-ADR-046: shared with the Node core facade (one source) — how an operation's session is checked, and how any error
 // becomes the public code (never an internal message).
@@ -74,6 +82,8 @@ export function createOperationController({store:rawStore,security,sessions,driv
   ...createSystemResetOperations({store,security,drivePhotos,enabled:allowSystemReset})
  },{store,security});
  delete handlers.getCampaign;
+ // VC-ADR-068: UC-ADMIN-06/07 + the system mode are answered by the Node core only (the legacy engine is test-only)
+ for(const op of CORE_ONLY_OPERATIONS)handlers[op]=()=>{throw new Error('OPERATION_DISABLED');};
  const entries=Object.keys(handlers);
  // every handler has a DTO and vice versa (system.health is answered by the Router; the inventory = DTOs + health)
  if(entries.length!==DTO_OPERATIONS.length||entries.some(op=>!DTO_OPERATIONS.includes(op))

@@ -31,6 +31,8 @@ import {registrationsListPending, registrationsDetail, registrationsReview, regi
 import {vehiclesUpdate, vehiclesCancel, contactsUpdate, changesSubmit, changesListPending, changesReview, changesListMine}
   from '../use-cases/vehicle-admin.mjs';
 import {qrIssue, qrRevoke, qrReplace, qrExport} from '../use-cases/qr-manage.mjs';
+import {systemMode, lifecyclePreview, lifecycleRequestCode, lifecycleStart, lifecycleStatus, ownerEmailGet, ownerEmailRequestChange,
+  ownerEmailConfirmChange} from '../use-cases/system-lifecycle.mjs';
 import {photosList, photosReplace, retentionListDue, retentionListExecutable, retentionApprove, retentionJobStatus, retentionExecute,
   auditQuery, auditExport} from '../use-cases/photos-retention-audit.mjs';
 import {usersCreate, usersList, usersUpdate, usersSuspend, usersReactivate, usersResetPassword, usersAssignRoles,
@@ -71,6 +73,15 @@ export const USE_CASES = Object.freeze({
   // N1a PR 3: disabled by default; execute re-checks the admin password and the current plan
   'system.reset.preview': resetPreview,
   'system.reset.execute': resetExecute,
+  // VC-ADR-068 B3: UC-ADMIN-06 / UC-ADMIN-07 (data owner only; the job is B4) + the public system mode
+  'system.mode': systemMode,
+  'system.lifecycle.preview': lifecyclePreview,
+  'system.lifecycle.requestCode': lifecycleRequestCode,
+  'system.lifecycle.start': lifecycleStart,
+  'system.lifecycle.status': lifecycleStatus,
+  'system.ownerEmail.get': ownerEmailGet,
+  'system.ownerEmail.requestChange': ownerEmailRequestChange,
+  'system.ownerEmail.confirmChange': ownerEmailConfirmChange,
   // N1b PR 1: QR history uses the core's async Firestore store.
   'qr.history': qrHistory,
   // N1b PR 2: owner-scoped vehicle list, page/count/sticker setting in one read round.
@@ -122,7 +133,9 @@ export const USE_CASES = Object.freeze({
 });
 const HEALTH_OP = 'system.health';
 const MEDIA_OPERATIONS = new Set(['vehicles.photo', 'photos.upload', 'system.reset.execute', 'registrations.review', 'registrations.photo',
-  'photos.replace', 'retention.execute']);
+  'photos.replace', 'retention.execute',
+  // VC-ADR-068 B3: the e-mail code goes through the bridge (mailOwner)
+  'system.lifecycle.requestCode', 'system.lifecycle.start', 'system.ownerEmail.requestChange', 'system.ownerEmail.confirmChange']);
 // a process memo (key → value, expires): the 645 reference rows change only through the seed installer (as the legacy, 5 min)
 export function createMemo(ttlMs = REFERENCE_CACHE_MS, nowMs = () => Date.now()) {
   const m = new Map();
@@ -138,7 +151,9 @@ const randomId = () => randomBytes(32).toString('hex'); // 64 hex, the format of
 // media: the MediaStore port (photo bridge) or a function returning it — built on the first photo request
 // passwords: the PasswordHasher port (server.mjs injects node:crypto PBKDF2); google: the Google OIDC port (none yet)
 // deriveSecret: purpose => hex HMAC-SHA256 with the auth pepper (= legacy security.deriveSecret) — registration QR tokens
+// dataOwnerUserId (P6VC_DATA_OWNER_USER_ID) + lifecycleRunner: VC-ADR-068 — the one person who may run UC-ADMIN-06/07, and the job starter
 export function createCoreFacade({store, media = null, passwords = null, google = null, resetEnabled = false, deriveSecret = null, retentionExecuteEnabled = false, health = true,
+  dataOwnerUserId = '', lifecycleRunner = null,
   memo = createMemo(), now = () => new Date().toISOString(), sha256 = sha256Hex, id = randomId, flows = FLOWS, useCases = USE_CASES}) {
   const overlap = Object.keys(useCases).filter(op => Object.prototype.hasOwnProperty.call(flows, op));
   if (overlap.length) throw new Error('OPERATION_IN_FLOWS_AND_USE_CASES:' + overlap.join(','));
@@ -178,7 +193,7 @@ export function createCoreFacade({store, media = null, passwords = null, google 
           : await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: OPERATION_PERMISSIONS[op], ...authOptionsFor(op)}, {sha256, now}), {store: s});
         const media = MEDIA_OPERATIONS.has(op) && (op !== 'system.reset.execute' || resetEnabled) ? mediaOf() : null;
         const result = own(useCases) ? await useCases[op](payload, principal, {store: s, now, id, sha256, media, logs,
-            passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, refreshLogPolicy: () => { policy.at = -Infinity; }})
+            passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, dataOwnerUserId, lifecycleRunner, refreshLogPolicy: () => { policy.at = -Infinity; }})
           : await runFlowAsync(flows[op](payload, principal, {now, id, sha256}), {store: s, passwords, google, memo, media});
         return apiSuccess(result, requestId);
       } catch (e) {

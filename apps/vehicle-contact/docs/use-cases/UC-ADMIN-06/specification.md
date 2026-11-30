@@ -1,10 +1,10 @@
 # UC-ADMIN-06 — Init for presentation (demo data, repeatable)
-**Status:** DESIGN_APPROVED; NOT_BUILT
+**Status:** API_BUILT; JOB_AND_SCREEN_PENDING
 **Actor:** systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app
 
 ## 1. Authority and scope
 - Design brief: [BRIEF_DEMO_AND_PRODUCTION_INIT_20261130](../../briefs/BRIEF_DEMO_AND_PRODUCTION_INIT_20261130.md) (v6: §2 design, §3 sequence, §11 review, §14 press limits and backup, §16 UI/UX) and its mockup. Decision: VC-ADR-068.
-- Job: `system-lifecycle` (Cloud Run Job, own service account `p6vc-lifecycle-job`; it acts only on a single-use work order the core writes after the e-mail code). Planned API (B3, not in the inventory yet): `system.lifecycle.preview`, `system.lifecycle.requestCode`, `system.lifecycle.start`, `system.lifecycle.status` (data owner only) and the public `system.mode`.
+- Job: `system-lifecycle` (Cloud Run Job, own service account `p6vc-lifecycle-job`; it acts only on a single-use work order the core writes after the e-mail code). API (B3, backend 0.9.84): `system.mode`, `system.lifecycle.preview`, `system.lifecycle.requestCode`, `system.lifecycle.start`, `system.lifecycle.status`, `system.ownerEmail.get`, `system.ownerEmail.requestChange`, `system.ownerEmail.confirmChange` — data owner only (`system.mode` public). The job `system-lifecycle` (B4) and the screen (B5) are still to come: start answers LIFECYCLE_RUNNER_NOT_CONFIGURED until B4.
 - The one-time job `system-init` (UC-ADMIN-05) and its GitHub workflow stay as the emergency path; UC-ADMIN-04 (test-data reset) stays off.
 - Diagram source: [sequence.mmd](sequence.mmd).
 
@@ -55,6 +55,7 @@ sequenceDiagram
   participant Bridge as GAS media bridge (Drive + owner Gmail)
   participant Job as Cloud Run Job system-lifecycle
   participant GCS as Cloud Storage backup (90 days)
+  Admin->>Core: system.mode (public, every page: PREPARED / DEMO / PRODUCTION label)
   Admin->>Core: system.lifecycle.preview {kind: DEMO}
   Core->>Core: session user == P6VC_DATA_OWNER_USER_ID (else FORBIDDEN)
   Core->>DB: Read system_mode, lock, history (press limits), COUNTs, users and organizations, live sessions
@@ -91,5 +92,13 @@ sequenceDiagram
   loop Every 5 seconds until done
     Admin->>Core: system.lifecycle.status {runId}
     Core-->>Admin: phase and counts, then the demo account names (no passwords)
+  end
+  opt Change the address the codes go to (Account and security page)
+    Admin->>Core: system.ownerEmail.get
+    Admin->>Core: system.ownerEmail.requestChange {password, newEmail}
+    Core->>Bridge: mailOwner code to the OLD address, mailOwner code to the NEW address
+    Admin->>Core: system.ownerEmail.confirmChange {oldCode, newCode}
+    Core->>DB: data_owner_email = new address, audit DATA_OWNER_EMAIL_CHANGED
+    Core->>Bridge: mailOwner notice to both addresses
   end
 ```

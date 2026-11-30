@@ -80,6 +80,20 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    if(r.ok){assert.equal(r.data.phrase,'RESET P6VC');assert.match(r.data.planDigest,/^[a-f0-9]{64}$/);assert.ok(r.data.keptByTable.vc_reference_values>0,'master kept');}
    else assert.ok(['OPERATION_DISABLED','RESET_PLAN_TOO_LARGE'].includes(r.error?.code),r.error?.code);
   });
+  // VC-ADR-068 B3: the system mode is public; the lifecycle / code-address operations belong to the data owner only — the
+  // automation admin is NOT the data owner, so each is refused before anything is read, written or mailed (safe on any host)
+  await test('SYSTEM.MODE','system.mode',async()=>{
+   const r=await request('system.mode',{});
+   assert.equal(r.ok,true,r.error?.code);assert.ok(['DEVELOPMENT','PREPARED','DEMO','PRODUCTION'].includes(r.data.mode),r.data.mode);
+  });
+  for(const [name,op,payload] of [['SYSTEM.LIFECYCLE.PREVIEW','system.lifecycle.preview',{kind:'DEMO'}],
+   ['SYSTEM.LIFECYCLE.REQUEST_CODE','system.lifecycle.requestCode',{kind:'DEMO',planDigest:'0'.repeat(64),password:'not-the-password'}],
+   ['SYSTEM.LIFECYCLE.START','system.lifecycle.start',{kind:'DEMO',planDigest:'0'.repeat(64),confirmation:'x',code:'000000'}],
+   ['SYSTEM.LIFECYCLE.STATUS','system.lifecycle.status',{runId:'no-such-run'}],['SYSTEM.OWNER_EMAIL.GET','system.ownerEmail.get',{}],
+   ['SYSTEM.OWNER_EMAIL.REQUEST_CHANGE','system.ownerEmail.requestChange',{password:'not-the-password',newEmail:'nobody@example.org'}],
+   ['SYSTEM.OWNER_EMAIL.CONFIRM_CHANGE','system.ownerEmail.confirmChange',{oldCode:'000000',newCode:'000000'}]])
+   await test(name,op,async()=>{const r=await request(op,payload,adminToken);
+    assert.ok(r.ok===false&&['FORBIDDEN','LIFECYCLE_NOT_CONFIGURED'].includes(r.error?.code),'EXPECTED_REFUSED_GOT_'+(r.error?.code||r.ok));});
   await test('SYSTEM.RESET.EXECUTE','system.reset.execute',async()=>{
    const r=await request('system.reset.execute',{confirmation:'NOT THE PHRASE',password:'x',planDigest:'0'.repeat(64)},adminToken);
    assert.equal(r.ok,false);assert.ok(['RESET_CONFIRMATION_INVALID','OPERATION_DISABLED'].includes(r.error?.code),r.error?.code);
