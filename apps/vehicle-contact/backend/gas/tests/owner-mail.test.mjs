@@ -15,12 +15,16 @@ function fakeMail({quota = 100} = {}) {
 }
 const session = email => ({getEffectiveUser: () => ({getEmail: () => email})});
 
-test('MAIL-01 mail goes to the script owner only; plain text without links; quota and owner checked; address masked', () => {
+test('MAIL-01 mail goes to the script owner, or to ONE verified address the core passes; plain text, no links; quota checked; masked', () => {
   const mailApp = fakeMail(), m = createOwnerMail({mailApp, session: session('owner.p6@gmail.com')});
   assert.deepEqual(m.send({subject: 'P6VC รหัสยืนยัน', body: 'รหัส 123456 ใช้ได้ 10 นาที'}), {sent: true, to: 'o***@gmail.com'});
   assert.deepEqual(mailApp.sent, [{to: 'owner.p6@gmail.com', subject: 'P6VC รหัสยืนยัน', body: 'รหัส 123456 ใช้ได้ 10 นาที'}]);
-  assert.equal(m.send({subject: 's', body: 'b', to: 'attacker@example.com'}).to, 'o***@gmail.com', 'a caller cannot choose the address');
-  assert.equal(mailApp.sent.at(-1).to, 'owner.p6@gmail.com');
+  // approved 2026-11-30: the data owner's verified address (B3) may be passed; one plain address only
+  assert.equal(m.send({subject: 's', body: 'b', to: ' New.Owner@Example.ORG '}).to, 'n***@example.org');
+  assert.equal(mailApp.sent.at(-1).to, 'new.owner@example.org');
+  assert.equal(m.send({subject: 's', body: 'b', to: ''}).to, 'o***@gmail.com', 'empty → the script owner');
+  for (const to of ['a@b.org, c@d.org', 'Name <a@b.org>', 'no-at-sign', 'a@b', 'a@b.org;c@d.org', 'x'.repeat(250) + '@b.org'])
+    assert.throws(() => m.send({subject: 's', body: 'b', to}), /INVALID_MAIL/, to);
   for (const bad of [{subject: '', body: 'b'}, {subject: 's', body: ''}, {subject: 'x'.repeat(121), body: 'b'}, {subject: 's', body: 'x'.repeat(2001)},
     {subject: 's', body: 'กดที่ https://evil.example'}, {subject: 'www.evil.example', body: 'b'}])
     assert.throws(() => m.send(bad), /INVALID_MAIL/);
@@ -53,6 +57,8 @@ test('MAIL-03 the core gateway sends exactly {subject, body} to mailOwner and {}
   const http = {request: async ({body}) => { const r = JSON.parse(body); calls.push([r.op, r.args]); return {json: {ok: true, data: {sent: true}, error: null}}; }};
   const g = createMediaBridgeGateway({http, secret: SECRET});
   await g.mailOwner('หัวข้อ', 'เนื้อหา');
+  await g.mailOwner('หัวข้อ', 'เนื้อหา', 'owner@example.org');
   await g.mailStatus();
-  assert.deepEqual(calls, [['mailOwner', {subject: 'หัวข้อ', body: 'เนื้อหา'}], ['mailStatus', {}]]);
+  assert.deepEqual(calls, [['mailOwner', {subject: 'หัวข้อ', body: 'เนื้อหา'}], ['mailOwner', {subject: 'หัวข้อ', body: 'เนื้อหา', to: 'owner@example.org'}],
+    ['mailStatus', {}]]);
 });

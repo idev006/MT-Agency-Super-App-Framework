@@ -24,7 +24,8 @@ export function createMediaBridgeGateway({http, secret, idempotent = [], now = (
     organize: req => call('organize', req), // VC-ADR-050
     stat: refs => call('stat', {refs}),
     // VC-ADR-068 B2: mail to the Apps Script owner only (the address never leaves Google)
-    mailOwner: (subject, body) => call('mailOwner', {subject, body}),
+    // to: the data owner's verified address (B3); empty → the Apps Script owner
+    mailOwner: (subject, body, to = '') => call('mailOwner', to ? {subject, body, to} : {subject, body}),
     mailStatus: () => call('mailStatus', {})
   });
 }
