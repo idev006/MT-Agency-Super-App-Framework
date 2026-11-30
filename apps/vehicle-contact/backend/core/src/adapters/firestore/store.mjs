@@ -6,9 +6,10 @@
 // than once (Firestore retries a contended transaction), so it must not have side effects outside the store it is given.
 import {createFirestoreRules, SEQ_FIELD, MAX_LIMIT} from '../../lib/infrastructure/persistence/firestore/FirestoreRules.js';
 
-export function createFirestoreStoreAsync({gateway}) {
+// clientIp: () => the current request's source IP (VC-ADR-064; the HTTP entry's request context) — stamped on history rows
+export function createFirestoreStoreAsync({gateway, clientIp = () => ''}) {
   if (!gateway) throw new Error('STORAGE_NOT_CONFIGURED');
-  const R = createFirestoreRules();
+  const R = createFirestoreRules(undefined, {clientIp});
   const {columns, primaryKey, whereOf, checkLimit, strip, mapCommitError, checkPatch, isPk} = R;
 
   function build(gw) {

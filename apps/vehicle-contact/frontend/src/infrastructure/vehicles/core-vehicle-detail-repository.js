@@ -18,7 +18,7 @@ export function mapVehicle360(data) {
     out.retention = data.retention ? Object.freeze({ status: t(data.retention.status), dueAt: t(data.retention.dueAt), approvedAt: t(data.retention.approvedAt),
       approvedByName: t(data.retention.approvedByName), legalHold: data.retention.legalHold === true }) : null
   }
-  if (Array.isArray(data?.accessLog)) out.accessLog = data.accessLog.map((a) => Object.freeze({ at: t(a.at), actorName: t(a.actorName), source: t(a.source), result: t(a.result) }))
+  if (Array.isArray(data?.accessLog)) out.accessLog = data.accessLog.map((a) => Object.freeze({ at: t(a.at), actorName: t(a.actorName), source: t(a.source), result: t(a.result), ip: t(a.ip) }))
   return Object.freeze(out)
 }
 

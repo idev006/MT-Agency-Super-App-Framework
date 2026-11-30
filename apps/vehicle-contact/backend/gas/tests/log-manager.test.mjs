@@ -22,7 +22,7 @@ test('LM-01 default manager: the five kinds, Firestore sink adds expire_at, othe
   w.insert('vc_lookup_audit', {lookup_source: 'PHOTO', created_at: NOW}); // PHOTO off by default
   w.insert('vc_vehicles', {vehicle_id: 'v1'});
   assert.deepEqual(s.rows.map(([t]) => t), ['vc_lookup_audit', 'vc_vehicles']);
-  assert.equal(s.rows[0][1].expire_at, '2027-11-26T00:00:00.000Z');
+  assert.equal(s.rows[0][1].expire_at, '2027-02-24T00:00:00.000Z'); // LOOKUP default 90 days (VC-ADR-064)
   assert.equal('expire_at' in s.rows[1][1], false);
   const noTtl = memStore({ttl: false});
   m.wrapStore(noTtl).insert('vc_lookup_audit', {lookup_source: 'PLATE', created_at: NOW});

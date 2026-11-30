@@ -266,8 +266,8 @@ const currentSlot = computed(() => vehicle.value.photos.find((p) => p.photoId ==
       <div class="card-body gap-3 p-5">
         <p class="text-sm text-base-content/80">ผู้ที่ค้นหาหรือเปิดดูรถคันนี้ ล่าสุด {{ extras.accessLog.length }} ครั้ง (เห็นเฉพาะผู้ดูแลระบบ)</p>
         <div class="p6-table-wrap"><table class="p6-table" aria-label="ประวัติการเข้าดู">
-          <thead><tr><th>เมื่อ</th><th>ผู้ใช้</th><th>ช่องทาง</th></tr></thead>
-          <tbody><tr v-for="(a, i) in extras.accessLog" :key="i"><td class="whitespace-nowrap">{{ when(a.at) }}</td><td>{{ a.actorName || '—' }}</td><td>{{ SOURCE_LABELS[a.source] || a.source }}</td></tr></tbody>
+          <thead><tr><th>เมื่อ</th><th>ผู้ใช้</th><th>ช่องทาง</th><th>IP</th></tr></thead>
+          <tbody><tr v-for="(a, i) in extras.accessLog" :key="i"><td class="whitespace-nowrap">{{ when(a.at) }}</td><td>{{ a.actorName || '—' }}</td><td>{{ SOURCE_LABELS[a.source] || a.source }}</td><td class="p6-col-code" data-access-ip>{{ a.ip || '—' }}</td></tr></tbody>
         </table></div>
       </div>
     </section>

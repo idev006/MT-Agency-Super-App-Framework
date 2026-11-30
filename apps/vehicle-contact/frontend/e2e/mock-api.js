@@ -74,7 +74,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       registration: { status: 'APPROVED', submittedAt: at(-130), reviewedAt: v.createdAt, reviewedByName: 'ผู้ดูแลระบบทดสอบ', campaignName: campaigns[0].name, viaCampaign: true },
       changeRequests: [{ status: 'APPROVED', submittedAt: at(-25), submittedByName: 'นายทดสอบ ระบบ', reviewedAt: at(-20), reviewedByName: 'เจ้าหน้าที่ 1', fields: ['contactName', 'contactPhone'] }],
       retention: null,
-      accessLog: Array.from({ length: 6 }, (_, i) => ({ at: at(-i * 7), actorName: i % 2 ? 'เจ้าหน้าที่ 1' : 'ผู้ดูแลระบบทดสอบ', source: ['DETAIL', 'LOOKUP', 'QR'][i % 3], result: 'FOUND' })),
+      accessLog: Array.from({ length: 6 }, (_, i) => ({ at: at(-i * 7), actorName: i % 2 ? 'เจ้าหน้าที่ 1' : 'ผู้ดูแลระบบทดสอบ', source: ['DETAIL', 'LOOKUP', 'QR'][i % 3], result: 'FOUND', ip: i === 5 ? '' : '198.51.100.' + (10 + i) })),
     } : {}),
   })
 
@@ -155,7 +155,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       return v ? detail(v, false) : null
     },
     'vehicles.photo': (p) => ({ photoId: p.photoId, slot: 'FRONT', mimeType: 'image/png', base64Image: PNG }),
-    'audit.query': (p) => page(Array.from({ length: 23 }, (_, i) => ({ type: i % 2 ? 'LOOKUP' : 'CHANGE', eventId: CODE(i + 1), actorId: CODE(90), vehicleId: CODE(91), entityId: CODE(92), action: i % 2 ? 'DETAIL' : 'REGISTRATION_APPROVED', at: at(-i) })), p),
+    'audit.query': (p) => page(Array.from({ length: 23 }, (_, i) => ({ type: i % 2 ? 'LOOKUP' : 'CHANGE', eventId: CODE(i + 1), actorId: CODE(90), vehicleId: CODE(91), entityId: CODE(92), action: i % 2 ? 'DETAIL' : 'REGISTRATION_APPROVED', at: at(-i), ip: i === 22 ? '' : '203.0.113.' + (1 + i) })), p),
     'registrations.listPending': (p) => page([], p),
     'changes.listPending': (p) => page([], p),
     'retention.listDue': (p) => page([], p),

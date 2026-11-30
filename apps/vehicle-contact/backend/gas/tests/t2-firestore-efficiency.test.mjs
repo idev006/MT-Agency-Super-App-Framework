@@ -111,3 +111,29 @@ test('T2-06 the runtime always uses the (default) database (free tier); a stale 
   assert.ok(fsCalls.length && fsCalls.every(u => u.includes('/databases/(default)/')), 'never the named database');
   assert.ok(inspectScriptProperties({VEHICLE_FIRESTORE_DATABASE_ID: 'p6vc-us'}).retiredPresent.includes('VEHICLE_FIRESTORE_DATABASE_ID'));
 });
+
+// VC-ADR-064: an index exemption must never hit a field the code filters on IN THAT COLLECTION. The queried fields are read
+// from the code itself (every {name: 'vc_x', ... filter: {...}} request and every store.list/one/count/newest('vc_x', {...}))
+// plus every composite-index field, so a new query on an exempted field fails here, not in production.
+import {readdirSync, readFileSync, statSync} from 'node:fs';
+import {join, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+test('T2-07 index exemptions never cover a field the code filters on in that collection (read from the code)', () => {
+  const here = dirname(fileURLToPath(import.meta.url)), src = join(here, '../../core/src');
+  const files = []; const walk = d => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (/\.(m?js)$/.test(n)) files.push(p); } };
+  walk(src);
+  const queried = new Map(), add = (coll, body) => { const keys = [...body.matchAll(/([A-Za-z_][A-Za-z0-9_]*)\s*:/g)].map(m => m[1]);
+    if (!queried.has(coll)) queried.set(coll, new Set()); for (const k of keys) queried.get(coll).add(k); };
+  for (const f of files) {
+    const code = readFileSync(f, 'utf8');
+    for (const m of code.matchAll(/name\s*:\s*'(vc_[a-z_]+)'[^{}]*?filter\s*:\s*\{([^{}]*)\}/g)) add(m[1], m[2]);
+    for (const m of code.matchAll(/\.(?:list|one|count|newest)\(\s*'(vc_[a-z_]+)'\s*,\s*\{([^{}]*)\}/g)) add(m[1], m[2]);
+  }
+  const indexes = JSON.parse(readFileSync(join(here, '../../../contracts/firestore-indexes.v1.json'), 'utf8'));
+  for (const ix of indexes.indexes || indexes) add(ix.collection || ix.collectionGroup, (ix.fields || []).map(x => x.fieldPath + ':').join(' '));
+  assert.ok(queried.get('vc_lookup_audit')?.has('vehicle_id'), 'the scan finds real queries');
+  const hits = FIELD_SSOT.indexExemptions.filter(x => queried.get(x.collection)?.has(x.field)).map(x => x.collection + '.' + x.field);
+  assert.deepEqual(hits, [], 'exempted but queried');
+  for (const t of ['vc_security_events', 'vc_lookup_audit', 'vc_change_audit'])
+    assert.ok(FIELD_SSOT.indexExemptions.some(x => x.collection === t && x.field === 'client_ip'), t + '.client_ip is not indexed');
+});

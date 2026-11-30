@@ -15,8 +15,13 @@ export const TTL_RULES = Object.freeze({
   vc_operation_journal: Object.freeze({from: 'created_at', days: 180})
 });
 export const MAX_LIMIT = 5000;
+// VC-ADR-064 (Computer-Related Crime Act s.26): every row of these history tables carries the request's source IP.
+// The store adds it on insert from the request context it was given (the core's HTTP entry); a row that already has
+// client_ip, or a write outside a request (jobs, tests), is left as it is.
+export const CLIENT_IP_FIELD = 'client_ip';
+export const CLIENT_IP_TABLES = Object.freeze(['vc_security_events', 'vc_lookup_audit', 'vc_change_audit']);
 
-export function createFirestoreRules(schema = DATABASE_SCHEMA) {
+export function createFirestoreRules(schema = DATABASE_SCHEMA, {clientIp = () => ''} = {}) {
   const columns = name => {
     if (!Object.prototype.hasOwnProperty.call(schema.tables, name)) throw new Error('UNKNOWN_TABLE');
     return schema.tables[name].columns;
@@ -31,6 +36,11 @@ export function createFirestoreRules(schema = DATABASE_SCHEMA) {
     if (doc[TTL_FIELD]) { const t = new Date(doc[TTL_FIELD]); if (!Number.isFinite(t.getTime())) throw new Error('INVALID_EXPIRY'); return {...doc, [TTL_FIELD]: t}; }
     const r = TTL_RULES[name]; if (!r) return doc; const base = Date.parse(doc[r.from]);
     return Number.isFinite(base) ? {...doc, [TTL_FIELD]: new Date(base + r.days * 86400000)} : doc;
+  };
+  const withClientIp = (name, data) => {
+    if (!CLIENT_IP_TABLES.includes(name) || data[CLIENT_IP_FIELD] !== undefined) return data;
+    const ip = String(clientIp() || '');
+    return ip ? {...data, [CLIENT_IP_FIELD]: ip} : data;
   };
   // W1a: _seq is a time-ordered integer (epoch-ms*1000 + per-process counter): strictly increasing within a process,
   // time-ordered across processes, no counter read (an insert is ONE commit), below 2^53. Ordering only, never identity.
@@ -48,7 +58,7 @@ export function createFirestoreRules(schema = DATABASE_SCHEMA) {
   // a create write for an insert (exists:false precondition is the gateway's job)
   const createWrite = (name, data) => {
     const cols = columns(name); checkRequired(cols, data);
-    return {type: 'create', coll: name, id: String(data[primaryKey(name)]), fields: withTtl(name, {...data, [SEQ_FIELD]: nextSeq()})};
+    return {type: 'create', coll: name, id: String(data[primaryKey(name)]), fields: withTtl(name, {...withClientIp(name, data), [SEQ_FIELD]: nextSeq()})};
   };
   // writeMany op → gateway write
   const manyWrite = o => {

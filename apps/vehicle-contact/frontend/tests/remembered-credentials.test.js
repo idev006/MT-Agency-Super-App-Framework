@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadRememberedCredentials, saveRememberedCredentials } from '../src/application/auth/remembered-credentials.js'
+import { forgetRememberedUsername, loadRememberedCredentials, saveRememberedCredentials } from '../src/application/auth/remembered-credentials.js'
 
 function memoryStorage(initial = {}) {
   const data = new Map(Object.entries(initial))
@@ -25,5 +25,13 @@ describe('remembered credentials: username only, never a password', () => {
     const storage = memoryStorage({ 'p6vc-remembered-username': 'staff', 'p6vc-poc-remembered-password': 'old-secret' })
     expect(loadRememberedCredentials(storage)).toEqual({ username: 'staff', rememberUsername: true })
     expect(storage.data.has('p6vc-poc-remembered-password')).toBe(false)
+  })
+  it('U12 (VC-ADR-064): a refused remembered username is forgotten; another name or nothing remembered is left alone', () => {
+    const storage = memoryStorage({ 'p6vc-remembered-username': 'admin' })
+    expect(forgetRememberedUsername('someone-else', storage)).toBe(false)
+    expect(storage.data.get('p6vc-remembered-username')).toBe('admin')
+    expect(forgetRememberedUsername('admin', storage)).toBe(true)
+    expect(loadRememberedCredentials(storage)).toEqual({ username: '', rememberUsername: false })
+    expect(forgetRememberedUsername('admin', storage)).toBe(false)
   })
 })
