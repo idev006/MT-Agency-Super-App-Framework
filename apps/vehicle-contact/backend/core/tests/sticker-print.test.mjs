@@ -1,24 +1,26 @@
 // VC-ADR-070: the print-shop profiles + sticker sizes are a system-admin setting (vc_settings sticker_print), audited,
 // strict ranges; a size an active person type uses cannot be removed; person types accept any whole size in SIZE_RANGE.
+// Profile v2: printed border, frame, padding, margin, cut position; a stored v1 row is upgraded on read.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError} from './support/core-harness.mjs';
-import {STICKER_PRINT_DEFAULTS, STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint} from '../src/lib/domain/policies/StickerPrintPolicy.js';
+import {STICKER_PRINT_DEFAULTS, STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint, upgradeProfile} from '../src/lib/domain/policies/StickerPrintPolicy.js';
 import {DEFAULT_STICKER_CATEGORIES, parseStickerCategories} from '../src/lib/domain/policies/StickerCategoryPolicy.js';
 
-const shopB = {id: 'shop-b-a3', name: 'ร้าน B แผ่น A3', rollWidthMm: 330, maxLengthMm: 480, gapMm: 2, bleedMm: 1.5, corner: 'SQUARE',
-  cornerRadiusMm: 0, cutLine: 'SPOT', spotName: 'CutContour', lineStyle: 'DASHED', lineWidthPt: 0.5, registrationMarks: true, pricePerSqm: 180};
+const shopB = {...STICKER_PRINT_DEFAULTS.profiles[0], id: 'shop-b-a3', name: 'ร้าน B แผ่น A3', rollWidthMm: 330, maxLengthMm: 480, marginMm: 2,
+  paddingMm: 1.5, corner: 'SQUARE', cornerRadiusMm: 0, borderMm: 0.75, borderHex: '#1a1a1a', cutPosition: 'CENTER', cutLine: 'SPOT',
+  lineStyle: 'DASHED', lineWidthPt: 0.5, frame: true, frameCut: true, registrationMarks: true, pricePerSqm: 180};
 const next = {sizes: [10, 5, 8], profiles: [STICKER_PRINT_DEFAULTS.profiles[0], shopB], defaultProfileId: 'shop-b-a3'};
 const stored = h => { const r = h.read('vc_settings').find(x => x.key === STICKER_PRINT_KEY); return r ? JSON.parse(r.value) : null; };
 
-test('SP-01 defaults before anything is stored: sizes 5/8/10, one 120 cm roll profile, plain magenta solid line', async () => {
+test('SP-01 defaults before anything is stored: sizes 5/8/10, the 120 cm roll, 1 mm black border outside the artwork (the cut guide), no cut path, frame, padding 2, margin 3', async () => {
   const h = createAcceptanceHarness();
   const got = assertOk(assert, await h.as('sys', 'system.config.get', {}), 'get')[STICKER_PRINT_KEY];
   assert.deepEqual(got, STICKER_PRINT_DEFAULTS);
   assert.deepEqual(got.sizes, [5, 8, 10]);
-  assert.equal(got.profiles[0].rollWidthMm, 1200);
-  assert.equal(got.profiles[0].cutLine, 'MAGENTA');
-  assert.equal(got.profiles[0].lineStyle, 'SOLID');
+  assert.deepEqual(Object.fromEntries(['rollWidthMm', 'borderMm', 'borderHex', 'cutPosition', 'frame', 'frameCut', 'paddingMm', 'marginMm', 'cutLine', 'lineStyle']
+    .map(k => [k, got.profiles[0][k]])), {rollWidthMm: 1200, borderMm: 1, borderHex: '#000000', cutPosition: 'OUTER', frame: true, frameCut: false,
+    paddingMm: 2, marginMm: 3, cutLine: 'NONE', lineStyle: 'SOLID'});
   assert.equal(readStickerPrint({value: '{broken'}), STICKER_PRINT_DEFAULTS, 'an unreadable row reads as the defaults');
 });
 
@@ -30,7 +32,7 @@ test('SP-02 a system admin saves profiles + sizes; stored sorted; audited before
   assert.deepEqual(stored(h).profiles[1], shopB);
   const audit = h.read('vc_change_audit').find(r => r.action === 'STICKER_PRINT_UPDATED');
   assert.match(audit.redacted_summary, /default=roll-120.*-> .*default=shop-b-a3/);
-  assert.match(audit.redacted_summary, /shop-b-a3:330x480,gap=2,bleed=1.5,square,spot=CutContour,dashed 0.5pt,marks/);
+  assert.match(audit.redacted_summary, /shop-b-a3:330x480,margin=2,pad=1.5,square,border=0.75#1a1a1a,cut=center,spot=CutContour,dashed 0.5pt,frame=0.25\/r5\+cut,marks/);
   assertError(assert, await h.as('reg', 'system.config.update', {values: {[STICKER_PRINT_KEY]: next}}), 'FORBIDDEN', 'not an admin');
 });
 
@@ -42,10 +44,11 @@ test('SP-03 out-of-range or wrong-shape values are refused and the stored value 
     {...next, sizes: []}, {...next, sizes: [5, 8, 10, 12, 15]}, {...next, sizes: [5, 5, 8]}, {...next, sizes: [3, 5, 8]}, {...next, sizes: [5, 8, 16]},
     {...next, sizes: [5, 8.5]}, {...next, defaultProfileId: 'nope'}, {...next, profiles: []}, {...next, profiles: [p, p]}, {...next, extra: 1},
     {sizes: next.sizes, profiles: next.profiles},
-    ...[{rollWidthMm: 200}, {rollWidthMm: 1700}, {maxLengthMm: 6000}, {gapMm: 0.5}, {gapMm: 2.3}, {bleedMm: 6}, {cornerRadiusMm: 11},
-      {corner: 'SQUARE', cornerRadiusMm: 3}, {corner: 'OVAL'}, {cutLine: 'RED'}, {spotName: ''}, {spotName: '=cmd'}, {lineStyle: 'DOTTED'},
-      {lineWidthPt: 0}, {lineWidthPt: 3}, {registrationMarks: 'yes'}, {pricePerSqm: -1}, {name: '=HYPERLINK()'}, {name: ''}, {id: 'Shop B'},
-      {colour: 'x'}].map(x => ({...next, profiles: [{...p, ...x}], defaultProfileId: p.id}))
+    ...[{rollWidthMm: 200}, {rollWidthMm: 1700}, {maxLengthMm: 6000}, {marginMm: 21}, {marginMm: 2.3}, {paddingMm: 11}, {bleedMm: 6}, {cornerRadiusMm: 11},
+      {corner: 'ROUND', cornerRadiusMm: 11}, {cornerRadiusMm: 3}, {corner: 'OVAL'}, {borderMm: 4}, {borderMm: 0.3}, {borderHex: 'black'},
+      {cutPosition: 'MIDDLE'}, {cutPosition: 'INNER'}, {cutLine: 'RED'}, {spotName: ''}, {spotName: '=cmd'}, {lineStyle: 'DOTTED'}, {lineWidthPt: 0}, {lineWidthPt: 3},
+      {frame: 'yes'}, {frameBorderMm: 3.5}, {frameBorderMm: 0.33}, {frameRadiusMm: 21}, {frameLineWidthPt: 0.25}, {frameHex: '#zzzzzz'}, {frame: false, frameCut: true}, {registrationMarks: 'yes'}, {pricePerSqm: -1},
+      {name: '=HYPERLINK()'}, {name: ''}, {id: 'Shop B'}, {gapMm: 3}].map(x => ({...next, profiles: [{...p, ...x}], defaultProfileId: p.id}))
   ];
   for (const bad of bads)
     assertError(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: bad}}), 'INVALID_REQUEST', JSON.stringify(bad).slice(0, 120));
@@ -65,4 +68,18 @@ test('SP-04 a size an active person type uses cannot be removed; person types ta
   assert.equal(parseStickerCategories(ten.map(c => ({...c, size: 15})))[0].size, 15);
   // an inactive type does not hold a size
   assert.deepEqual(parseStickerPrint({...next, sizes: [5]}, []).sizes, [5]);
+});
+
+test('SP-05 a stored v1 row (live since 0.9.91: gapMm, bleed, no border / frame) is upgraded on read and prints as before', async () => {
+  const v1 = {id: 'roll-120', name: 'ม้วน 120 ซม.', rollWidthMm: 1200, maxLengthMm: 1000, gapMm: 3, bleedMm: 2, corner: 'ROUND', cornerRadiusMm: 3,
+    cutLine: 'MAGENTA', spotName: 'CutContour', lineStyle: 'SOLID', lineWidthPt: 0.25, registrationMarks: false, pricePerSqm: null};
+  const h = createAcceptanceHarness();
+  h.store.insert('vc_settings', {key: STICKER_PRINT_KEY, value: JSON.stringify({sizes: [5, 8, 10], profiles: [v1], defaultProfileId: 'roll-120'}), updated_by: 't', updated_at: 't'});
+  const got = assertOk(assert, await h.as('sys', 'system.config.get', {}), 'get')[STICKER_PRINT_KEY].profiles[0];
+  assert.deepEqual({margin: got.marginMm, pad: got.paddingMm, bleed: got.bleedMm, border: got.borderMm, frame: got.frame, has: 'gapMm' in got},
+    {margin: 3, pad: 0, bleed: 2, border: 0, frame: false, has: false});
+  assert.equal(upgradeProfile(got), got, 'a v2 profile is left as it is');
+  // the next save stores v2 (the web app sends what it read)
+  assertOk(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {sizes: [5, 8, 10], profiles: [got], defaultProfileId: 'roll-120'}}}), 'save v2');
+  assert.equal(stored(h).profiles[0].marginMm, 3);
 });
