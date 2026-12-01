@@ -125,11 +125,11 @@ export function* photoUploadFlow(p, a, deps) {
   const [first, policyRow, publicRow] = yield {reads: [campaignRead(p.campaignToken, deps), photoPolicyRead, publicRegistrationRead]};
   const campaign = checkCampaign(first, deps);
   // VC-ADR-071 finding 2: the public path is limited per IP on uploads too (Drive must not fill up with junk)
-  let rateWrites = [];
+  let rateWrites = [], buckets = [];
   if (!a) {
     const setting = readPublicRegistration(publicRow);
     assertPublicOpen(setting, campaign);
-    const buckets = rateBuckets('u', deps.ipDigest, deps.now(), setting);
+    buckets = rateBuckets('u', deps.ipDigest, deps.now(), setting);
     rateWrites = rateCheck(buckets, yield {reads: rateReads(buckets)}, deps.now());
   }
   if (!PHOTO_SLOTS.includes(p.slot)) throw new Error('INVALID_SLOT');
@@ -144,7 +144,15 @@ export function* photoUploadFlow(p, a, deps) {
     if (staged >= maxUploads) throw new Error('PHOTO_UPLOAD_LIMIT');
     yield {insert: {table: 'vc_photo_staging', row: {photo_id: photoId, campaign_id: current.campaign_id, slot: p.slot, storage_ref: item.storage_ref,
       mime_type: item.mime_type, size_bytes: item.size_bytes, status: 'STAGED', created_at: deps.now(), used_at: ''}}};
-    if (rateWrites.length) yield {writeMany: rateWrites};
+    // the photos of one request go up TOGETHER (live proof 2026-12-01): two uploads may both create the counter row →
+    // DUPLICATE_KEY for the second; re-read the counters and add one again (a soft limit: a lost +1 under a race is fine)
+    for (let attempt = 1; rateWrites.length; attempt++) {
+      try { yield {writeMany: rateWrites}; break; }
+      catch (e) {
+        if (!e || e.message !== 'DUPLICATE_KEY' || attempt >= 4) throw e;
+        rateWrites = rateCheck(buckets, yield {reads: rateReads(buckets)}, deps.now());
+      }
+    }
     return {photoId, slot: p.slot};
   } catch (e) {
     try { yield {mediaTrash: {ref: item.storage_ref}}; } catch { /* orphan needs operational reconciliation (housekeeping trashes it) */ }
