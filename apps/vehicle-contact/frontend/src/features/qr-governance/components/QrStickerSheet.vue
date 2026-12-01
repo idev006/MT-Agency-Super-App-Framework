@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject } from 'vue'
+import { computed, inject, onBeforeUnmount, watchEffect } from 'vue'
 import { assertQrImageRenderer, qrImageKey } from '../../../application/qr/qr-image-port.js'
 import { stickerShortCode, vehicleQrLink } from '../../../domain/qr/vehicle-qr-link.js'
 import { provinceLabel } from '../../../domain/reference/provinces.js'
@@ -17,7 +17,7 @@ const qrRenderer = assertQrImageRenderer(inject(qrImageKey))
 const props = defineProps({
   items: { type: Array, required: true }, // READY export items { vehicleId, plate, province, qrId, token, sticker | stickerCategory }
   mode: { type: String, default: 'office' }, // 'office' | 'sheet' | 'single'
-  sizeMode: { type: String, default: 'category' }, // 'category' | '5' | '8'
+  sizeMode: { type: String, default: 'category' }, // 'category' | a size in cm ('5', '8', '10', … — the sizes setting, VC-ADR-070)
   paper: { type: String, default: 'A4' }, // A3 | A4 | A5 (office / sheet)
   unitMark: { type: String, default: 'ตำรวจภูธรภาค 6' },
 })
@@ -26,12 +26,26 @@ const stickers = computed(() => props.items
   .map((x) => ({ x, cat: x.sticker || stickerOf(x.stickerCategory) })) // VC-ADR-038: the configured colour/size from the server
   .filter(({ cat }) => cat)
   .map(({ x, cat }) => {
-    const size = props.sizeMode === '5' ? 5 : props.sizeMode === '8' ? 8 : cat.size
+    const size = props.sizeMode === 'category' ? cat.size : Number(props.sizeMode) || cat.size
     return { ...x, cat, size, ink: cat.ink, provinceName: provinceLabel(x.province) || x.province,
       shortCode: stickerShortCode(x.qrId), image: qrRenderer.dataUrl(vehicleQrLink(x.token), { cellSize: 10, margin: 2 }) }
   })
   .sort((a, b) => b.size - a.size || a.cat.label.localeCompare(b.cat.label, 'th') || a.plate.localeCompare(b.plate, 'th')))
-const groups = computed(() => [8, 5].map((size) => ({ size, list: stickers.value.filter((s) => s.size === size) })).filter((g) => g.list.length))
+// VC-ADR-070: any size (biggest first); 5 and 8 keep their tuned CSS, other sizes scale the 8 cm design (--f = size / 8)
+const sizes = computed(() => [...new Set(stickers.value.map((s) => s.size))].sort((a, b) => b - a))
+const groups = computed(() => sizes.value.map((size) => ({ size, list: stickers.value.filter((s) => s.size === size) })))
+const TUNED = new Set([5, 8])
+const scaled = (size) => (TUNED.has(size) ? {} : { '--f': size / 8, width: `${size * 10}mm`, height: `${size * 10}mm` })
+// one-per-page pages for the sizes without a static @page rule
+let pageStyle = null
+watchEffect(() => {
+  if (typeof document === 'undefined') return
+  pageStyle ||= Object.assign(document.createElement('style'), { id: 'qr-sheet-single-pages' })
+  if (!pageStyle.isConnected) document.head.appendChild(pageStyle)
+  pageStyle.textContent = sizes.value.filter((n) => !TUNED.has(n)).map((n) => `@page qr${n} { size: ${n * 10 + 6}mm ${n * 10 + 6}mm; margin: 0; }`
+    + `@media print { .qr-sheet--single .qr-page--${n} { page: qr${n}; } }`).join(' ')
+})
+onBeforeUnmount(() => pageStyle?.remove())
 // Live PDF review 2026-11-26: letting the browser break pages split a sticker / left rows short. Pages are laid out here
 // from the same capacity the screen shows (sheetCapacity), each page its own block → print = preview, nothing split.
 const pages = computed(() => groups.value.flatMap((g) => {
@@ -56,7 +70,7 @@ const marks = (size) => {
           <line v-for="(m, i) in marks(s.size).lines" :key="i" :x1="m[0]" :y1="m[1]" :x2="m[2]" :y2="m[3]" stroke="#000" stroke-width="0.15" />
         </svg>
         <div class="qr-bleed">
-          <article class="qr-sticker" :class="`qr-sticker--${s.size}`" :style="{ '--band': s.cat.hex, '--ink': s.ink }" :data-sticker="s.vehicleId" :data-size="s.size" :data-category="s.cat.code">
+          <article class="qr-sticker" :class="TUNED.has(s.size) ? `qr-sticker--${s.size}` : 'qr-sticker--scaled'" :style="{ '--band': s.cat.hex, '--ink': s.ink, ...scaled(s.size) }" :data-sticker="s.vehicleId" :data-size="s.size" :data-category="s.cat.code">
             <div class="qr-sticker__head">
               <strong class="qr-sticker__plate">{{ s.plate }}</strong>
               <span class="qr-sticker__province">{{ s.provinceName }}</span>
@@ -97,6 +111,14 @@ const marks = (size) => {
 .qr-sticker--5 .qr-sticker__qr { width: 26mm; height: 26mm; }
 .qr-sticker--8 .qr-sticker__qr { width: 44mm; height: 44mm; }
 .qr-sticker__code { font-family: ui-monospace, monospace; }
+/* VC-ADR-070: any other size = the 8 cm design × --f */
+.qr-sticker--scaled { padding: calc(3.5mm * var(--f)); }
+.qr-sticker--scaled .qr-sticker__plate { font-size: calc(9.5mm * var(--f)); }
+.qr-sticker--scaled .qr-sticker__province { font-size: calc(4.2mm * var(--f)); }
+.qr-sticker--scaled .qr-sticker__tile { padding: calc(1.5mm * var(--f)) calc(1.5mm * var(--f)) calc(0.5mm * var(--f)); border-radius: calc(1.5mm * var(--f)); }
+.qr-sticker--scaled .qr-sticker__qr { width: calc(44mm * var(--f)); height: calc(44mm * var(--f)); }
+.qr-sticker--scaled .qr-sticker__code { font-size: calc(3mm * var(--f)); }
+.qr-sticker--scaled .qr-sticker__foot { font-size: calc(4mm * var(--f)); }
 .qr-sticker--5 .qr-sticker__code { font-size: 2mm; }
 .qr-sticker--8 .qr-sticker__code { font-size: 3mm; }
 .qr-sticker__foot { margin: 0; max-width: 100%; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

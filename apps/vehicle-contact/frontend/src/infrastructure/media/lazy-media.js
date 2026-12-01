@@ -12,6 +12,13 @@ export const lazyQrImageRenderer = Object.freeze({
     qrLoading ||= import('./qr-image.js').then((module) => { qrModule.value = module })
     return ''
   },
+  // VC-ADR-070: vector QR for the print-shop roll ({size, d}); null until the library has loaded (same as dataUrl)
+  svgPath(text, options) {
+    const loaded = qrModule.value
+    if (loaded) return loaded.qrSvgPath(text, options)
+    qrLoading ||= import('./qr-image.js').then((module) => { qrModule.value = module })
+    return null
+  },
 })
 
 // fetch the QR library in the background once the first page is up (idle time), so a QR card or a print sheet shows its

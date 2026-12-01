@@ -7,6 +7,7 @@ import { defaultLogPolicy, logPolicyList, parseLogPolicy } from '../../backend/c
 import { DEFAULT_PHOTO_POLICY, parsePhotoPolicy } from '../../backend/core/src/lib/domain/policies/PhotoPolicy.js'
 import { parseRejectedDays } from '../../backend/core/src/lib/domain/policies/RejectedRetentionPolicy.js'
 import { LIMIT_DEFAULTS, parseLimits } from '../../backend/core/src/lib/domain/policies/LifecyclePolicy.js'
+import { STICKER_PRINT_DEFAULTS, parseStickerPrint } from '../../backend/core/src/lib/domain/policies/StickerPrintPolicy.js'
 
 const CODE = (n) => n.toString(16).padStart(2, '0').repeat(32)
 const at = (m) => new Date(Date.UTC(2026, 10, 25, 4, 0) + m * 60000).toISOString()
@@ -26,6 +27,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   // VC-ADR-063: DEV default — not initialized, the test-data reset available; a test may change it before opening the page
   let rejectedDays = 90
   let lifecycleLimits = { ...LIMIT_DEFAULTS }
+  let stickerPrint = STICKER_PRINT_DEFAULTS
   const lifecycle = { init: { status: 'NOT_INITIALIZED', at: '', runLabel: '', backupUri: '' }, testDataReset: { available: true, reason: '' } }
   // VC-ADR-068 B5: the system mode and the data-owner lifecycle (the e2e admin IS the data owner unless a test says not)
   const life = { mode: 'PREPARED', owner: true, ownerEmail: '', statusCalls: 0, run: null, rateLimitedUntil: '' }
@@ -109,7 +111,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       else if (p.state) rows = rows.filter((c) => c.state === p.state)
       return page(rows, p)
     },
-    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits }),
+    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint }),
     'system.config.update': (p) => {
       if (p.values?.sticker_categories) stickerConfig = p.values.sticker_categories.map((c) => ({ ...c, hex: c.hex.toLowerCase() }))
       if (p.values?.log_policy) { try { logPolicy = parseLogPolicy(p.values.log_policy) } catch (e) { return { error: e.message } } }
@@ -118,8 +120,9 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       // VC-ADR-065: the server's own rule for the days a rejected request is kept
       // VC-ADR-068: the server's own rule for the Init press limits
       if (p.values && 'lifecycle_limits' in p.values) { try { lifecycleLimits = { ...parseLimits(p.values.lifecycle_limits) } } catch { return { error: 'INVALID_REQUEST' } } }
+      if (p.values && 'sticker_print' in p.values) { try { stickerPrint = parseStickerPrint(p.values.sticker_print, [...new Set(stickerConfig.filter((c) => c.active).map((c) => c.size))]) } catch { return { error: 'INVALID_REQUEST' } } }
       if (p.values && 'rejected_request_days' in p.values) { try { rejectedDays = parseRejectedDays(p.values.rejected_request_days) } catch { return { error: 'INVALID_REQUEST' } } }
-      return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits }
+      return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint }
     },
     // VC-ADR-039 system reset (mock: counts from the mock data; execute empties the vehicle list)
     'system.mode': () => ({ mode: life.mode }),
@@ -184,7 +187,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
         const base = { vehicleId: v.vehicleId, plate: v.plate, province: v.province, vehicleType: v.vehicleType, brand: v.brand, model: v.model, color: v.color, stickerCategory: v.stickerCategory || '', sticker: sticker(v) }
         return v.qr === 'READY' ? { ...base, status: 'READY', qrId: 'a1b2c3d4e5f60718', issuedAt: v.createdAt, token: qrCode[v.vehicleId] } : { ...base, status: v.qr }
       })
-      return { items, exportedAt: at(0), ready: items.filter((x) => x.status === 'READY').length }
+      return { items, exportedAt: at(0), ready: items.filter((x) => x.status === 'READY').length, stickerPrint }
     },
     'qr.resolve': (p) => {
       if (p.token === revokedCode) return { error: 'QR_REVOKED' }

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import DataTable from '../../../components/common/DataTable.vue'
 import FormDialog from '../../../components/common/FormDialog.vue'
-import { STICKER_HEX, STICKER_SIZES, stickerInk } from '../../../domain/reference/sticker-categories.js'
+import { STICKER_HEX, STICKER_SIZES, stickerInk, validStickerSize } from '../../../domain/reference/sticker-categories.js'
 
 // VC-ADR-038 (owner 2026-11-26: "ควรตั้งค่าได้ทั้งสี และ ประเภทบุคคล"): a system admin keeps the list of person
 // types and their sticker colour + size. Used along the workflow: the registrant picks a type, the reviewer
@@ -13,6 +13,7 @@ const props = defineProps({
   canManage: Boolean,
   phase: { type: String, default: 'idle' }, // idle | submitting | success | error | uncertain | forbidden
   failureCode: { type: String, default: '' },
+  sizes: { type: Array, default: () => [...STICKER_SIZES] }, // VC-ADR-070: the sizes offered (sticker_print setting)
 })
 const emit = defineEmits(['save'])
 const columns = [
@@ -25,22 +26,24 @@ const columns = [
 ]
 const ERRORS = Object.freeze({
   STICKER_CATEGORY_IN_USE: 'ลบประเภทไม่ได้ เพราะอาจมีรถใช้อยู่ ให้ "ปิดใช้งาน" แทน',
-  INVALID_STICKER_CATEGORIES: 'ข้อมูลไม่ถูกต้อง: ต้องมีชื่อประเภท ชื่อสี รหัสสี #RRGGBB ขนาด 5 หรือ 8 ซม. และต้องเปิดใช้งานอย่างน้อย 1 ประเภท',
+  INVALID_STICKER_CATEGORIES: 'ข้อมูลไม่ถูกต้อง: ต้องมีชื่อประเภท ชื่อสี รหัสสี #RRGGBB ขนาดตามที่ตั้งไว้ในการพิมพ์สติกเกอร์ และต้องเปิดใช้งานอย่างน้อย 1 ประเภท',
   FORBIDDEN: 'บัญชีนี้ไม่มีสิทธิ์แก้ไข',
 })
 const errorText = computed(() => ERRORS[props.failureCode] || (props.failureCode ? `บันทึกไม่สำเร็จ (${props.failureCode})` : 'บันทึกไม่สำเร็จ'))
 
+// the offered sizes + the size this type already has (kept selectable even if no longer offered)
+const sizeChoices = computed(() => [...new Set([...props.sizes, ...(editing.value?.index >= 0 ? [props.categories[editing.value.index].size] : [])])].sort((a, b) => a - b))
 const editing = ref(null) // { index, form }
 const form = computed(() => editing.value?.form)
 const formValid = computed(() => {
   const f = form.value
   return Boolean(f && f.label.trim() && f.label.trim().length <= 60 && f.colour.trim() && f.colour.trim().length <= 30
-    && STICKER_HEX.test(f.hex.toLowerCase()) && STICKER_SIZES.includes(Number(f.size)))
+    && STICKER_HEX.test(f.hex.toLowerCase()) && validStickerSize(Number(f.size)) && sizeChoices.value.includes(Number(f.size)))
 })
 function openEdit(index) { editing.value = { index, form: { ...props.categories[index] } } }
 function openNew() {
   const code = `TYPE_${Date.now().toString(36).toUpperCase()}`
-  editing.value = { index: -1, form: { code, label: '', colour: '', hex: '#0a7c86', size: 5, active: true } }
+  editing.value = { index: -1, form: { code, label: '', colour: '', hex: '#0a7c86', size: props.sizes[0] || 5, active: true } }
 }
 function submit() {
   if (!formValid.value) return
@@ -102,7 +105,7 @@ const rows = computed(() => props.categories.map((c, i) => ({ ...c, index: i }))
             </div>
           </div>
         </div>
-        <label class="field-stack"><span class="label-text font-semibold">ขนาดสติกเกอร์</span><select v-model.number="form.size" class="select select-bordered w-full"><option :value="5">5 × 5 ซม.</option><option :value="8">8 × 8 ซม.</option></select></label>
+        <label class="field-stack"><span class="label-text font-semibold">ขนาดสติกเกอร์</span><select v-model.number="form.size" class="select select-bordered w-full" data-category-size><option v-for="n in sizeChoices" :key="n" :value="n">{{ n }} × {{ n }} ซม.</option></select></label>
         <label class="flex min-h-11 cursor-pointer items-start gap-3 whitespace-normal"><input v-model="form.active" type="checkbox" class="checkbox mt-0.5" /><span>เปิดใช้งาน <small class="block text-base-content/70">ให้เลือกได้ตอนลงทะเบียนและอนุมัติ</small></span></label>
         <div class="flex items-center gap-3 rounded-box bg-base-200 p-3">
           <span class="sticker-swatch sticker-swatch--lg" :style="{ background: STICKER_HEX.test(form.hex.toLowerCase()) ? form.hex : '#999999', color: stickerInk(form.hex.toLowerCase()) }" aria-hidden="true"><strong>กข 1234</strong><span class="sticker-swatch__qr"></span><small>{{ form.label || 'ประเภทบุคคล' }}</small></span>

@@ -38,17 +38,18 @@ test('N1B-18 qr.issue refuses an ACTIVE QR and a bad reason before any write; re
   assert.equal(s.commits.length + none.commits.length, 0);
 });
 
-test('N1B-19 qr.export: one read round (person types + every vehicle and its ACTIVE QR), one audit batch for READY codes only', async () => {
+test('N1B-19 qr.export: one read round (print setting + person types + every vehicle and its ACTIVE QR), one audit batch for READY codes only', async () => {
   const rounds = [], commits = [];
   const token = 'a'.repeat(64);
-  const store = {readMany: async reqs => { rounds.push(reqs); return [null,
+  const store = {readMany: async reqs => { rounds.push(reqs); return [null, null,
     {vehicle_id: 'v1', status: 'ACTIVE', sticker_category: 'NCO'}, [{qr_id: 'q1', qr_token: token, issued_at: 't'}],
     {vehicle_id: 'v2', status: 'ACTIVE'}, [{qr_id: 'q2', qr_token: ''}],
     null, []]; },
   writeMany: async ops => { commits.push(ops); }};
   const out = await qrExport({vehicleIds: ['v1', 'v2', 'v3', 'v1']}, {userId: 'u-reg'}, deps(store));
   assert.equal(rounds.length, 1);
-  assert.equal(rounds[0].length, 7, 'settings + 3 distinct vehicles × 2');
+  assert.equal(rounds[0].length, 8, 'sticker_print + person types + 3 distinct vehicles × 2 (VC-ADR-070)');
+  assert.equal(out.stickerPrint.defaultProfileId, 'roll-120', 'no stored print setting → the defaults');
   assert.deepEqual(out.items.map(x => x.status), ['READY', 'REISSUE_NEEDED', 'NOT_FOUND']);
   assert.equal(out.items[0].token, token);
   assert.equal(out.items[0].sticker.code, 'NCO');

@@ -8,6 +8,9 @@ import PaginationControl from '../components/common/PaginationControl.vue'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import QrStickerSheet from '../features/qr-governance/components/QrStickerSheet.vue'
+import QrRollSheet from '../features/qr-governance/components/QrRollSheet.vue'
+import { STICKER_PRINT_DEFAULTS } from '../domain/qr/sticker-print.js'
+import { layoutRoll } from '../domain/qr/roll-layout.js'
 import { vehicleRegistryRepositoryKey } from '../application/vehicles/vehicle-registry-port.js'
 import { qrGovernanceRepositoryKey } from '../application/qr/qr-governance-port.js'
 import { useVehicleRegistry } from '../features/vehicle-registry/useVehicleRegistry.js'
@@ -86,9 +89,20 @@ const phase = ref('idle') // idle | loading | ready | error
 const failure = ref('')
 const results = ref([])
 // owner 2026-11-26: two print sizes (5 × 5 / 8 × 8 cm); colour + default size by the vehicle user's category
-const mode = ref('office') // office: cut guides · sheet: print shop, many per sheet + bleed + crop marks · single: one per page + bleed
+const mode = ref('office') // office: cut guides · sheet: print shop, many per sheet + bleed + crop marks · single: one per page + bleed · roll: VC-ADR-070
 const paper = ref('A4') // A3 | A4 | A5 (office / sheet)
-const sizeMode = ref('category') // category | 5 | 8
+const sizeMode = ref('category') // category | a size from the sizes setting
+// VC-ADR-070: the print-shop profiles + sizes come with qr.export (the printer may not read the settings page)
+const stickerPrint = ref(STICKER_PRINT_DEFAULTS)
+const profileId = ref(STICKER_PRINT_DEFAULTS.defaultProfileId)
+const profile = computed(() => stickerPrint.value.profiles.find((p) => p.id === profileId.value) || stickerPrint.value.profiles[0])
+const rollItems = computed(() => ready.value.map((x) => ({ ...x, size: sizeOf(x) })))
+const roll = computed(() => layoutRoll(profile.value, rollItems.value.map((x) => ({ key: x.vehicleId, size: x.size }))))
+const baht = (n) => n.toLocaleString('th-TH', { maximumFractionDigits: 2 })
+const rollText = computed(() => {
+  const r = roll.value, len = r.files.reduce((a, f) => a + f.lengthMm, 0)
+  return `ม้วนกว้าง ${profile.value.rollWidthMm / 10} ซม. · ${r.files.length} ไฟล์ · ยาวรวม ${(len / 10).toLocaleString('th-TH')} ซม. · ${r.areaSqm.toLocaleString('th-TH')} ตร.ม. · ใช้พื้นที่จริง ${r.usedPct}%` + (r.cost === null ? '' : ` · ค่าพิมพ์ประมาณ ${baht(r.cost)} บาท`)
+})
 const printable = (x) => x.status === 'READY' && Boolean(x.sticker) // VC-ADR-038: colour/size from the configured person type
 const ready = computed(() => results.value.filter(printable))
 const notReady = computed(() => results.value.filter((x) => !printable(x)).map((x) => (x.status === 'READY' ? { ...x, status: 'NO_STICKER_CATEGORY' } : x)))
@@ -116,7 +130,14 @@ const STATUS_TEXT = Object.freeze({ NO_STICKER_CATEGORY: 'ยังไม่ก�
 async function prepare() {
   if (!selected.value.size) return
   phase.value = 'loading'; failure.value = ''
-  try { results.value = await qrRepository.exportCodes([...selected.value.keys()]); phase.value = 'ready' }
+  try {
+    const ids = [...selected.value.keys()]
+    if (typeof qrRepository.exportSheet === 'function') {
+      const sheet = await qrRepository.exportSheet(ids)
+      results.value = sheet.items; stickerPrint.value = sheet.stickerPrint; profileId.value = sheet.stickerPrint.defaultProfileId
+    } else results.value = await qrRepository.exportCodes(ids)
+    phase.value = 'ready'
+  }
   catch (error) { failure.value = error?.code || 'QR_EXPORT_FAILED'; phase.value = 'error' }
 }
 function clearSheet() { results.value = []; phase.value = 'idle' }
@@ -208,14 +229,17 @@ onBeforeUnmount(() => { results.value = [] }) // codes never outlive the page
             <option value="office">พิมพ์เองที่สำนักงาน (มีเส้นตัด)</option>
             <option value="sheet">ส่งโรงพิมพ์: หลายดวงต่อแผ่น + ตัดตก 3 มม. + เครื่องหมายตัด</option>
             <option value="single">ส่งโรงพิมพ์: 1 ดวงต่อหน้า + ตัดตก 3 มม.</option>
+            <option value="roll">ส่งร้าน: ม้วน / ไดคัท (ตามชุดค่าของร้าน)</option>
           </select></label>
-          <label v-if="mode !== 'single'" class="field-stack"><span class="sr-only">กระดาษ</span><select v-model="paper" class="select select-bordered select-sm">
+          <label v-if="mode === 'roll'" class="field-stack"><span class="sr-only">ชุดค่าของร้าน</span><select v-model="profileId" class="select select-bordered select-sm" data-print-profile>
+            <option v-for="p in stickerPrint.profiles" :key="p.id" :value="p.id">{{ p.name }}</option>
+          </select></label>
+          <label v-if="mode !== 'single' && mode !== 'roll'" class="field-stack"><span class="sr-only">กระดาษ</span><select v-model="paper" class="select select-bordered select-sm">
             <option v-for="(p, k) in PAPERS" :key="k" :value="k">กระดาษ {{ k }} ({{ p.w }} × {{ p.h }} มม.)</option>
           </select></label>
           <label class="field-stack"><span class="sr-only">ขนาด</span><select v-model="sizeMode" class="select select-bordered select-sm">
             <option value="category">ขนาดตามประเภทผู้ใช้รถ (ตั้งได้ที่หน้าตั้งค่าระบบ)</option>
-            <option value="5">5 × 5 ซม. ทุกดวง</option>
-            <option value="8">8 × 8 ซม. ทุกดวง</option>
+            <option v-for="n in stickerPrint.sizes" :key="n" :value="String(n)">{{ n }} × {{ n }} ซม. ทุกดวง</option>
           </select></label>
           <button class="btn btn-primary btn-sm" type="button" :disabled="!ready.length" @click="print">พิมพ์ / บันทึกเป็น PDF</button>
           <button class="btn btn-sm" type="button" :disabled="!ready.length" data-confirm-printed-open @click="confirmPrinted = true">ยืนยันว่าพิมพ์แล้ว</button>
@@ -227,16 +251,24 @@ onBeforeUnmount(() => { results.value = [] }) // codes never outlive the page
           <ul class="mt-1 list-disc pl-5 text-sm"><li v-for="x in notReady" :key="x.vehicleId">{{ x.plate || x.vehicleId.slice(0, 8) }} — {{ STATUS_TEXT[x.status] || x.status }}<RouterLink v-if="x.status === 'REISSUE_NEEDED' || x.status === 'NO_ACTIVE_QR'" class="link ml-2" :to="{ name: 'qr-governance', query: { vehicleId: x.vehicleId } }">ไปออก QR</RouterLink><RouterLink v-else-if="x.status === 'NO_STICKER_CATEGORY'" class="link ml-2" :to="{ name: 'vehicle-maintenance', params: { vehicleId: x.vehicleId } }">กำหนดประเภท</RouterLink></li></ul>
         </div>
       </div>
-      <ol class="mb-3 list-decimal space-y-1 pl-5 text-sm print:hidden" data-print-steps>
+      <ol v-if="mode === 'roll'" class="mb-3 list-decimal space-y-1 pl-5 text-sm print:hidden" data-roll-steps>
+        <li>กด <strong>พิมพ์ / บันทึกเป็น PDF</strong> เลือกปลายทาง <strong>"บันทึกเป็น PDF"</strong> มาตราส่วน <strong>100%</strong> เปิด <strong>"กราฟิกพื้นหลัง"</strong> (ขนาดหน้าตั้งให้ตามม้วนแล้ว 1 หน้า = 1 ไฟล์ของร้าน)</li>
+        <li>เส้นไดคัทเป็นเส้นเวกเตอร์สีบานเย็น 100% ({{ profile.lineStyle === 'DASHED' ? 'เส้นประ' : 'เส้นทึบ' }} {{ profile.lineWidthPt }} pt) อยู่บนแนวตัดของทุกดวง สีพื้นเลยเส้นตัด {{ Math.min(profile.bleedMm, profile.gapMm / 2) }} มม.</li>
+        <li v-if="profile.cutLine === 'SPOT'" class="text-warning-content"><span class="badge badge-warning badge-sm">ยังไม่พร้อม</span> ร้านนี้ตั้งเป็นสีพิเศษ <code>{{ profile.spotName }}</code> ไฟล์จากเบราว์เซอร์ตั้งชื่อสีพิเศษไม่ได้ ระบบจะสร้าง PDF เองในรุ่นถัดไป ระหว่างนี้ให้ร้านเลือกเส้นสีบานเย็นเป็นเส้นตัด</li>
+        <li>พิมพ์เสร็จ: กด <strong>ยืนยันว่าพิมพ์แล้ว</strong></li>
+      </ol>
+      <ol v-else class="mb-3 list-decimal space-y-1 pl-5 text-sm print:hidden" data-print-steps>
         <li>กด <strong>พิมพ์ / บันทึกเป็น PDF</strong></li>
         <li>ในหน้าต่างพิมพ์: <strong>มาตราส่วน 100%</strong> · <strong>เปิด "กราฟิกพื้นหลัง"</strong> · ปิด "หัวกระดาษและท้ายกระดาษ" (ถ้าไม่ตั้ง ขนาดหรือสีจะไม่ถูก)</li>
         <li>ส่งโรงพิมพ์: เลือกปลายทาง <strong>"บันทึกเป็น PDF"</strong> แล้วส่งไฟล์ (ขนาดจริง สีเลยเส้นตัด 3 มม. มีเครื่องหมายตัด)</li>
         <li>พิมพ์เสร็จ: กด <strong>ยืนยันว่าพิมพ์แล้ว</strong> รถเหล่านี้จะออกจากรายการ "ยังไม่พิมพ์"</li>
       </ol>
       <p v-if="summary.length" class="mb-3 flex flex-wrap gap-2 text-sm print:hidden" data-sheet-summary><span v-for="[k, n] in summary" :key="k" class="badge badge-outline">{{ k }}: {{ n }} ดวง</span></p>
-      <p v-if="ready.length" class="mb-3 text-sm print:hidden" data-sheet-layout>{{ layout }}</p>
-      <div class="qr-print-area overflow-x-auto rounded-box bg-white p-4">
-        <QrStickerSheet :items="ready" :mode="mode" :size-mode="sizeMode" :paper="paper" />
+      <p v-if="ready.length" class="mb-3 text-sm print:hidden" data-sheet-layout>{{ mode === 'roll' ? rollText : layout }}</p>
+      <div v-if="mode === 'roll' && roll.unfit.length" class="alert alert-warning mb-3 print:hidden" role="status">{{ roll.unfit.length }} ดวงใหญ่เกินม้วนหรือความยาวต่อไฟล์ของร้านนี้ ไม่อยู่ในไฟล์</div>
+      <div class="qr-print-area overflow-x-auto rounded-box bg-white p-4" tabindex="0" role="region" aria-label="ตัวอย่างแผ่นพิมพ์ (เลื่อนดูได้)">
+        <QrRollSheet v-if="mode === 'roll'" :items="rollItems" :profile="profile" :scale="0.2" page-id="qr-roll-preview" />
+        <QrStickerSheet v-else :items="ready" :mode="mode" :size-mode="sizeMode" :paper="paper" />
       </div>
       <FormDialog :open="confirmPrinted" title="พิมพ์เรียบร้อยแล้วหรือยัง" @close="confirmPrinted = false">
         <div class="grid gap-3">
@@ -248,7 +280,7 @@ onBeforeUnmount(() => { results.value = [] }) // codes never outlive the page
           </div>
         </div>
       </FormDialog>
-      <Teleport to="body"><div class="qr-print-root"><QrStickerSheet :items="ready" :mode="mode" :size-mode="sizeMode" :paper="paper" /></div></Teleport>
+      <Teleport to="body"><div class="qr-print-root"><QrRollSheet v-if="mode === 'roll'" :items="rollItems" :profile="profile" page-id="qr-roll" /><QrStickerSheet v-else :items="ready" :mode="mode" :size-mode="sizeMode" :paper="paper" /></div></Teleport>
     </section>
   </PageTemplateComponent>
 </template>
