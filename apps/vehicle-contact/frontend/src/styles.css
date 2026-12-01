@@ -62,22 +62,6 @@ textarea {
     radial-gradient(circle at 85% 15%, color-mix(in oklab, var(--color-secondary) 13%, transparent), transparent 26%);
 }
 
-.signin-identity {
-  background:
-    radial-gradient(circle at 82% 18%, color-mix(in oklab, var(--color-primary-content) 18%, transparent), transparent 24%),
-    linear-gradient(145deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 70%, var(--color-neutral)));
-}
-
-.signin-identity::after {
-  position: absolute;
-  inset: 12% -12% auto auto;
-  width: 24rem;
-  height: 24rem;
-  border: 1px solid color-mix(in oklab, var(--color-primary-content) 22%, transparent);
-  border-radius: 999px;
-  box-shadow: 0 0 0 4rem color-mix(in oklab, var(--color-primary-content) 4%, transparent), 0 0 0 8rem color-mix(in oklab, var(--color-primary-content) 3%, transparent);
-  content: "";
-}
 
 
 .transport-choice {
