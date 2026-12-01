@@ -11,8 +11,10 @@ import QrStickerSheet from '../features/qr-governance/components/QrStickerSheet.
 import QrRollSheet from '../features/qr-governance/components/QrRollSheet.vue'
 import { STICKER_PRINT_DEFAULTS } from '../domain/qr/sticker-print.js'
 import { layoutRoll } from '../domain/qr/roll-layout.js'
+import { stickerShortCode, vehicleQrLink } from '../domain/qr/vehicle-qr-link.js'
 import { vehicleRegistryRepositoryKey } from '../application/vehicles/vehicle-registry-port.js'
 import { qrGovernanceRepositoryKey } from '../application/qr/qr-governance-port.js'
+import { rollPdfKey } from '../application/qr/roll-pdf-port.js'
 import { useVehicleRegistry } from '../features/vehicle-registry/useVehicleRegistry.js'
 import { provinceLabel } from '../domain/reference/provinces.js'
 import { PAPERS, pagesNeeded, sheetCapacity } from '../domain/qr/sticker-layout.js'
@@ -140,6 +142,23 @@ async function prepare() {
   }
   catch (error) { failure.value = error?.code || 'QR_EXPORT_FAILED'; phase.value = 'error' }
 }
+// VC-ADR-070 PR 3: the roll as a PDF built by the app — the cut line in the profile's spot colour (e.g. CutContour) or
+// CMYK magenta, CMYK colours, vector QR; the face text drawn by the browser at 600 dpi. pdf-lib loads on this press only.
+const pdfPhase = ref('idle'), pdfFailure = ref('')
+const rollPdf = inject(rollPdfKey, null)
+async function downloadRollPdf() {
+  pdfPhase.value = 'building'; pdfFailure.value = ''
+  try {
+    if (!rollPdf) throw Object.assign(new Error('ROLL_PDF_NOT_AVAILABLE'), { code: 'ROLL_PDF_NOT_AVAILABLE' })
+    const items = rollItems.value.map((x) => ({ ...x, provinceName: provinceLabel(x.province) || x.province, shortCode: stickerShortCode(x.qrId) }))
+    const bytes = await rollPdf.build({ profile: profile.value, layout: roll.value, items, unitMark: 'ตำรวจภูธรภาค 6',
+      title: `P6 stickers ${profile.value.name}`, link: (token) => vehicleQrLink(token) })
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: `p6-stickers-${profile.value.id}-${new Date().toISOString().slice(0, 10)}.pdf` })
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000)
+    pdfPhase.value = 'idle'; confirmPrinted.value = true
+  } catch (error) { pdfFailure.value = error?.code || error?.message || 'PDF_FAILED'; pdfPhase.value = 'error' }
+}
 function clearSheet() { results.value = []; phase.value = 'idle' }
 // VC-ADR-042: printing is confirmed by the admin (a preview or a failed print is not a print)
 const confirmPrinted = ref(false), markPhase = ref('idle'), markResult = ref(null)
@@ -241,7 +260,8 @@ onBeforeUnmount(() => { results.value = [] }) // codes never outlive the page
             <option value="category">ขนาดตามประเภทผู้ใช้รถ (ตั้งได้ที่หน้าตั้งค่าระบบ)</option>
             <option v-for="n in stickerPrint.sizes" :key="n" :value="String(n)">{{ n }} × {{ n }} ซม. ทุกดวง</option>
           </select></label>
-          <button class="btn btn-primary btn-sm" type="button" :disabled="!ready.length" @click="print">พิมพ์ / บันทึกเป็น PDF</button>
+          <button v-if="mode === 'roll'" class="btn btn-primary btn-sm" type="button" :disabled="!ready.length || pdfPhase === 'building' || !roll.files.length" data-roll-pdf @click="downloadRollPdf"><span v-if="pdfPhase === 'building'" class="loading loading-spinner loading-sm"></span>สร้างไฟล์ PDF สำหรับร้าน</button>
+          <button class="btn btn-sm" :class="mode === 'roll' ? '' : 'btn-primary'" type="button" :disabled="!ready.length" @click="print">พิมพ์ / บันทึกเป็น PDF</button>
           <button class="btn btn-sm" type="button" :disabled="!ready.length" data-confirm-printed-open @click="confirmPrinted = true">ยืนยันว่าพิมพ์แล้ว</button>
           <button class="btn btn-sm" type="button" @click="clearSheet">กลับไปเลือกรถ</button>
         </div>
@@ -252,9 +272,10 @@ onBeforeUnmount(() => { results.value = [] }) // codes never outlive the page
         </div>
       </div>
       <ol v-if="mode === 'roll'" class="mb-3 list-decimal space-y-1 pl-5 text-sm print:hidden" data-roll-steps>
-        <li>กด <strong>พิมพ์ / บันทึกเป็น PDF</strong> เลือกปลายทาง <strong>"บันทึกเป็น PDF"</strong> มาตราส่วน <strong>100%</strong> เปิด <strong>"กราฟิกพื้นหลัง"</strong> (ขนาดหน้าตั้งให้ตามม้วนแล้ว 1 หน้า = 1 ไฟล์ของร้าน)</li>
-        <li>{{ profile.borderMm ? `ขอบดำ ${profile.borderMm} มม. อยู่นอกลายของทุกดวง = แนวที่ร้านไดคัท` : `ไม่มีขอบดำ สีพื้นเลยลาย ${profile.bleedMm} มม.` }} · {{ profile.cutLine === 'NONE' ? 'ไม่มีเส้นตัดในไฟล์' : `เส้นตัดในไฟล์เป็นเวกเตอร์สีบานเย็น 100% (${profile.lineStyle === 'DASHED' ? 'เส้นประ' : 'เส้นทึบ'} ${profile.lineWidthPt} pt)${profile.borderMm ? (profile.cutPosition === 'CENTER' ? ' กลางขอบดำ' : ' ที่ขอบนอกของขอบดำ') : ''}` }} · {{ profile.frame ? `กรอบห่างขอบดำ ${profile.paddingMm} มม. กรอบห่างกัน ${profile.marginMm} มม.${profile.frameCut ? ' (ตัดตามกรอบด้วย)' : ''}` : `ดวงห่างกัน ${profile.marginMm} มม.` }}</li>
-        <li v-if="profile.cutLine === 'SPOT'" class="text-warning-content"><span class="badge badge-warning badge-sm">ยังไม่พร้อม</span> ร้านนี้ตั้งเป็นสีพิเศษ <code>{{ profile.spotName }}</code> ไฟล์จากเบราว์เซอร์ตั้งชื่อสีพิเศษไม่ได้ ระบบจะสร้าง PDF เองในรุ่นถัดไป ระหว่างนี้ให้ร้านเลือกเส้นสีบานเย็นเป็นเส้นตัด</li>
+        <li>กด <strong>สร้างไฟล์ PDF สำหรับร้าน</strong> ได้ไฟล์ PDF ขนาดตามม้วน (1 หน้า = 1 ไฟล์ของร้าน) สีเป็น CMYK ขอบดำ กรอบ QR และเส้นตัด (ถ้ามี) เป็นเวกเตอร์ ส่งไฟล์นี้ให้ร้าน</li>
+        <li>{{ profile.borderMm ? `ขอบดำ ${profile.borderMm} มม. อยู่นอกลายของทุกดวง = แนวที่ร้านไดคัท` : `ไม่มีขอบดำ สีพื้นเลยลาย ${profile.bleedMm} มม.` }} · {{ profile.cutLine === 'NONE' ? 'ไม่มีเส้นตัดในไฟล์' : `เส้นตัดในไฟล์เป็นเวกเตอร์${profile.cutLine === 'SPOT' ? ` สีพิเศษ ${profile.spotName}` : 'สีบานเย็น 100%'} (${profile.lineStyle === 'DASHED' ? 'เส้นประ' : 'เส้นทึบ'} ${profile.lineWidthPt} pt)${profile.borderMm ? (profile.cutPosition === 'CENTER' ? ' กลางขอบดำ' : ' ที่ขอบนอกของขอบดำ') : ''}` }} · {{ profile.frame ? `กรอบห่างขอบดำ ${profile.paddingMm} มม. กรอบห่างกัน ${profile.marginMm} มม.${profile.frameCut ? ' (ตัดตามกรอบด้วย)' : ''}` : `ดวงห่างกัน ${profile.marginMm} มม.` }}</li>
+        <li class="text-base-content/80">ปุ่ม <strong>พิมพ์ / บันทึกเป็น PDF</strong> ของเบราว์เซอร์ยังใช้ได้ (มาตราส่วน 100% เปิด "กราฟิกพื้นหลัง") แต่สีเป็น RGB และตั้งชื่อสีพิเศษของเส้นตัดไม่ได้</li>
+        <li v-if="pdfPhase === 'error'" class="text-error" role="alert">สร้างไฟล์ไม่สำเร็จ ({{ pdfFailure }}) ลองอีกครั้ง</li>
         <li>พิมพ์เสร็จ: กด <strong>ยืนยันว่าพิมพ์แล้ว</strong></li>
       </ol>
       <ol v-else class="mb-3 list-decimal space-y-1 pl-5 text-sm print:hidden" data-print-steps>

@@ -27,6 +27,17 @@ export function preloadQrImageRenderer(schedule = globalThis.requestIdleCallback
   schedule(() => { qrLoading ||= import('./qr-image.js').then((module) => { qrModule.value = module }) })
 }
 
+// VC-ADR-070 PR 3: the print-shop roll PDF (pdf-lib + the canvas face + the vector QR), loaded on the first press only
+export const lazyRollPdfBuilder = Object.freeze({
+  async build({ profile, layout, items, unitMark, title, link }) {
+    const [{ buildRollPdf }, { renderStickerFace }, { qrSvgPath }] = await Promise.all([import('./roll-pdf.js'), import('./sticker-face-canvas.js'), import('./qr-image.js')])
+    const fontFamily = getComputedStyle(document.body).fontFamily
+    const radiusMm = profile.corner === 'ROUND' ? profile.cornerRadiusMm : 0
+    return buildRollPdf({ profile, layout, title, byKey: new Map(items.map((x) => [x.vehicleId, x])),
+      face: (item) => renderStickerFace({ item, unitMark, fontFamily, radiusMm }), qr: (item) => qrSvgPath(link(item.token), { margin: 2 }) })
+  },
+})
+
 const photos = () => import('./image-compress.js')
 export const lazyPhotoProcessor = Object.freeze({
   inspect: async (file, policy) => (await photos()).inspectPhoto(file, policy),
