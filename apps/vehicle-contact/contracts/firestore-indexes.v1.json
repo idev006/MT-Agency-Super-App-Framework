@@ -585,6 +585,20 @@
         }
       ],
       "purpose": "VC-ADR-042 (2026-11-26): QR print page plate search (plate without province)"
+    },
+    {
+      "collection": "vc_registration_requests",
+      "fields": [
+        {
+          "fieldPath": "receipt_code",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "ASCENDING"
+        }
+      ],
+      "purpose": "VC-ADR-071 PR 3: registrations.status looks a request up by its receipt (apply BEFORE the 0.9.97 backend)"
     }
   ]
 }
