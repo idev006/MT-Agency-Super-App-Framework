@@ -129,3 +129,11 @@ test('PR-06 live proof 2026-12-01: the 5 photos go up TOGETHER — no DUPLICATE_
   assert.equal(a.ok && b.ok, true, JSON.stringify([a.error, b.error]));
   assert.equal(a.data.requestId, b.data.requestId, 'the same request (idempotent), no DUPLICATE_KEY');
 });
+
+test('PR-07 live proof: an upload that fails on the counter leaves NO staging row (its file is trashed) — the photo audit stays clean', async () => {
+  const w = await world({setting: {...open, perIpPerHour: 1, perIpPerDay: 5}});
+  for (let i = 0; i < 6; i++) await anon(w.h, 'photos.upload', {campaignToken: w.c.campaignToken, slot: 'FRONT', base64Image: 'AAAA-binary-fake', mimeType: 'image/png'});
+  const before = w.h.read('vc_photo_staging').length;
+  assertError(assert, await anon(w.h, 'photos.upload', {campaignToken: w.c.campaignToken, slot: 'FRONT', base64Image: 'AAAA-binary-fake', mimeType: 'image/png'}), 'RATE_LIMITED');
+  assert.equal(w.h.read('vc_photo_staging').length, before, 'no row for the refused upload');
+});
