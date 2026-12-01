@@ -100,12 +100,12 @@ export function useChangeReview({ repository, detailRepository, permissions }) {
     return outcome.value
   }
 
-  async function review({ requestId, decision }) {
+  async function review({ requestId, decision, reason = '' }) {
     if (!canReview.value) { actionPhase.value = 'forbidden'; return false }
-    lastDecision.value = Object.freeze({ requestId, decision }); outcome.value = ''
+    lastDecision.value = Object.freeze({ requestId, decision, reason }); outcome.value = ''
     actionPhase.value = 'submitting'; failure.value = null
     try {
-      await source.review({ requestId, decision })
+      await source.review({ requestId, decision, reason })
       selected.value = null; currentVehicle.value = null
       actionPhase.value = 'success'
       await load()

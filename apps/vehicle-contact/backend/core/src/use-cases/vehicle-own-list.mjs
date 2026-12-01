@@ -2,6 +2,7 @@
 import {pageWindow, pageOf} from '../lib/application/pagination/Pagination.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker}
   from '../lib/domain/policies/StickerCategoryPolicy.js';
+import {pageLabelPlan} from '../lib/application/use-cases/VehicleListOperations.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const rowOf = v => ({vehicleId: v.vehicle_id, plate: v.plate_normalized, province: v.province_code,
@@ -19,5 +20,9 @@ export async function vehiclesListMine(p, actor, {store}) {
   const stickers = stickerCategoriesFrom(setting);
   const page = pageOf((rows || []).map(rowOf), Number(total), window);
   const decorate = row => ({...row, sticker: resolveSticker(row.stickerCategory, stickers)});
-  return Array.isArray(page) ? page.map(decorate) : {...page, items: page.items.map(decorate)};
+  const list = (Array.isArray(page) ? page : page.items).map(decorate);
+  // UAT F8: the Thai colour / type names (the registry's label rule; one more read round only when a row has a code)
+  const plan = pageLabelPlan(list);
+  if (plan.reqs.length) plan.apply(await store.readMany(plan.reqs));
+  return Array.isArray(page) ? list : {...page, items: list};
 }

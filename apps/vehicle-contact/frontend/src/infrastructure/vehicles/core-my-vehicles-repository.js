@@ -41,6 +41,8 @@ function mapVehicle(value) {
     brand: optionalText(value.brand),
     model: optionalText(value.model),
     color: optionalText(value.color),
+    // UAT F8: the Thai colour name (backend >= 0.9.90; '' before → the code is shown)
+    colorLabel: optionalText(value.colorLabel),
     version: Number.isSafeInteger(value.version) ? value.version : 0,
   })
 }

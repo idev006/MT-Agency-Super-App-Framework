@@ -12,6 +12,10 @@ const auth = useSessionStore()
 const { busy, phase, endpointValid, error } = storeToRefs(auth)
 const form = reactive({ ...loadRememberedCredentials(), password: '' })
 const showPassword = ref(false)
+// UAT F3: a remembered name is easy to miss when switching accounts — say whose sign-in this is, and offer another account
+const remembered = ref(Boolean(form.username))
+const usernameInput = ref(null)
+function useAnotherAccount() { form.username = ''; remembered.value = false; usernameInput.value?.focus() }
 async function submit() {
   if (!(await auth.signIn(form.username.trim(), form.password))) {
     // U12: the remembered name was refused — forget it (the field keeps what was typed for this try)
@@ -26,7 +30,8 @@ async function submit() {
 </script>
 <template>
   <form class="space-y-5" @submit.prevent="submit">
-    <label class="field-stack"><span class="label-text font-semibold">ชื่อผู้ใช้</span><input v-model="form.username" class="input input-bordered" type="text" autocomplete="username" required /></label>
+    <label class="field-stack"><span class="label-text font-semibold">ชื่อผู้ใช้</span><input ref="usernameInput" v-model="form.username" class="input input-bordered" type="text" autocomplete="username" required @input="remembered = false" /></label>
+    <p v-if="remembered && form.username" class="-mt-3 flex flex-wrap items-center gap-x-2 text-sm text-base-content/80" data-remembered-user>จะเข้าสู่ระบบในชื่อ <strong>{{ form.username }}</strong><button class="link link-primary min-h-11" type="button" data-other-account @click="useAnotherAccount">ใช้บัญชีอื่น</button></p>
     <label class="field-stack">
       <span class="label-text font-semibold">รหัสผ่าน</span>
       <div class="join w-full">

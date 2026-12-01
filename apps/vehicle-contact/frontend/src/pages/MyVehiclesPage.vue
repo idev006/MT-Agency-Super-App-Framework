@@ -85,7 +85,7 @@ async function confirmSubmit() {
           <h2 id="my-vehicles-title" class="mb-3 text-xl font-semibold">ยานพาหนะของฉัน</h2>
           <ul class="list rounded-box border border-base-300 bg-base-100">
             <li v-for="vehicle in work.vehicles.value" :key="vehicle.vehicleId" class="list-row grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-              <div class="flex min-w-0 items-center gap-3"><span class="vehicle-plate vehicle-plate--sm"><strong class="text-lg leading-tight">{{ vehicle.plate }}</strong><span class="text-xs">{{ provinceText(vehicle.province) }}</span></span><p class="text-sm text-base-content/80">{{ [vehicle.brand, vehicle.model, vehicle.color].filter(Boolean).join(' · ') }}</p></div>
+              <div class="flex min-w-0 items-center gap-3"><span class="vehicle-plate vehicle-plate--sm"><strong class="text-lg leading-tight">{{ vehicle.plate }}</strong><span class="text-xs">{{ provinceText(vehicle.province) }}</span></span><p class="text-sm text-base-content/80">{{ [vehicle.brand, vehicle.model, vehicle.colorLabel || vehicle.color].filter(Boolean).join(' · ') }}</p></div>
               <button class="btn btn-sm min-h-11" type="button" :aria-pressed="work.selectedVehicle.value?.vehicleId === vehicle.vehicleId" @click="openVehicle(vehicle)">ขอแก้ไขข้อมูล</button>
             </li>
           </ul>
@@ -98,7 +98,7 @@ async function confirmSubmit() {
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="min-w-0">
                 <h2 id="my-vehicle-detail-title" class="text-2xl font-semibold">{{ work.selectedVehicle.value.plate }} · {{ provinceText(work.selectedVehicle.value.province) }}</h2>
-                <p class="mt-1 text-sm text-base-content/80">{{ work.selectedVehicle.value.brand }} {{ work.selectedVehicle.value.model }} · {{ work.selectedVehicle.value.color }}</p>
+                <p class="mt-1 text-sm text-base-content/80">{{ work.selectedVehicle.value.brand }} {{ work.selectedVehicle.value.model }} · {{ work.selectedVehicle.value.colorLabel || work.selectedVehicle.value.color }}</p>
               </div>
               <button class="btn btn-ghost btn-sm" type="button" @click="work.clearSelection">ปิด</button>
             </div>
@@ -111,7 +111,7 @@ async function confirmSubmit() {
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="field-stack"><span class="label-text font-semibold">ยี่ห้อ</span><input v-model.trim="form.brand" class="input input-bordered w-full" maxlength="100" :placeholder="`ปัจจุบัน: ${work.selectedVehicle.value.brand || '-'}`" /></label>
                 <label class="field-stack"><span class="label-text font-semibold">รุ่น</span><input v-model.trim="form.model" class="input input-bordered w-full" maxlength="100" :placeholder="`ปัจจุบัน: ${work.selectedVehicle.value.model || '-'}`" /></label>
-                <label class="field-stack"><span class="label-text font-semibold">สี</span><input v-model.trim="form.color" class="input input-bordered w-full" maxlength="100" :placeholder="`ปัจจุบัน: ${work.selectedVehicle.value.color || '-'}`" /></label>
+                <label class="field-stack"><span class="label-text font-semibold">สี</span><input v-model.trim="form.color" class="input input-bordered w-full" maxlength="100" :placeholder="`ปัจจุบัน: ${work.selectedVehicle.value.colorLabel || work.selectedVehicle.value.color || '-'}`" /></label>
                 <label class="field-stack"><span class="label-text font-semibold">ชื่อผู้ประสานงาน</span><input v-model.trim="form.contactName" class="input input-bordered w-full" maxlength="100" /></label>
                 <label class="field-stack sm:col-span-2"><span class="label-text font-semibold">เบอร์โทรผู้ประสานงาน</span><input v-model.trim="form.contactPhone" class="input input-bordered w-full" maxlength="20" inputmode="tel" placeholder="เช่น 081-234-5678" /><span v-if="phoneError" class="text-sm font-medium" role="alert">⚠ {{ phoneError }}</span></label>
               </div>

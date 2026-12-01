@@ -17,7 +17,7 @@ describe('my vehicles repository contract', () => {
     const repository = createCoreMyVehiclesRepository({ callOperation })
     const result = await repository.listMine({ page: 1, pageSize: 10 })
     expect(callOperation).toHaveBeenCalledWith('vehicles.listMine', { page: 1, pageSize: 10 }, undefined)
-    expect(result.vehicles[0]).toEqual({ vehicleId: 'v-1', plate: 'กข1234', province: '65', status: 'ACTIVE', vehicleType: 'CAR', brand: 'Toyota', model: 'Test', color: 'ขาว', version: 2 })
+    expect(result.vehicles[0]).toEqual({ vehicleId: 'v-1', plate: 'กข1234', province: '65', status: 'ACTIVE', vehicleType: 'CAR', brand: 'Toyota', model: 'Test', color: 'ขาว', colorLabel: '', version: 2 })
     expect(JSON.stringify(result)).not.toContain('secret')
   })
 

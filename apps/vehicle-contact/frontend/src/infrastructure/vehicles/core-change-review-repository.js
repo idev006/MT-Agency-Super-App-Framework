@@ -33,6 +33,9 @@ function mapPending(value) {
     vehicleId: requiredString(value.vehicleId),
     submittedAt: typeof value.submittedAt === 'string' ? value.submittedAt : '',
     proposedDelta: mapDelta(value.proposedDelta),
+    // UAT F5: plate + province code for the queue (backend >= 0.9.90; '' before)
+    plate: typeof value.plate === 'string' ? value.plate : '',
+    provinceCode: typeof value.provinceCode === 'string' ? value.provinceCode : '',
   })
 }
 
@@ -44,8 +47,8 @@ export function createCoreChangeReviewRepository({ callOperation }) {
       const result = mapPaginatedData(response.data, mapPending)
       return { changes: result.items, pagination: result.pagination, requestId: response.requestId }
     },
-    async review({ requestId, decision }) {
-      const response = await callOperation('changes.review', { requestId, decision })
+    async review({ requestId, decision, reason = '' }) {
+      const response = await callOperation('changes.review', { requestId, decision, ...(decision === 'REJECT' && reason ? { reason } : {}) })
       if (!response.data || response.data.requestId !== requestId || !['APPROVE', 'REJECT'].includes(response.data.status)) {
         throw new ChangeReviewContractError()
       }
