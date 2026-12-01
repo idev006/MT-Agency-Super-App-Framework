@@ -1,16 +1,19 @@
-// VC-ADR-070 PR 3: the print-shop roll as a PDF the app builds itself (the browser's own print cannot name a spot colour).
+// VC-ADR-070 PR 3: the print-shop roll as a PDF the app builds itself (the browser's own print cannot name a spot colour and
+// prints RGB). Same positions as the print preview (layoutRoll), profile v2:
 //   - one page per file of layoutRoll, the roll width × the file length
-//   - each sticker: its colour as CMYK to the bleed, the face (text, white tile) as a high-resolution image drawn by the
-//     browser (Thai text shaped correctly — pdf-lib does not position Thai marks), the QR as vector modules (100% K)
-//   - the die-cut line: a vector path on the trim, stroked in a Separation colour named by the profile (e.g. CutContour;
-//     alternate 100% magenta) or, for a MAGENTA profile, plain CMYK 0/100/0/0; solid or dashed, the profile's width
+//   - each sticker: its colour (CMYK) under the artwork; the face (text, white tile) as a high-resolution image drawn by the
+//     browser (Thai text shaped correctly — pdf-lib does not position Thai marks); the QR as vector modules (100% K)
+//   - the printed black border OUTSIDE the artwork (borderHex as CMYK; black = 100% K) — the shop die-cuts along it
+//   - the frame: a CSS-like box (frameBorderMm, frameHex, frameRadiusMm) — or a cut path when frameCut
+//   - an optional cut path (cutLine MAGENTA = CMYK 0/100/0/0, SPOT = a Separation colour named by the profile, e.g.
+//     CutContour, alternate 100% magenta) on the border's outer edge or centre; solid or dashed, the profile's width
 //   - optional registration marks (100% K) in the four corners
 // pdf-lib is loaded only when this module is (the print page imports it on the button press).
 import {
   PDFDocument, PDFName, PDFNumber, PDFOperator, appendBezierCurve, closePath, fill, lineTo, moveTo, popGraphicsState,
-  pushGraphicsState, rectangle, setDashPattern, setFillingCmykColor, setLineWidth, stroke,
+  pushGraphicsState, rectangle, setDashPattern, setFillingCmykColor, setLineWidth, setStrokingCmykColor, stroke,
 } from 'pdf-lib'
-import { MARK_MM, cutRect, effectiveBleed } from '../../domain/qr/roll-layout.js'
+import { MARK_MM, borderRing, cutRect, frameRect, grownRect, outsetOf } from '../../domain/qr/roll-layout.js'
 
 export const MM = 72 / 25.4
 const pt = (mm) => mm * MM
@@ -33,63 +36,82 @@ function roundRect(x, y, w, h, r) {
     lineTo(x, y + r), appendBezierCurve(x, y + r - c, x + r - c, y, x + r, y), closePath()]
 }
 
-// the Separation colour space for the cut line: tint 1 = the spot; the alternate shows it as 100% magenta
+// the Separation colour space for a cut path: tint 1 = the spot; the alternate shows it as 100% magenta
 function spotColourSpace(doc, name) {
   const tint = doc.context.obj({ FunctionType: 2, Domain: [0, 1], C0: [0, 0, 0, 0], C1: [0, 1, 0, 0], N: 1 })
   return doc.context.obj([PDFName.of('Separation'), PDFName.of(name), PDFName.of('DeviceCMYK'), tint])
 }
 
-// layout: layoutRoll(...) · byKey: Map key → { sticker: {hex}, ... } · face(item) → { png: Uint8Array, qrBox: {x, y, size} mm in the face }
+// layout: layoutRoll(...) · byKey: Map key → { sticker: {hex}, ... } · face(item) → { png: Uint8Array, qrBox: {x, y, size} mm in the artwork }
 // qr(item) → { size, d } (module path, qr-image.js qrSvgPath)
 export async function buildRollPdf({ profile, layout, byKey, face, qr, title = 'P6 stickers' }) {
   const doc = await PDFDocument.create()
   doc.setTitle(title); doc.setCreator('P6 Vehicle Contact'); doc.setProducer('P6 Vehicle Contact (pdf-lib)')
-  const spot = profile.cutLine === 'SPOT' ? doc.context.register(spotColourSpace(doc, profile.spotName)) : null
-  const eb = effectiveBleed(profile)
+  const hasCut = profile.cutLine !== 'NONE' || (profile.frame && profile.frameCut)
+  const spot = hasCut && profile.cutLine === 'SPOT' ? doc.context.register(spotColourSpace(doc, profile.spotName)) : null
+  const ring = borderRing(profile), outset = outsetOf(profile)
   for (const file of layout.files) {
     const W = pt(file.widthMm), H = pt(file.lengthMm)
     const page = doc.addPage([W, H])
-    const yOf = (yMm, hMm) => H - pt(yMm + hMm) // top-down mm → PDF bottom-left pt
+    // a rect of layoutRoll's top-down mm (relative to a cell's artwork corner) → PDF pt
+    const box = (cell, g) => [pt(cell.x + g.x), H - pt(cell.y + g.y + g.height), pt(g.width), pt(g.height), pt(g.rx)]
     for (const cell of file.cells) {
-      const item = byKey.get(cell.key), s = cell.size * 10
-      // colour to the bleed
+      const item = byKey.get(cell.key)
+      // colour under the artwork (+ the bleed without a border)
       page.pushOperators(pushGraphicsState(), setFillingCmykColor(...hexToCmyk(item.sticker.hex)),
-        rectangle(pt(cell.x - eb), yOf(cell.y - eb, s + 2 * eb), pt(s + 2 * eb), pt(s + 2 * eb)), fill(), popGraphicsState())
-      // the face (text + white tile) as an image, then the QR as vector modules on the tile
+        ...roundRect(...box(cell, grownRect(profile, cell.size, outset))), fill(), popGraphicsState())
+      // the face (text + white tile, corners clipped to the artwork radius) as an image, then the QR as vector modules
       const f = await face(item)
       const img = await doc.embedPng(f.png)
-      page.drawImage(img, { x: pt(cell.x), y: yOf(cell.y, s), width: pt(s), height: pt(s) })
+      const s = cell.size * 10
+      page.drawImage(img, { x: pt(cell.x), y: H - pt(cell.y + s), width: pt(s), height: pt(s) })
       const code = qr(item)
       if (code) {
         const m = f.qrBox.size / code.size, ops = [pushGraphicsState(), setFillingCmykColor(0, 0, 0, 1)]
         for (const [, c, r] of code.d.matchAll(/M(\d+) (\d+)h1v1h-1z/g))
-          ops.push(rectangle(pt(cell.x + f.qrBox.x + c * m), yOf(cell.y + f.qrBox.y + r * m, m), pt(m) + 0.01, pt(m) + 0.01))
+          ops.push(rectangle(pt(cell.x + f.qrBox.x + c * m), H - pt(cell.y + f.qrBox.y + (Number(r) + 1) * m), pt(m) + 0.01, pt(m) + 0.01))
         ops.push(fill(), popGraphicsState())
         page.pushOperators(...ops)
       }
     }
-    // the die-cut lines, last (on top)
-    const ops = [pushGraphicsState(), setLineWidth(profile.lineWidthPt)]
-    if (profile.lineStyle === 'DASHED') ops.push(setDashPattern([pt(2), pt(1)], 0))
-    if (spot) {
-      page.node.Resources().set(PDFName.of('ColorSpace'), doc.context.obj({ CS0: spot }))
-      ops.push(PDFOperator.of('CS', [PDFName.of('CS0')]), PDFOperator.of('SCN', [PDFNumber.of(1)]))
-    } else ops.push(PDFOperator.of('K', [0, 1, 0, 0].map((n) => PDFNumber.of(n))))
-    for (const cell of file.cells) {
-      const r = cutRect(profile, cell.size)
-      ops.push(...roundRect(pt(cell.x), yOf(cell.y, r.height), pt(r.width), pt(r.height), pt(r.rx)), stroke())
+    const ops = []
+    // the black border outside the artwork (the die-cut guide)
+    if (ring) {
+      ops.push(pushGraphicsState(), setStrokingCmykColor(...hexToCmyk(profile.borderHex)), setLineWidth(pt(ring.width)))
+      for (const cell of file.cells) ops.push(...roundRect(...box(cell, grownRect(profile, cell.size, ring.offset))), stroke())
+      ops.push(popGraphicsState())
     }
-    ops.push(popGraphicsState())
+    // the frame (printed), unless it is a cut path
+    if (profile.frame && !profile.frameCut && profile.frameBorderMm > 0) {
+      ops.push(pushGraphicsState(), setStrokingCmykColor(...hexToCmyk(profile.frameHex)), setLineWidth(pt(profile.frameBorderMm)))
+      for (const cell of file.cells) ops.push(...roundRect(...box(cell, frameRect(profile, cell.size))), stroke())
+      ops.push(popGraphicsState())
+    }
+    // cut paths, last (on top): the sticker's (optional) and the frame's (frameCut)
+    if (hasCut) {
+      ops.push(pushGraphicsState(), setLineWidth(profile.lineWidthPt))
+      if (profile.lineStyle === 'DASHED') ops.push(setDashPattern([pt(2), pt(1)], 0))
+      if (spot) {
+        page.node.Resources().set(PDFName.of('ColorSpace'), doc.context.obj({ CS0: spot }))
+        ops.push(PDFOperator.of('CS', [PDFName.of('CS0')]), PDFOperator.of('SCN', [PDFNumber.of(1)]))
+      } else ops.push(PDFOperator.of('K', [0, 1, 0, 0].map((n) => PDFNumber.of(n))))
+      for (const cell of file.cells) {
+        const c = cutRect(profile, cell.size)
+        if (c) ops.push(...roundRect(...box(cell, c)), stroke())
+        if (profile.frame && profile.frameCut) ops.push(...roundRect(...box(cell, frameRect(profile, cell.size))), stroke())
+      }
+      ops.push(popGraphicsState())
+    }
     if (profile.registrationMarks) {
       const o = 5, mk = MARK_MM, t = 0.6, w = file.widthMm, h = file.lengthMm
       ops.push(pushGraphicsState(), setFillingCmykColor(0, 0, 0, 1))
       for (const [x, y, sx, sy] of [[o, o, 1, 1], [w - o, o, -1, 1], [o, h - o, 1, -1], [w - o, h - o, -1, -1]]) {
-        ops.push(rectangle(pt(Math.min(x, x + sx * mk)), yOf(Math.min(y, y + sy * t), t), pt(mk), pt(t)),
-          rectangle(pt(Math.min(x, x + sx * t)), yOf(Math.min(y, y + sy * mk), mk), pt(t), pt(mk)))
+        const bx = Math.min(x, x + sx * mk), by = Math.min(y, y + sy * t), vx = Math.min(x, x + sx * t), vy = Math.min(y, y + sy * mk)
+        ops.push(rectangle(pt(bx), H - pt(by + t), pt(mk), pt(t)), rectangle(pt(vx), H - pt(vy + mk), pt(t), pt(mk)))
       }
       ops.push(fill(), popGraphicsState())
     }
-    page.pushOperators(...ops)
+    if (ops.length) page.pushOperators(...ops)
   }
   return doc.save({ useObjectStreams: false })
 }

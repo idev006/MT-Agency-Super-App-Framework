@@ -78,3 +78,22 @@ test('SP-E2E-03 a system admin adds a print shop (spot CutContour, dashed, squar
   await expect(page.locator('.qr-print-area [data-cut-line="frame"]')).toHaveAttribute('stroke', '#ff00ff') // the cutter follows the frame too
   await expect(page.locator('[data-roll-steps]')).toContainText('CutContour')
 })
+
+test('SP-E2E-04 PR 3: "สร้างไฟล์ PDF สำหรับร้าน" downloads the app-built PDF — roll-sized page, black border, no cut path by default', async ({ page }, info) => {
+  test.skip(info.project.name.includes('phone'), 'download checked on desktop')
+  test.slow()
+  await rollSheet(page)
+  const read = async () => {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('[data-roll-pdf]').click()])
+    expect(download.suggestedFilename()).toMatch(/^p6-stickers-[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.pdf$/)
+    return (await import('node:fs')).readFileSync(await download.path()).toString('latin1')
+  }
+  const pdf = await read()
+  const box = [...pdf.matchAll(/\/MediaBox \[ 0 0 ([\d.]+) ([\d.]+) \]/g)].map((m) => [Math.round(+m[1] / 72 * 25.4), Math.round(+m[2] / 72 * 25.4)])
+  expect(box).toEqual([[1200, 97]])
+  expect(pdf).not.toMatch(/Separation/)
+  expect(pdf).toMatch(/\/Subtype \/Image/) // the face drawn by the browser
+  await expect(page.getByRole('dialog', { name: 'พิมพ์เรียบร้อยแล้วหรือยัง' })).toBeVisible() // then confirm printed
+  await page.getByRole('button', { name: 'ยังไม่ได้พิมพ์' }).click()
+  // the spot colour (CutContour) and the magenta path are checked in tests/roll-pdf.test.js (SP-PDF-01 / -02)
+})

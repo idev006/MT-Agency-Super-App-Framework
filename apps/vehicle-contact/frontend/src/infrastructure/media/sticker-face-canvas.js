@@ -13,13 +13,15 @@ export function faceGeometry(sizeCm) {
     qrBox: { x: (S - qr) / 2, y: tileY + tilePad, size: qr } }
 }
 
-export async function renderStickerFace({ item, unitMark, fontFamily, dpi = FACE_DPI }) {
+export async function renderStickerFace({ item, unitMark, fontFamily, radiusMm = 0, dpi = FACE_DPI }) {
   const g = faceGeometry(item.size)
   const px = (mm) => (mm / 25.4) * dpi
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = Math.round(px(g.S))
   const ctx = canvas.getContext('2d')
   if (document.fonts?.ready) await document.fonts.ready
+  // the artwork's corners: transparent outside the radius, so the black border round the artwork stays clean
+  if (radiusMm > 0) { ctx.beginPath(); ctx.roundRect(0, 0, canvas.width, canvas.height, px(radiusMm)); ctx.clip() }
   ctx.fillStyle = item.sticker.hex
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = item.sticker.ink

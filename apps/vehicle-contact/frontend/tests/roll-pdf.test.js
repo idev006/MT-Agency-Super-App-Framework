@@ -22,10 +22,19 @@ async function build(profile, items = [item]) {
 }
 
 describe('VC-ADR-070 PR 3: the app-built roll PDF', () => {
+  it('SP-PDF-00 the default profile (the shop sample): 1 mm black border outside the artwork in 100% K, a grey frame box, NO cut path', async () => {
+    const { text, ops } = await build(base)
+    const box = [...text.matchAll(/\/MediaBox \[ 0 0 ([\d.]+) ([\d.]+) \]/g)].map((m) => [Math.round(+m[1] / MM), Math.round(+m[2] / MM)])
+    expect(box).toEqual([[1200, 97]]) // 5 + 0.25 + 2 + 1 + 80 + 1 + 2 + 0.25 + 5 = 96.5 → 97
+    expect(text).not.toMatch(/Separation/)
+    expect(ops).not.toMatch(/0 1 0 0 K/) // no magenta: the shop cuts along the black border
+    expect(ops).toMatch(/0 0 0 1 K\n2\.834\d* w/) // the black border: 100% K stroke, 1 mm
+    expect(ops).toMatch(/0\.708\d* w/) // the frame border 0.25 mm
+  })
   it('SP-PDF-01 a spot-colour profile: one page per file at the roll size; the cut line in a Separation colour named CutContour', async () => {
     const { text, ops } = await build({ ...base, cutLine: 'SPOT', spotName: 'CutContour' })
     const box = [...text.matchAll(/\/MediaBox \[ 0 0 ([\d.]+) ([\d.]+) \]/g)].map((m) => [Math.round(+m[1] / MM), Math.round(+m[2] / MM)])
-    expect(box).toEqual([[1200, 90]])
+    expect(box).toEqual([[1200, 97]])
     expect(text).toMatch(/\/Separation \/CutContour \/DeviceCMYK/)
     expect(ops).toMatch(/\/CS0 CS\s+1 SCN/)
     expect(ops).toMatch(/0\.25 w/)
