@@ -5,7 +5,10 @@
 // confirms or changes it at approval (required) → maintenance can change it → the print uses its colour.
 // The colour helps people classify; it grants NO right (not a gate or parking pass).
 export const STICKER_SETTING_KEY = 'sticker_categories';
-export const STICKER_SIZES = Object.freeze([5, 8]);
+// VC-ADR-070: the sizes are no longer fixed here — a person type's size is a whole number of cm in SIZE_RANGE, and the
+// sizes offered are the sticker_print setting (StickerPrintPolicy.js, which refuses to drop a size an active type uses).
+import {SIZE_RANGE} from './StickerPrintPolicy.js';
+export const STICKER_SIZES = Object.freeze([5, 8, 10]); // the default sizes offered (= STICKER_PRINT_DEFAULTS.sizes)
 export const STICKER_CATEGORY_MAX = 20;
 const CODE = /^[A-Z][A-Z0-9_]{1,31}$/;
 const HEX = /^#[0-9a-f]{6}$/;
@@ -44,7 +47,7 @@ export function parseStickerCategories(raw) {
     const code = typeof c?.code === 'string' ? c.code.trim().toUpperCase() : '';
     const hex = typeof c?.hex === 'string' ? c.hex.trim().toLowerCase() : '';
     const size = Number(c?.size);
-    if (!CODE.test(code) || seen.has(code) || !HEX.test(hex) || !STICKER_SIZES.includes(size) || typeof c.active !== 'boolean')
+    if (!CODE.test(code) || seen.has(code) || !HEX.test(hex) || !Number.isSafeInteger(size) || size < SIZE_RANGE[0] || size > SIZE_RANGE[1] || typeof c.active !== 'boolean')
       throw new Error('INVALID_STICKER_CATEGORIES');
     seen.add(code);
     return {code, label: text(c.label, 60), colour: text(c.colour, 30), hex, size, active: c.active};
