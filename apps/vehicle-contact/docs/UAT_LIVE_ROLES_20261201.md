@@ -154,7 +154,7 @@ Firestore (read-only scripts: counts, statuses, audit / security / lookup rows w
 
 | # | Finding | Kind |
 |---|---|---|
-| F1 | no public registrant page — the campaign link needs a staff sign-in (1.1) | product decision |
+| F1 | no public registrant page — the campaign link needs a staff sign-in (1.1) | **decided: stays staff-only** (VC-ADR-069, owner "การกรอกคำขอยังต้องการให้เจ้าหน้าที่เป็นผู้ทำ") |
 | F2 | the audit page shows the actor as a long id, not a name | UX |
 | F3 | the remembered username on the sign-in page made two sign-ins go to the wrong account while switching roles | UX |
 | F4 | a registration can be rejected without a reason | UX / rule |
