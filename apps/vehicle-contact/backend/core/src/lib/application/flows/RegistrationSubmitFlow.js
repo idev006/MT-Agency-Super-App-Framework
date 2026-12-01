@@ -147,6 +147,8 @@ function* submitOnce(q, payload, digest, idemKey, deps, pub) {
         if (winner.request_digest === digest && winner.status === 'COMPLETED') return JSON.parse(winner.result_json);
         throw new Error('IDEMPOTENCY_CONFLICT');
       }
+      // the public path: no winner = a per-IP counter row created meanwhile by another request → re-read and retry
+      if (pub) throw new Error('WRITE_CONFLICT');
     }
     throw error;
   }

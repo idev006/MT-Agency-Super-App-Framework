@@ -116,3 +116,16 @@ test('ST-03 lookups are limited per IP (the submit limits × 5) and counted even
   assertError(assert, await anon(w.h, 'registrations.status', {receiptCode: 'P6-AAAA-AA', phoneLast4: '1234'}), 'RATE_LIMITED', '6th lookup this hour');
   assert.ok(w.h.read('vc_rate_limits').some(r => r.key.startsWith('q:h:') && r.count === 5));
 });
+
+test('PR-06 live proof 2026-12-01: the 5 photos go up TOGETHER — no DUPLICATE_KEY on the per-IP counter; then the submit works', async () => {
+  const w = await world({setting: {...open, perIpPerHour: 10, perIpPerDay: 50}});
+  const ups = await Promise.all(PHOTO_SLOTS.map(slot => anon(w.h, 'photos.upload', {campaignToken: w.c.campaignToken, slot, base64Image: 'AAAA-binary-fake', mimeType: 'image/png'})));
+  for (const u of ups) assert.equal(u.ok, true, JSON.stringify(u.error));
+  const hour = w.h.read('vc_rate_limits').find(r => r.key.startsWith('u:h:'));
+  assert.ok(hour && hour.count >= 1 && hour.count <= 5, 'counted (a soft limit: a lost +1 under a race is allowed)');
+  const photos = ups.map((u, i) => ({slot: PHOTO_SLOTS[i], photoId: u.data.photoId}));
+  const [a, b] = await Promise.all([anon(w.h, 'registrations.submit', w.payload(photos, {idempotencyKey: 'race-a'})),
+    anon(w.h, 'registrations.submit', w.payload(photos, {idempotencyKey: 'race-a'}))]);
+  assert.equal(a.ok && b.ok, true, JSON.stringify([a.error, b.error]));
+  assert.equal(a.data.requestId, b.data.requestId, 'the same request (idempotent), no DUPLICATE_KEY');
+});
