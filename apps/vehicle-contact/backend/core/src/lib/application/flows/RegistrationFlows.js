@@ -6,7 +6,7 @@
 import {STICKER_SETTING_KEY, DEFAULT_STICKER_CATEGORIES, parseStickerCategories, stickerInk} from '../../domain/policies/StickerCategoryPolicy.js';
 import {PHOTO_SLOTS} from '../../domain/policies/VehicleLifecycle.js'; // the ONE list of photo slots
 import {photoPolicyRead, readPhotoPolicy, checkPhotoSize} from '../../domain/policies/PhotoPolicy.js';
-import {publicRegistrationRead, readPublicRegistration, assertPublicOpen, rateBuckets, rateReads, rateCheck} from '../../domain/policies/PublicRegistrationPolicy.js';
+import {publicRegistrationRead, readPublicRegistration, assertPublicOpen, rateBuckets, rateReads, rateCheck, isRateRace, RATE_RETRY_ATTEMPTS} from '../../domain/policies/PublicRegistrationPolicy.js';
 // VC-ADR-071: a = the principal. A staff session (vehicle.registration.approve) keeps the rules below as they were; no session =
 // the PUBLIC path: the system switch + the campaign's public_intake flag, a limit per client IP (deps.ipDigest), no disclosure.
 
@@ -146,10 +146,11 @@ export function* photoUploadFlow(p, a, deps) {
     // DUPLICATE_KEY for the second; re-read the counters and add one again (a soft limit: a lost +1 under a race is fine).
     // The counter is written BEFORE the staging row (live proof: a failure after the row left a row whose file was trashed,
     // and the photo audit failed): when anything fails here no staging row exists, only the file is trashed below.
+    // load test 2026-12-02: the write is guarded by the version read (no lost increments); a race re-reads and adds one again
     for (let attempt = 1; rateWrites.length; attempt++) {
       try { yield {writeMany: rateWrites}; break; }
       catch (e) {
-        if (!e || e.message !== 'DUPLICATE_KEY' || attempt >= 4) throw e;
+        if (!isRateRace(e) || attempt >= RATE_RETRY_ATTEMPTS) throw e;
         rateWrites = rateCheck(buckets, yield {reads: rateReads(buckets)}, deps.now());
       }
     }

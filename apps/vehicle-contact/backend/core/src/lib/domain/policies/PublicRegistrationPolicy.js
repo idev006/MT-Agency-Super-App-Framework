@@ -47,12 +47,20 @@ export function rateBuckets(kind, ipDigest, nowIso, setting) {
   const f = kind === 'u' ? PHOTOS_PER_SUBMIT : 1;
   return [{key: `${kind}:h:${h}:${ipDigest}`, limit: setting.perIpPerHour * f}, {key: `${kind}:d:${d}:${ipDigest}`, limit: setting.perIpPerDay * f}];
 }
-export const rateReads = buckets => buckets.map(b => ({kind: 'one', name: RATE_TABLE, filter: {key: b.key}}));
-// rows read for the buckets → refuse when any is full; else the writes that add one
+// versioned reads: the counter is written read + 1 ONLY if nobody changed it meanwhile (load test 2026-12-02: 50 uploads of
+// 5 parallel photos counted 14 — plain read + 1 lost the increments of the parallel uploads). A changed row → WRITE_CONFLICT,
+// a row created meanwhile → DUPLICATE_KEY; the caller re-reads and adds one again (RATE_RETRY_ATTEMPTS).
+export const rateReads = buckets => buckets.map(b => ({kind: 'versioned', name: RATE_TABLE, filter: {key: b.key}}));
+export const RATE_RETRY_ATTEMPTS = 8; // 5 parallel uploads: each round at least one wins
+export const isRateRace = e => !!e && (e.message === 'WRITE_CONFLICT' || e.message === 'DUPLICATE_KEY');
+// rows read for the buckets ({row, version} from a versioned read, or a plain row) → refuse when any is full; else the
+// writes that add one (guarded by the version read)
 export function rateCheck(buckets, rows, nowIso) {
-  if (buckets.some((b, i) => Number(rows[i]?.count || 0) >= b.limit)) throw new Error('RATE_LIMITED');
-  return buckets.map((b, i) => (rows[i]
-    ? {op: 'update', table: RATE_TABLE, key: {key: b.key}, fields: {count: Number(rows[i].count || 0) + 1, updated_at: nowIso}}
+  const read = buckets.map((_, i) => (rows[i] && typeof rows[i] === 'object' && 'row' in rows[i] ? rows[i] : {row: rows[i] || null, version: null}));
+  if (buckets.some((b, i) => Number(read[i].row?.count || 0) >= b.limit)) throw new Error('RATE_LIMITED');
+  return buckets.map((b, i) => (read[i].row
+    ? {op: 'update', table: RATE_TABLE, key: {key: b.key}, fields: {count: Number(read[i].row.count || 0) + 1, updated_at: nowIso},
+      ...(read[i].version ? {ifVersion: read[i].version} : {})}
     : {op: 'insert', table: RATE_TABLE, data: {key: b.key, count: 1, created_at: nowIso, updated_at: nowIso}}));
 }
 

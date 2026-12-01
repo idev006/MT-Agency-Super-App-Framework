@@ -4,7 +4,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError, PHOTO_SLOTS} from './support/core-harness.mjs';
-import {PUBLIC_DEFAULTS, PUBLIC_REGISTRATION_KEY, RECEIPT} from '../src/lib/domain/policies/PublicRegistrationPolicy.js';
+import {PUBLIC_DEFAULTS, PUBLIC_REGISTRATION_KEY, RECEIPT, rateCheck, isRateRace} from '../src/lib/domain/policies/PublicRegistrationPolicy.js';
 import {thaiDay} from '../src/use-cases/registration-status.mjs';
 
 const anon = (h, op, payload) => h.call(op, payload, null, {anonymous: true});
@@ -123,6 +123,31 @@ test('ST-04 live proof 2026-12-02: the dates are the day in Thailand (UTC+7), no
   assert.equal(thaiDay('2026-12-01T16:59:59.999Z'), '2026-12-01', '23:59 Bangkok is still 1 Dec');
   assert.equal(thaiDay('2026-12-01T17:00:00.000Z'), '2026-12-02', 'midnight Bangkok');
   for (const none of ['', null, undefined, 'not a date']) assert.equal(thaiDay(none), '', String(none));
+});
+
+test('PR-08 load test 2026-12-02: the counter write is guarded by the version read (no lost increment); plain rows still work', () => {
+  const buckets = [{key: 'u:h:x', limit: 10}, {key: 'u:d:x', limit: 50}];
+  const ops = rateCheck(buckets, [{row: {key: 'u:h:x', count: 3}, version: 'v-h'}, {row: null, version: null}], 'T');
+  assert.deepEqual(ops[0], {op: 'update', table: 'vc_rate_limits', key: {key: 'u:h:x'}, fields: {count: 4, updated_at: 'T'}, ifVersion: 'v-h'});
+  assert.equal(ops[1].op, 'insert');
+  assert.equal(rateCheck(buckets, [{key: 'u:h:x', count: 3}, null], 'T')[0].fields.count, 4, 'a plain row (no version)');
+  assert.throws(() => rateCheck(buckets, [{row: {count: 10}, version: 'v'}, null], 'T'), /RATE_LIMITED/);
+  assert.ok(isRateRace(new Error('WRITE_CONFLICT')) && isRateRace(new Error('DUPLICATE_KEY')) && !isRateRace(new Error('RATE_LIMITED')));
+});
+
+test('PR-09 a counter write that meets a change (WRITE_CONFLICT) is re-read and counted once; the upload succeeds', async () => {
+  const w = await world({setting: {...open, perIpPerHour: 10, perIpPerDay: 50}});
+  const writeMany = w.h.store.writeMany.bind(w.h.store);
+  let conflicts = 0;
+  w.h.store.writeMany = ops => {
+    if (!conflicts && ops.some(o => o.table === 'vc_rate_limits')) { conflicts++; throw new Error('WRITE_CONFLICT'); }
+    return writeMany(ops);
+  };
+  const up = await anon(w.h, 'photos.upload', {campaignToken: w.c.campaignToken, slot: 'FRONT', base64Image: 'AAAA-binary-fake', mimeType: 'image/png'});
+  assert.equal(up.ok, true, JSON.stringify(up.error));
+  assert.equal(conflicts, 1);
+  assert.equal(w.h.read('vc_rate_limits').find(r => r.key.startsWith('u:h:')).count, 1);
+  assert.equal(w.h.read('vc_photo_staging').length, 1);
 });
 
 test('PR-06 live proof 2026-12-01: the 5 photos go up TOGETHER — no DUPLICATE_KEY on the per-IP counter; then the submit works', async () => {
