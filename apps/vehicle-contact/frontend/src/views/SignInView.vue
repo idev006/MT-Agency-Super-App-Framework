@@ -5,8 +5,8 @@ import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { modeLabels } from '../domain/settings/system-mode.js'
 import { useSessionStore } from '../stores/session.js'
-// Owner 2026-12-01 ("หน้าจอล็อกอินดูกระจอก" → design A "ทางการ"): navy + gold, a shield mark (not the real police emblem),
-// no theme picker here (it stays in the app header after sign-in), squared fields. The sign-in behaviour is unchanged.
+// Owner 2026-12-01 ("หน้าจอล็อกอินดูกระจอก" → design A "ทางการ"; then "คง DaisyUI theme ไว้"): the layout is fixed, the colours come
+// from the theme (the p6 theme by default). No theme picker here (it stays in the app header). Sign-in behaviour unchanged.
 const auth = useSessionStore()
 const { systemMode } = storeToRefs(auth)
 // F12: sent here because the session ended (idle / expired) — say so plainly instead of a red error code
@@ -21,10 +21,10 @@ onMounted(() => auth.loadSystemMode())
       <section class="signin-brand relative flex flex-col justify-between gap-6 overflow-hidden px-6 py-7 lg:p-12" aria-label="ศูนย์ประสานข้อมูลยานพาหนะ">
         <div class="relative z-10 flex items-center gap-3">
           <span class="signin-seal" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v5.9c0 4.6 3.1 8.4 7.5 9.7 4.4-1.3 7.5-5.1 7.5-9.7V5.6z" /><path d="m8.6 12.1 2.4 2.4 4.6-4.8" stroke-linecap="round" /></svg></span>
-          <span><strong class="block text-base tracking-wide text-white">ตำรวจภูธรภาค 6</strong><small class="signin-muted">P6 Vehicle Contact</small></span>
+          <span><strong class="block text-base tracking-wide signin-strong">ตำรวจภูธรภาค 6</strong><small class="signin-muted">P6 Vehicle Contact</small></span>
         </div>
         <div class="relative z-10 max-w-lg">
-          <h1 class="text-3xl font-bold leading-tight text-white lg:text-5xl">ศูนย์ประสาน<br />ข้อมูลยานพาหนะ</h1>
+          <h1 class="text-3xl font-bold leading-tight signin-strong lg:text-5xl">ศูนย์ประสาน<br />ข้อมูลยานพาหนะ</h1>
           <span class="signin-rule" aria-hidden="true"></span>
           <ul class="signin-points hidden space-y-3 text-base leading-7 lg:block">
             <li>ค้นหาทะเบียนหรือสแกน QR เพื่อติดต่อผู้ประสานงาน</li>
@@ -48,18 +48,14 @@ onMounted(() => auth.loadSystemMode())
   </main>
 </template>
 <style scoped>
-.signin-brand { background: #13284b; color: #c9d3e6; }
-.signin-brand::after { position: absolute; right: -6rem; bottom: -6rem; width: 22rem; height: 22rem; border: 1px solid rgb(217 180 90 / 0.22); border-radius: 999px; content: ""; }
-.signin-seal { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid rgb(217 180 90 / 0.6); border-radius: 0.6rem; color: #d9b45a; }
-.signin-muted { color: #a9b8d3; }
-.signin-rule { display: block; width: 3rem; height: 3px; margin: 1.25rem 0; background: #d9b45a; }
-.signin-points li { position: relative; padding-left: 1.25rem; color: #dfe6f2; }
-.signin-points li::before { position: absolute; top: 0.7rem; left: 0; width: 0.45rem; height: 0.45rem; background: #d9b45a; content: ""; transform: rotate(45deg); }
-.signin-official :deep(.input) { width: 100%; border-radius: 0.5rem; }
-.signin-official :deep(.join-item.input) { border-radius: 0.5rem 0 0 0.5rem; }
-.signin-official :deep(.join-item.btn) { border-radius: 0 0.5rem 0.5rem 0; }
-.signin-official :deep(form .btn-primary) { border-color: #13284b; border-radius: 0.5rem; background: #13284b; color: #ffffff; }
-.signin-official :deep(form .btn-primary:hover) { border-color: #1d3a6b; background: #1d3a6b; }
-.signin-official :deep(.link-primary) { color: #1d3a6b; }
-.signin-official :deep(.checkbox-primary:checked) { border-color: #13284b; background-color: #13284b; color: #ffffff; }
+/* colours come from the theme (p6 by default: primary = navy, accent = gold), so the page follows the user's theme */
+.signin-brand { background: var(--color-neutral); color: color-mix(in oklab, var(--color-neutral-content) 82%, var(--color-neutral)); }
+.signin-brand::after { position: absolute; right: -6rem; bottom: -6rem; width: 22rem; height: 22rem; border: 1px solid color-mix(in oklab, var(--color-accent) 30%, transparent); border-radius: 999px; content: ""; }
+.signin-seal { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid color-mix(in oklab, var(--color-accent) 65%, transparent); border-radius: var(--radius-field, 0.5rem); color: var(--color-accent); }
+.signin-strong { color: var(--color-neutral-content); }
+.signin-muted { color: color-mix(in oklab, var(--color-neutral-content) 72%, var(--color-neutral)); }
+.signin-rule { display: block; width: 3rem; height: 3px; margin: 1.25rem 0; background: var(--color-accent); }
+.signin-points li { position: relative; padding-left: 1.25rem; color: color-mix(in oklab, var(--color-neutral-content) 90%, var(--color-neutral)); }
+.signin-points li::before { position: absolute; top: 0.7rem; left: 0; width: 0.45rem; height: 0.45rem; background: var(--color-accent); content: ""; transform: rotate(45deg); }
+.signin-official :deep(.input) { width: 100%; }
 </style>

@@ -3,6 +3,78 @@
   themes: all;
 }
 
+/* Owner 2026-12-01 "คง DaisyUI theme ไว้ และ ให้คุณกับทีมงานทำธีมเพิ่ม": the two P6 themes (navy + gold) beside the 35
+   DaisyUI ones; p6 is the default (stores/ui.js). The sign-in page and every other page take their colours from the theme. */
+@plugin "daisyui/theme" {
+  name: "p6";
+  default: false;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f2f4f8;
+  --color-base-300: #dfe5ee;
+  --color-base-content: #0b1220;
+  --color-primary: #13284b;
+  --color-primary-content: #ffffff;
+  --color-secondary: #2f5a94;
+  --color-secondary-content: #ffffff;
+  --color-accent: #c9a24a;
+  --color-accent-content: #1b1405;
+  --color-neutral: #13284b;
+  --color-neutral-content: #e9eef6;
+  --color-info: #1d6fb8;
+  --color-info-content: #ffffff;
+  --color-success: #1f7a4d;
+  --color-success-content: #ffffff;
+  --color-warning: #e0a91f;
+  --color-warning-content: #2a1d00;
+  --color-error: #b3261e;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "p6-dark";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+  --color-base-100: #0f1a2e;
+  --color-base-200: #0b1424;
+  --color-base-300: #1c2a44;
+  --color-base-content: #e6ecf5;
+  --color-primary: #7ea6e0;
+  --color-primary-content: #08111f;
+  --color-secondary: #4d7cc0;
+  --color-secondary-content: #ffffff;
+  --color-accent: #d9b45a;
+  --color-accent-content: #1b1405;
+  --color-neutral: #22324f;
+  --color-neutral-content: #e6ecf5;
+  --color-info: #5aa6e8;
+  --color-info-content: #06121f;
+  --color-success: #43b37a;
+  --color-success-content: #04140b;
+  --color-warning: #e8b53a;
+  --color-warning-content: #241800;
+  --color-error: #f07167;
+  --color-error-content: #200402;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
 :root {
   font-family: "Krub", "Leelawadee UI", Tahoma, sans-serif; /* owner 2026-11-26: Krub */
   font-size: 16px;
@@ -241,7 +313,7 @@ textarea {
 }
 
 /* Auto black/white semantic text for WCAG AA on all 35 themes; DaisyUI noise texture hides these failures from axe. */
-:root[data-theme] {
+:root[data-theme]:not([data-theme^="p6"]) { /* the P6 themes set their own AA-checked content colours */
   --color-primary-content: contrast-color(var(--color-primary));
   --color-secondary-content: contrast-color(var(--color-secondary));
   --color-accent-content: contrast-color(var(--color-accent));
