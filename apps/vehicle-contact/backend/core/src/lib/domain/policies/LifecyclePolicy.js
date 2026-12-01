@@ -26,8 +26,8 @@ export const DEMO_PASSWORD_MIN = 12; // = the password rule of the hasher (Passw
 export const HISTORY_MAX = 200;
 
 const H = 3600000, DAY = 24 * H;
-// press limits (owner 2026-11-30 brief v4 §14): DEMO 3 a day 10 minutes apart; PRODUCTION 1 a day; 24 h apart in real use
-export const LIMITS = Object.freeze({DEMO: {perDay: 3, gapMs: 10 * 60000}, PRODUCTION: {perDay: 1, gapMs: 0}, productionModeGapMs: DAY});
+// press limits (owner 2026-11-30 brief v4 §14): DEMO 3 a day 10 minutes apart; PRODUCTION 1 a day; 1 h apart in real use (owner 2026-12-01: "ไม่ควรต้องรอนานขนาดนั้น", was 24 h)
+export const LIMITS = Object.freeze({DEMO: {perDay: 3, gapMs: 10 * 60000}, PRODUCTION: {perDay: 1, gapMs: 0}, productionModeGapMs: H});
 
 // the demo set UC-ADMIN-06 inserts (built in B4; the preview shows these numbers)
 export const DEMO_SET = Object.freeze({organizations: 3, accounts: 6, vehicles: 20, pendingRegistrations: 3, changeRequests: 2, campaigns: 1,

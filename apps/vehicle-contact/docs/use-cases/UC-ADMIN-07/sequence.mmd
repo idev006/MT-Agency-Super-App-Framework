@@ -8,7 +8,7 @@ sequenceDiagram
   participant GCS as Cloud Storage backup (90 days)
   Admin->>Core: system.lifecycle.preview {kind: PRODUCTION}
   Core->>Core: session user == P6VC_DATA_OWNER_USER_ID (else FORBIDDEN)
-  Core->>DB: Read system_mode, lock, history (1 a day; 24 hours apart in PRODUCTION), COUNTs, organizations by name, live sessions
+  Core->>DB: Read system_mode, lock, history (1 a day; 1 hour apart in PRODUCTION), COUNTs, organizations by name, live sessions
   alt Press limit reached
     Core-->>Admin: LIFECYCLE_RATE_LIMIT with the time it may be pressed again
   else Plan ready
