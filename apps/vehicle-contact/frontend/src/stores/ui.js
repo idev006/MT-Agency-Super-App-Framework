@@ -1,7 +1,11 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
+// the P6 themes (styles.css) first, then the 35 DaisyUI 5.8 themes (all kept — owner 2026-12-01)
+export const P6_THEMES = Object.freeze(['p6', 'p6-dark'])
+export const DEFAULT_THEME = 'p6'
 export const themes = Object.freeze([
+  ...P6_THEMES,
   'light', 'dark', 'cupcake', 'bumblebee', 'emerald', 'corporate', 'synthwave',
   'retro', 'cyberpunk', 'valentine', 'halloween', 'garden', 'forest', 'aqua',
   'lofi', 'pastel', 'fantasy', 'wireframe', 'black', 'luxury', 'dracula', 'cmyk',
@@ -11,7 +15,7 @@ export const themes = Object.freeze([
 
 export const useUiStore = defineStore('ui', () => {
   const savedTheme = globalThis.localStorage?.getItem('p6vc-theme')
-  const theme = ref(themes.includes(savedTheme) ? savedTheme : 'corporate')
+  const theme = ref(themes.includes(savedTheme) ? savedTheme : DEFAULT_THEME)
   const navigationOpen = ref(false)
 
   function applyTheme(value) {

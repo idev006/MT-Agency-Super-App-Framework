@@ -4,6 +4,7 @@ import { themes, useUiStore } from '../../stores/ui.js'
 const ui = useUiStore()
 const { theme } = storeToRefs(ui)
 const themeLabels = Object.freeze({
+  p6: 'ภ.6 ทางการ', 'p6-dark': 'ภ.6 ทางการ มืด',
   light: 'สว่าง', dark: 'มืด', cupcake: 'คัพเค้ก', bumblebee: 'ผึ้ง', emerald: 'มรกต', corporate: 'สุภาพ',
   synthwave: 'ซินธ์เวฟ', retro: 'ย้อนยุค', cyberpunk: 'ไซเบอร์พังก์', valentine: 'วาเลนไทน์', halloween: 'ฮาโลวีน',
   garden: 'สวน', forest: 'ป่า', aqua: 'น้ำทะเล', lofi: 'โลไฟ', pastel: 'พาสเทล', fantasy: 'แฟนตาซี',
