@@ -10,6 +10,8 @@
 import {PHOTO_POLICY_KEY, parsePhotoPolicy, readPhotoPolicy} from '../../domain/policies/PhotoPolicy.js';
 import {REJECTED_DAYS_KEY, parseRejectedDays, readRejectedDays} from '../../domain/policies/RejectedRetentionPolicy.js';
 import {LIMITS_KEY, parseLimits, readLimits} from '../../domain/policies/LifecyclePolicy.js';
+import {STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint, stickerPrintSummary} from '../../domain/policies/StickerPrintPolicy.js';
+import {loadStickerCategories} from '../../domain/policies/StickerCategoryPolicy.js';
 export function createSettingsOperations({store, security, entries}) {
   const owner = new Map();
   for (const e of entries) for (const k of e.keys) {
@@ -94,5 +96,18 @@ export const lifecycleLimitsSettings = () => ({
     const next = parseLimits(values[LIMITS_KEY]), before = readLimits(store.one('vc_settings', {key: LIMITS_KEY}));
     const text = l => Object.keys(l).map(k => k + '=' + l[k]).join(',');
     return {rows: [[LIMITS_KEY, JSON.stringify(next)]], audit: {action: 'LIFECYCLE_LIMITS_UPDATED', summary: `LIFECYCLE_LIMITS_UPDATED ${text(before)} -> ${text(next)}`}};
+  }
+});
+
+// VC-ADR-070 (owner 2026-12-01 "เรื่องเหล่านี้ ... ให้ systemadmin ตั้งค่าได้"): the print-shop profiles + the sticker sizes offered.
+// A system admin sets it; a size an active person type uses cannot be removed (change the type first). Audited before -> after.
+export const stickerPrintSettings = () => ({
+  keys: [STICKER_PRINT_KEY],
+  view: store => ({[STICKER_PRINT_KEY]: readStickerPrint(store.one('vc_settings', {key: STICKER_PRINT_KEY}))}),
+  prepare(values, store) {
+    const used = [...new Set(loadStickerCategories(store).filter(c => c.active).map(c => c.size))];
+    const next = parseStickerPrint(values[STICKER_PRINT_KEY], used), before = readStickerPrint(store.one('vc_settings', {key: STICKER_PRINT_KEY}));
+    return {rows: [[STICKER_PRINT_KEY, JSON.stringify(next)]],
+      audit: {action: 'STICKER_PRINT_UPDATED', summary: `STICKER_PRINT_UPDATED ${stickerPrintSummary(before)} -> ${stickerPrintSummary(next)}`}};
   }
 });
