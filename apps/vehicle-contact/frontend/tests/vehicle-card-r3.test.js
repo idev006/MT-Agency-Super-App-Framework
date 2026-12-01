@@ -7,12 +7,15 @@ import { formatThaiPhone, orderContacts, photoSlotLabel, telHref } from '../src/
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 describe('provinces mirror the backend reference seed (business key codes)', () => {
-  it('has the same 77 code/label pairs as ReferenceSeedV1', () => {
+  it('has the same code/label pairs as ReferenceSeedV1 (77) + ReferenceAdditions (เบตง) = the 78 plate names', () => {
     const seed = read('../../backend/core/src/lib/domain/reference/ReferenceSeedV1.js')
     const block = seed.match(/const PROVINCES=Object\.freeze\(\[([\s\S]*?)\]\);/)[1]
-    const backend = [...block.matchAll(/\['(\d+)','([^']+)'\]/g)].map(([, code, label]) => ({ code, label }))
-    expect(backend).toHaveLength(77)
-    expect(PROVINCES.map(({ code, label }) => ({ code, label }))).toEqual(backend)
+    const v1 = [...block.matchAll(/\['(\d+)','([^']+)'\]/g)].map(([, code, label]) => ({ code, label }))
+    const adds = read('../../backend/core/src/lib/domain/reference/ReferenceAdditions.js').match(/PROVINCE_ADDITIONS = Object\.freeze\(\[([\s\S]*?)\]\);/)[1]
+    const added = [...adds.matchAll(/\['(\d+)', '([^']+)'\]/g)].map(([, code, label]) => ({ code, label }))
+    expect(v1).toHaveLength(77)
+    expect(added).toEqual([{ code: '9502', label: 'เบตง' }])
+    expect(PROVINCES.map(({ code, label }) => ({ code, label }))).toEqual([...v1, ...added])
   })
   it('labels codes and passes the backend province-code rule', () => {
     expect(provinceLabel('10')).toBe('กรุงเทพมหานคร')

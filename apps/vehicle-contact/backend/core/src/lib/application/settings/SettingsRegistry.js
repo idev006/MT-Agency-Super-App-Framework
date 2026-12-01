@@ -9,6 +9,7 @@
 // that changed are written in one store.sequence (all or nothing).
 import {PHOTO_POLICY_KEY, parsePhotoPolicy, readPhotoPolicy} from '../../domain/policies/PhotoPolicy.js';
 import {REJECTED_DAYS_KEY, parseRejectedDays, readRejectedDays} from '../../domain/policies/RejectedRetentionPolicy.js';
+import {LIMITS_KEY, parseLimits, readLimits} from '../../domain/policies/LifecyclePolicy.js';
 export function createSettingsOperations({store, security, entries}) {
   const owner = new Map();
   for (const e of entries) for (const k of e.keys) {
@@ -80,5 +81,18 @@ export const photoPolicySettings = () => ({
     const p = parsePhotoPolicy(values[PHOTO_POLICY_KEY]);
     return {rows: [[PHOTO_POLICY_KEY, JSON.stringify(p)]],
       audit: {action: 'PHOTO_POLICY_UPDATED', summary: `photo_policy:maxSide=${p.maxSide},quality=${p.quality},maxBytes=${p.maxBytes},thumbSide=${p.thumbSide},minSide=${p.minSide},orientation=${p.orientation}`}};
+  }
+});
+
+// VC-ADR-068 (owner 2026-12-01 "อะไรที่ system admin ควรตั้งค่าได้ก็ให้เขาเป็นคนทำ"): the Init press limits. Every value has a
+// safe range (LifecyclePolicy.LIMIT_RANGES); only the DATA OWNER may change them — the core's system.config.update checks
+// that before the registry runs. Audited before→after.
+export const lifecycleLimitsSettings = () => ({
+  keys: [LIMITS_KEY],
+  view: store => ({[LIMITS_KEY]: readLimits(store.one('vc_settings', {key: LIMITS_KEY}))}),
+  prepare(values, store) {
+    const next = parseLimits(values[LIMITS_KEY]), before = readLimits(store.one('vc_settings', {key: LIMITS_KEY}));
+    const text = l => Object.keys(l).map(k => k + '=' + l[k]).join(',');
+    return {rows: [[LIMITS_KEY, JSON.stringify(next)]], audit: {action: 'LIFECYCLE_LIMITS_UPDATED', summary: `LIFECYCLE_LIMITS_UPDATED ${text(before)} -> ${text(next)}`}};
   }
 });

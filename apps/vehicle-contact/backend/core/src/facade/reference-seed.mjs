@@ -2,6 +2,7 @@
 // sees an interrupted apply and cannot blindly repeat its 645 writes.
 import {createHash} from 'node:crypto';
 import {REFERENCE_SEED_V1} from '../lib/domain/reference/ReferenceSeedV1.js';
+import {REFERENCE_ADDITIONS} from '../lib/domain/reference/ReferenceAdditions.js';
 
 const TABLE = 'vc_reference_values';
 const JOURNAL_KEY = 'reference_seed_v1_job_state';
@@ -33,13 +34,29 @@ function manifest() {
   return {rows, checksum};
 }
 
+// rows added after V1 (ReferenceAdditions.js): inserted only by ADD_MISSING; the V1 check below looks past them
+const ADDITION_IDS = new Set(REFERENCE_ADDITIONS.rows.map(row => row.reference_id));
+function additionsManifest() {
+  const rows = REFERENCE_ADDITIONS.rows;
+  const checksum = createHash('sha256').update(JSON.stringify({version: REFERENCE_ADDITIONS.version, rows})).digest('hex');
+  const v1 = new Set(REFERENCE_SEED_V1.rows.map(row => row.reference_id));
+  if (rows.some(row => v1.has(row.reference_id) || !row.code || !row.label_th || row.status !== 'ACTIVE')) fail('REFERENCE_ADDITIONS_INVALID');
+  return {rows, checksum};
+}
+async function missingAdditions(store, rows) {
+  const found = await Promise.all(rows.map(row => store.one(TABLE, {reference_id: row.reference_id})));
+  return rows.filter((_, i) => !found[i]);
+}
+
 async function inspect(store, rows) {
   const count = await store.count(TABLE);
   if (count === 0) return {status: 'READY', existingCount: 0, addCount: rows.length};
-  if (count !== rows.length) return {status: 'BLOCKED', existingCount: count, addCount: 0};
-  const existing = await store.list(TABLE, {}, rows.length + 1);
+  const all = await store.list(TABLE, {}, rows.length + ADDITION_IDS.size + 1);
+  const existing = all.filter(row => !ADDITION_IDS.has(String(row.reference_id)));
+  if (count !== all.length || existing.length !== rows.length)
+    return {status: 'BLOCKED', existingCount: count, addCount: 0};
   const want = new Set(rows.map(canon));
-  return existing.length === rows.length && existing.every(row => want.has(canon(row)))
+  return existing.every(row => want.has(canon(row)))
     ? {status: 'ALREADY_APPLIED', existingCount: count, addCount: 0}
     : {status: 'BLOCKED', existingCount: count, addCount: 0};
 }
@@ -49,7 +66,30 @@ export async function runReferenceSeedJob({store, mode = 'DRY_RUN', approval = '
   const {rows, checksum} = manifest();
   const base = {seedVersion: REFERENCE_SEED_V1.seedVersion, schemaVersion: REFERENCE_SEED_V1.schemaVersion,
     checksum, rowCount: rows.length};
-  if (mode === 'DRY_RUN') return {...base, ...await inspect(store, rows), dataModified: false};
+  const adds = additionsManifest();
+  const additions = async () => {
+    const missing = await missingAdditions(store, adds.rows);
+    return {version: REFERENCE_ADDITIONS.version, checksum: adds.checksum, total: adds.rows.length, missing: missing.map(row => row.catalog + ':' + row.code + ':' + row.label_th)};
+  };
+  if (mode === 'DRY_RUN') {
+    const plan = await inspect(store, rows);
+    return {...base, ...plan, additions: plan.status === 'READY' ? null : await additions(), dataModified: false};
+  }
+  // ADD_MISSING (owner 2026-12-01, เบตง): inserts only the addition rows whose reference_id is absent — never an update or
+  // a delete; V1 must already be in place; approval = the additions checksum from a fresh DRY_RUN
+  if (mode === 'ADD_MISSING') {
+    if (approval !== adds.checksum) fail('REFERENCE_ADDITIONS_APPROVAL_REQUIRED');
+    const plan = await inspect(store, rows);
+    if (plan.status !== 'ALREADY_APPLIED') fail('REFERENCE_SEED_V1_NOT_IN_PLACE');
+    const missing = await missingAdditions(store, adds.rows);
+    if (missing.length) await store.writeMany(missing.map(row => ({op: 'insert', table: TABLE,
+      data: Object.fromEntries(FIELDS.map(field => [field, String(row[field])]))})));
+    const left = await missingAdditions(store, adds.rows);
+    if (left.length) fail('REFERENCE_ADDITIONS_VERIFICATION_FAILED');
+    return {...base, ...plan, status: missing.length ? 'ADDED' : 'ALREADY_APPLIED',
+      additions: {version: REFERENCE_ADDITIONS.version, checksum: adds.checksum, added: missing.map(row => row.catalog + ':' + row.code + ':' + row.label_th)},
+      dataModified: missing.length > 0};
+  }
   if (mode === 'APPLY') {
     if (approval !== checksum) fail('REFERENCE_SEED_EXPLICIT_APPROVAL_REQUIRED');
     const plan = await inspect(store, rows);

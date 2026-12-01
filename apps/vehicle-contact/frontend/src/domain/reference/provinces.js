@@ -1,5 +1,5 @@
 // Thai provinces used as the vehicle business key (code = vc_reference_data PROVINCE code).
-// Mirrors backend ReferenceSeedV1 PROVINCES; tests/vehicle-card-r3.test.js fails on drift.
+// Mirrors backend ReferenceSeedV1 PROVINCES + ReferenceAdditions PROVINCE_ADDITIONS; tests/vehicle-card-r3.test.js fails on drift.
 // Static on purpose: plate search needs it for roles without references.registration.
 export const PROVINCES = Object.freeze([
   ['10', 'กรุงเทพมหานคร'],
@@ -79,6 +79,8 @@ export const PROVINCES = Object.freeze([
   ['94', 'ปัตตานี'],
   ['95', 'ยะลา'],
   ['96', 'นราธิวาส'],
+  // added after the V1 seed (backend ReferenceAdditions.js; owner 2026-12-01): the one district name on Thai plates
+  ['9502', 'เบตง'],
 ].map(([code, label]) => Object.freeze({ code, label })))
 
 export function provinceLabel(code) {

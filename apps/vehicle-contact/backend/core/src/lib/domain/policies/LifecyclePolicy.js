@@ -1,5 +1,5 @@
 // VC-ADR-068 (UC-ADMIN-06 Init for presentation, UC-ADMIN-07 Init for real use): the ONE owner of the lifecycle rules —
-// kinds, system modes, the typed phrases, the press limits (in code on purpose: a stolen account cannot raise them), the
+// kinds, system modes, the typed phrases, the press limits (a setting the DATA OWNER alone may change, within safe ranges), the
 // e-mail code rules and the vc_settings keys the lifecycle uses. Pure: no store, no clock of its own.
 import {PHOTO_SLOTS} from './VehicleLifecycle.js';
 export const KINDS = Object.freeze(['DEMO', 'PRODUCTION']);
@@ -25,9 +25,27 @@ export const TICKET_TTL_MS = 15 * 60000, LOCK_TTL_MS = 60 * 60000;
 export const DEMO_PASSWORD_MIN = 12; // = the password rule of the hasher (PasswordHash.js)
 export const HISTORY_MAX = 200;
 
-const H = 3600000, DAY = 24 * H;
-// press limits (owner 2026-11-30 brief v4 §14): DEMO 3 a day 10 minutes apart; PRODUCTION 1 a day; 1 h apart in real use (owner 2026-12-01: "ไม่ควรต้องรอนานขนาดนั้น", was 24 h)
-export const LIMITS = Object.freeze({DEMO: {perDay: 3, gapMs: 10 * 60000}, PRODUCTION: {perDay: 1, gapMs: 0}, productionModeGapMs: H});
+const H = 3600000, DAY = 24 * H, MIN = 60000;
+// press limits (owner 2026-11-30 brief v4 §14; real-use gap 24 h → 1 h on 2026-12-01 "ไม่ควรต้องรอนานขนาดนั้น"). Owner
+// 2026-12-01 "อะไรที่ system admin ควรตั้งค่าได้ก็ให้เขาเป็นคนทำ": stored in vc_settings lifecycle_limits, changed only by the
+// data owner (system.config.update checks it), audited, each value inside a SAFE range — a stolen admin account cannot make
+// presses free (real use keeps ≥ 10 minutes between presses; every press still needs the 4 confirmations).
+export const LIMITS_KEY = 'lifecycle_limits';
+export const LIMIT_RANGES = Object.freeze({demoPerDay: [1, 10], demoGapMinutes: [1, 1440], productionPerDay: [1, 3], realUseGapMinutes: [10, 4320]});
+export const LIMIT_DEFAULTS = Object.freeze({demoPerDay: 3, demoGapMinutes: 10, productionPerDay: 1, realUseGapMinutes: 60});
+// admin input → limits (strict: exactly these keys, whole numbers in range)
+export function parseLimits(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('INVALID_SETTING_VALUE');
+  const keys = Object.keys(LIMIT_RANGES);
+  if (Object.keys(value).length !== keys.length || keys.some(k => !Object.prototype.hasOwnProperty.call(value, k))) throw new Error('INVALID_SETTING_VALUE');
+  for (const k of keys) { const n = value[k], [lo, hi] = LIMIT_RANGES[k]; if (!Number.isSafeInteger(n) || n < lo || n > hi) throw new Error('INVALID_SETTING_VALUE'); }
+  return Object.freeze(Object.fromEntries(keys.map(k => [k, value[k]])));
+}
+// stored row → limits; missing or unreadable → the defaults
+export function readLimits(row) { try { return parseLimits(JSON.parse(row && row.value || 'null')); } catch { return LIMIT_DEFAULTS; } }
+export const limitsFrom = l => Object.freeze({DEMO: {perDay: l.demoPerDay, gapMs: l.demoGapMinutes * MIN},
+  PRODUCTION: {perDay: l.productionPerDay, gapMs: 0}, productionModeGapMs: l.realUseGapMinutes * MIN});
+export const LIMITS = limitsFrom(LIMIT_DEFAULTS);
 
 // the demo set UC-ADMIN-06 inserts (built in B4; the preview shows these numbers)
 export const DEMO_SET = Object.freeze({organizations: 3, accounts: 6, vehicles: 20, pendingRegistrations: 3, changeRequests: 2, campaigns: 1,
@@ -47,18 +65,18 @@ export function modeOf(row) {
 export const readJson = (row, fallback) => { try { const v = JSON.parse(row && row.value || 'null'); return v ?? fallback; } catch { return fallback; } };
 
 // history + now → {allowed, nextAllowedAt}; only STARTED runs count
-export function pressAllowed({history, kind, mode, nowMs}) {
+export function pressAllowed({history, kind, mode, nowMs, limits = LIMITS}) {
   const started = (Array.isArray(history) ? history : []).filter(h => h && h.result === 'STARTED' && Number.isFinite(Date.parse(h.at)));
   const at = h => Date.parse(h.at);
   const waits = [];
   const sameKind = started.filter(h => h.kind === kind);
   const lastDay = sameKind.filter(h => nowMs - at(h) < DAY).sort((a, b) => at(a) - at(b));
-  if (lastDay.length >= LIMITS[kind].perDay) waits.push(at(lastDay[lastDay.length - LIMITS[kind].perDay]) + DAY);
+  if (lastDay.length >= limits[kind].perDay) waits.push(at(lastDay[lastDay.length - limits[kind].perDay]) + DAY);
   const last = sameKind.reduce((m, h) => Math.max(m, at(h)), -Infinity);
-  if (LIMITS[kind].gapMs && nowMs - last < LIMITS[kind].gapMs) waits.push(last + LIMITS[kind].gapMs);
+  if (limits[kind].gapMs && nowMs - last < limits[kind].gapMs) waits.push(last + limits[kind].gapMs);
   if (mode === 'PRODUCTION') {
     const any = started.reduce((m, h) => Math.max(m, at(h)), -Infinity);
-    if (nowMs - any < LIMITS.productionModeGapMs) waits.push(any + LIMITS.productionModeGapMs);
+    if (nowMs - any < limits.productionModeGapMs) waits.push(any + limits.productionModeGapMs);
   }
   return waits.length ? {allowed: false, nextAllowedAt: new Date(Math.max(...waits)).toISOString()} : {allowed: true, nextAllowedAt: ''};
 }

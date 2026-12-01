@@ -76,6 +76,17 @@ export function useSystemSettings({ repository, permissions }) {
     catch (error) { photoFailure.value = failureOf(error); photoPhase.value = UNCERTAIN_FAILURES.has(photoFailure.value.code) ? 'uncertain' : 'error'; return false }
   }
 
+  // VC-ADR-068: save the Init press limits (the data owner; the server refuses anyone else)
+  const limitsPhase = ref('idle'), limitsFailure = ref(null)
+  async function saveLifecycleLimits(limits) {
+    limitsFailure.value = null
+    if (!canManage.value || typeof source.updateLifecycleLimits !== 'function') { limitsPhase.value = 'forbidden'; return false }
+    limitsPhase.value = 'submitting'
+    try { settings.value = (await source.updateLifecycleLimits({ limits })).settings; limitsPhase.value = 'success'; return true }
+    catch (error) { limitsFailure.value = failureOf(error); limitsPhase.value = UNCERTAIN_FAILURES.has(limitsFailure.value.code) ? 'uncertain' : 'error'; return false }
+  }
+
   return { phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
-    logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays }
+    logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays,
+    limitsPhase, limitsFailure, saveLifecycleLimits }
 }

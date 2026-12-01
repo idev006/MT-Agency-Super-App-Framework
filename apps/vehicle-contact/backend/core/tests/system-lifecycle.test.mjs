@@ -3,7 +3,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError, SAMPLE_PASSWORD} from './support/core-harness.mjs';
-import {KEYS, LIMITS, pressAllowed, phraseFor} from '../src/lib/domain/policies/LifecyclePolicy.js';
+import {KEYS, LIMITS, LIMIT_DEFAULTS, LIMITS_KEY, limitsFrom, pressAllowed, phraseFor} from '../src/lib/domain/policies/LifecyclePolicy.js';
 
 const OWNER = 'u-sys';
 function world({dataOwnerUserId = OWNER, runner = 'ok'} = {}) {
@@ -166,4 +166,32 @@ test('LC-11 the code address changes only with password + a code to the old AND 
   await codeFor(w);
   assert.equal(w.mails.at(-1).to, 'new.owner@example.org', 'the next code goes to the new address');
   assertError(assert, await world({dataOwnerUserId: 'u-reg'}).h.as('sys', 'system.ownerEmail.get', {}), 'FORBIDDEN');
+});
+
+test('LC-12 press limits are a setting: the data owner alone changes them, inside safe ranges; the press rule follows them', async () => {
+  const w = world();
+  const got = assertOk(assert, await w.h.as('sys', 'system.config.get', {}), 'get');
+  assert.deepEqual(got[LIMITS_KEY], LIMIT_DEFAULTS, 'defaults before anything is stored');
+  assert.deepEqual(limitsFrom(LIMIT_DEFAULTS), LIMITS);
+  const next = {demoPerDay: 5, demoGapMinutes: 2, productionPerDay: 2, realUseGapMinutes: 30};
+  const saved = assertOk(assert, await w.h.as('sys', 'system.config.update', {values: {[LIMITS_KEY]: next}}), 'owner saves');
+  assert.deepEqual(saved[LIMITS_KEY], next);
+  assert.deepEqual(w.setting(LIMITS_KEY), next);
+  const audit = w.h.read('vc_change_audit').find(r => r.action === 'LIFECYCLE_LIMITS_UPDATED');
+  assert.match(audit.redacted_summary, /demoPerDay=3.*-> demoPerDay=5/);
+  // another system admin (not the data owner) and a non-admin are refused; nothing changes
+  assertError(assert, await world({dataOwnerUserId: 'u-reg'}).h.as('sys', 'system.config.update', {values: {[LIMITS_KEY]: next}}), 'FORBIDDEN', 'another admin');
+  assertError(assert, await w.h.as('reg', 'system.config.update', {values: {[LIMITS_KEY]: next}}), 'FORBIDDEN', 'not an admin');
+  // out of the safe ranges / wrong shape → refused, the stored value stays
+  for (const bad of [{...next, realUseGapMinutes: 5}, {...next, demoPerDay: 11}, {...next, productionPerDay: 0}, {...next, demoGapMinutes: 1.5}, {demoPerDay: 3}, {...next, extra: 1}])
+    assertError(assert, await w.h.as('sys', 'system.config.update', {values: {[LIMITS_KEY]: bad}}), 'INVALID_REQUEST', JSON.stringify(bad));
+  assert.deepEqual(w.setting(LIMITS_KEY), next);
+  // the preview reports them and the press rule uses them: 5 DEMO presses a day, 2 minutes apart
+  const pv = assertOk(assert, await w.h.as('sys', 'system.lifecycle.preview', {kind: 'DEMO'}), 'preview');
+  assert.deepEqual(pv.limits, next);
+  const at = Date.parse('2026-12-01T10:00:00.000Z'), h = iso => ({kind: 'DEMO', at: iso, result: 'STARTED'});
+  const four = ['06', '07', '08', '09'].map(x => h('2026-12-01T' + x + ':00:00.000Z'));
+  assert.equal(pressAllowed({history: four, kind: 'DEMO', mode: 'DEMO', nowMs: at, limits: limitsFrom(next)}).allowed, true);
+  assert.equal(pressAllowed({history: four, kind: 'DEMO', mode: 'DEMO', nowMs: at}).allowed, false, 'the defaults allow only 3');
+  assert.equal(pressAllowed({history: [h('2026-12-01T09:59:00.000Z')], kind: 'DEMO', mode: 'DEMO', nowMs: at, limits: limitsFrom(next)}).nextAllowedAt, '2026-12-01T10:01:00.000Z');
 });

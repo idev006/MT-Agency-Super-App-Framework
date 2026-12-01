@@ -57,11 +57,13 @@ export async function seedDemoSet(deps) {
   // registrations: vehicles + pending ones, each with the five synthetic photos
   const total = DEMO_SET.vehicles + DEMO_SET.pendingRegistrations, requests = [];
   for (let i = 0; i < total; i++) {
-    const staged = [];
-    for (const slot of SLOTS) {
+    // the five photos of a vehicle go up together (each upload is a Drive write through the bridge, ~2-3 s; one by one the
+    // 115 uploads took most of the ~10-minute run — owner 2026-12-01 "ทำไมมันนานจัง")
+    const staged = await Promise.all(SLOTS.map(async slot => {
       const up = await ok('photos.upload', {campaignToken: camp.campaignToken, slot, base64Image: photos[slot], mimeType: 'image/jpeg'}, null, 'UPLOAD');
-      staged.push({slot, photoId: up.photoId}); counts.photos++;
-    }
+      counts.photos++;
+      return {slot, photoId: up.photoId};
+    }));
     const brand = pick(L.brands, i * 7), models = (L.models || []).filter(m => m.parentCode === brand.code);
     const sub = await ok('registrations.submit', {campaignToken: camp.campaignToken, plate: 'สธ' + (1001 + i), province: pick(L.provinces, i * 11).code,
       plateType: L.plateTypes[0].code, vehicleType: pick(L.vehicleTypes, i).code, brand: brand.code, model: models[0]?.code || models[0]?.label || 'สาธิต',

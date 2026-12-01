@@ -3,6 +3,8 @@ name: P6 Vehicle Contact reference seed (manual)
 # R10: deploy a read-only-by-default job from the already proven core image.
 # APPLY requires both a typed phrase and the current manifest checksum. RECOVER
 # is deliberately unavailable here: it deletes rows and needs a separate owner decision.
+# ADD_MISSING (owner 2026-12-01, เบตง) inserts only the rows of ReferenceAdditions.js that are absent (never an update or a
+# delete), with the same typed phrase and the ADDITIONS checksum from a fresh DRY_RUN report.
 on:
   workflow_dispatch:
     inputs:
@@ -11,17 +13,17 @@ on:
         required: true
         type: string
       mode:
-        description: 'DRY_RUN reads only; APPLY inserts into an empty reference table'
+        description: 'DRY_RUN reads only; APPLY fills an empty reference table; ADD_MISSING inserts absent additions only'
         required: true
         default: DRY_RUN
         type: choice
-        options: [DRY_RUN, APPLY]
+        options: [DRY_RUN, APPLY, ADD_MISSING]
       apply_confirmation:
-        description: 'With APPLY only, type APPLY_REFERENCE_SEED'
+        description: 'With APPLY or ADD_MISSING, type APPLY_REFERENCE_SEED'
         required: false
         type: string
       manifest_checksum:
-        description: 'With APPLY only, paste the exact checksum from a fresh DRY_RUN report'
+        description: 'APPLY: the manifest checksum; ADD_MISSING: additions.checksum (both from a fresh DRY_RUN report)'
         required: false
         type: string
 
@@ -46,7 +48,7 @@ jobs:
     timeout-minutes: 25
     if: >-
       github.ref == 'refs/heads/main' && inputs.confirmation == 'RUN_REFERENCE_SEED' &&
-      (inputs.mode != 'APPLY' || inputs.apply_confirmation == 'APPLY_REFERENCE_SEED')
+      (inputs.mode == 'DRY_RUN' || inputs.apply_confirmation == 'APPLY_REFERENCE_SEED')
     steps:
       - name: Check out the reference manifest
         uses: actions/checkout@v4
@@ -57,7 +59,15 @@ jobs:
           CHECKSUM: ${{ inputs.manifest_checksum }}
         run: |
           EXPECTED=$(node --input-type=module -e "import {runReferenceSeedJob} from './apps/vehicle-contact/backend/core/src/facade/reference-seed.mjs'; const report = await runReferenceSeedJob({store:{count:async()=>0}}); console.log(report.checksum)")
+          ADDITIONS=$(node --input-type=module -e "import {runReferenceSeedJob} from './apps/vehicle-contact/backend/core/src/facade/reference-seed.mjs'; const report = await runReferenceSeedJob({store:{count:async()=>1, list:async()=>[{reference_id:'X'}], one:async()=>null}}); console.log(report.additions.checksum)")
           echo "Manifest checksum (public, not a credential): $EXPECTED"
+          echo "Additions checksum (public, not a credential): $ADDITIONS"
+          if [ "$MODE" = 'ADD_MISSING' ]; then
+            if ! [[ "$CHECKSUM" =~ ^[a-f0-9]{64}$ ]] || [ "$CHECKSUM" != "$ADDITIONS" ]; then
+              echo '::error::ADD_MISSING requires the exact additions checksum of the checked-out list'
+              exit 1
+            fi
+          fi
           if [ "$MODE" = 'APPLY' ]; then
             if ! [[ "$CHECKSUM" =~ ^[a-f0-9]{64}$ ]] || [ "$CHECKSUM" != "$EXPECTED" ]; then
               echo '::error::Apply requires the exact checksum of the checked-out manifest'
@@ -91,9 +101,9 @@ jobs:
           MODE: ${{ inputs.mode }}
           CHECKSUM: ${{ inputs.manifest_checksum }}
         run: |
-          if [ "$MODE" = 'APPLY' ]; then
+          if [ "$MODE" = 'APPLY' ] || [ "$MODE" = 'ADD_MISSING' ]; then
             gcloud run jobs execute "$JOB" --project "$PROJECT_ID" --region "$REGION" --wait \
-              --update-env-vars "P6VC_JOB_MODE=APPLY,P6VC_REFERENCE_SEED_APPROVAL=${CHECKSUM}"
+              --update-env-vars "P6VC_JOB_MODE=${MODE},P6VC_REFERENCE_SEED_APPROVAL=${CHECKSUM}"
           else
             gcloud run jobs execute "$JOB" --project "$PROJECT_ID" --region "$REGION" --wait
           fi

@@ -9,7 +9,7 @@
 - Diagram source: [sequence.mmd](sequence.mmd).
 
 ## 2. Preconditions
-The session user is the data owner (P6VC_DATA_OWNER_USER_ID); the press limits allow it (3 a day, 10 minutes apart; 1 hour apart when the system is in PRODUCTION); no lifecycle run in progress; the owner reviewed the preview, typed the phrase, re-entered the password and the 6-digit code sent to the Apps Script owner's Gmail; the demo accounts' password is set in the dialog.
+The session user is the data owner (P6VC_DATA_OWNER_USER_ID); the press limits allow it (a setting only the data owner changes, within safe ranges; defaults 3 a day, 10 minutes apart; 1 hour apart when the system is in PRODUCTION); no lifecycle run in progress; the owner reviewed the preview, typed the phrase, re-entered the password and the 6-digit code sent to the Apps Script owner's Gmail; the demo accounts' password is set in the dialog.
 
 ## 3. Successful outcome / postconditions
 Usage data is deleted (master tables, systemadmin, its organization chain and real organizations kept; audit and logs kept when the system was in PRODUCTION; a backup export first when in PRODUCTION) and the deterministic demo set is inserted: 3 organizations named "(สาธิต)", 6 demo accounts in every role with the password set by the admin (hash only), 20 vehicles with contacts, QR and sample photos, 3 pending registrations, 2 change requests, 1 campaign; system_mode = DEMO; one lifecycle history row kept for good; e-mails: code, started, done.
