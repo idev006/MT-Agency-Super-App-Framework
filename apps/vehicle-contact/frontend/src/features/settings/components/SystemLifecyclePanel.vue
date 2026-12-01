@@ -10,6 +10,7 @@ import { useSessionStore } from '../../../stores/session.js'
 // FORBIDDEN). The run being followed is remembered in this browser (localStorage, the run id only) so closing the page
 // and coming back still shows it (U8); its state is read from system.lifecycle.status every 5 seconds until it ends.
 const props = defineProps({ repository: { type: Object, required: true } })
+const emit = defineEmits(['access']) // 'owner' | 'hidden' | 'not-configured' — the page shows the press-limits card to the owner only
 const auth = useSessionStore()
 const RUN_KEY = 'p6vc-lifecycle-run'
 const POLL_MS = 5000
@@ -28,8 +29,8 @@ const steps = computed(() => (run.value ? progressSteps(run.value.kind, backup.v
 const at = computed(() => Math.max(0, steps.value.indexOf(run.value?.status === 'DONE' ? 'DONE' : run.value?.phase)))
 
 async function load() {
-  try { await props.repository.ownerEmail(); access.value = 'owner' }
-  catch (error) { access.value = error?.code === 'LIFECYCLE_NOT_CONFIGURED' ? 'not-configured' : 'hidden'; return }
+  try { await props.repository.ownerEmail(); access.value = 'owner'; emit('access', 'owner') }
+  catch (error) { access.value = error?.code === 'LIFECYCLE_NOT_CONFIGURED' ? 'not-configured' : 'hidden'; emit('access', access.value); return }
   const saved = readSaved()
   if (saved) { backup.value = saved.backup === true; await follow(saved.runId) }
 }
@@ -97,7 +98,7 @@ onBeforeUnmount(() => clearTimeout(poll))
           <p class="text-sm text-base-content/80">{{ KIND_TEXT[kind].about }}</p>
           <p class="text-sm text-base-content/70">ยืนยัน 4 ขั้น: ตรวจสอบ → ประโยคยืนยัน + รหัสผ่าน → รหัส 6 หลักทางอีเมล → เริ่มงาน</p>
           <div class="card-actions justify-end">
-            <button class="btn" :class="kind === 'PRODUCTION' ? 'btn-error btn-outline' : 'btn-primary'" type="button" :disabled="active" @click="dialogKind = kind">1. ตรวจสอบก่อน</button>
+            <button class="btn" :class="kind === 'PRODUCTION' ? 'btn-error' : 'btn-primary'" type="button" :disabled="active" @click="dialogKind = kind">1. ตรวจสอบก่อน</button>
           </div>
         </div>
       </section>

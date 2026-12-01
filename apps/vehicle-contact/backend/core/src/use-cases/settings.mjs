@@ -7,7 +7,8 @@
 //           entry; the planned writes go out in ONE batch (all or nothing); this instance's log-policy memo is refreshed;
 //           the answer is a fresh get (round 2)
 // Unlike the legacy view, log_policy is read from the row itself, not from the one-minute memo (never older).
-import {createSettingsOperations, numericSettings, photoPolicySettings, rejectedRetentionSettings} from '../lib/application/settings/SettingsRegistry.js';
+import {createSettingsOperations, lifecycleLimitsSettings, numericSettings, photoPolicySettings, rejectedRetentionSettings} from '../lib/application/settings/SettingsRegistry.js';
+import {LIMITS_KEY} from '../lib/domain/policies/LifecyclePolicy.js';
 import {stickerSettings} from '../lib/application/use-cases/StickerCategoryOperations.js';
 import {logPolicySettings} from '../lib/application/use-cases/LogPolicyOperations.js';
 import {LOG_SETTING_KEY, readLogPolicy} from '../lib/domain/policies/LogPolicy.js';
@@ -67,7 +68,7 @@ async function readRound(store, logs) {
 function registryOver(snapshot, counts, {now, id, refreshLogPolicy}) {
   const policy = () => { const row = snapshot.one(SETTINGS, {key: LOG_SETTING_KEY}); return readLogPolicy(row && row.value); };
   return createSettingsOperations({store: snapshot, security: {now, secretToken: id}, entries: [numericSettings(), stickerSettings(),
-    logPolicySettings({policy, manager: {counts: () => counts}, memo: {clear: () => refreshLogPolicy && refreshLogPolicy()}}), photoPolicySettings(), rejectedRetentionSettings()]});
+    logPolicySettings({policy, manager: {counts: () => counts}, memo: {clear: () => refreshLogPolicy && refreshLogPolicy()}}), photoPolicySettings(), rejectedRetentionSettings(), lifecycleLimitsSettings()]});
 }
 
 export async function configGet(_p, _principal, ctx) {
@@ -77,6 +78,9 @@ export async function configGet(_p, _principal, ctx) {
 }
 
 export async function configUpdate(p, principal, ctx) {
+  // the Init press limits: the data owner (P6VC_DATA_OWNER_USER_ID) alone, not every system admin (VC-ADR-068)
+  if (p && p.values && Object.prototype.hasOwnProperty.call(p.values, LIMITS_KEY)
+    && (!ctx.dataOwnerUserId || String(principal && principal.userId) !== String(ctx.dataOwnerUserId))) throw new Error('FORBIDDEN');
   const {rows, counts} = await readRound(ctx.store, ctx.logs);
   const snapshot = settingsSnapshot(rows);
   // the registry validates, plans and "writes" into the snapshot; the memo is refreshed only after the real commit

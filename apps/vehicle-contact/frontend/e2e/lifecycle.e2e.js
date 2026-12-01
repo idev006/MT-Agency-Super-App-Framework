@@ -80,6 +80,7 @@ test('LC-E2E-03 another system admin (not the data owner) sees no Init cards; th
   await expect(page.getByRole('tab', { name: 'ข้อมูลระบบ', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('[data-system-init]')).toBeVisible()
   await expect(page.locator('[data-lifecycle-card]')).toHaveCount(0)
+  await expect(page.locator('[data-lifecycle-limits]')).toHaveCount(0)
   expect(api.calls.some((c) => c.op === 'system.lifecycle.preview')).toBe(false)
 })
 
@@ -98,4 +99,19 @@ test('LC-E2E-04 the code address: password + new address → the code from the o
   await expect(card.getByRole('status')).toContainText('เปลี่ยนเป็น n***@example.org แล้ว')
   await expect(card.locator('[data-owner-email-current]')).toContainText('n***@example.org')
   expect(api.calls.filter((c) => c.op === 'system.ownerEmail.confirmChange').at(-1).payload).toEqual({ oldCode: '111111', newCode: '222222' })
+})
+
+test('LC-E2E-05 the data owner sets the Init press limits (safe ranges); another admin does not see the card', async ({ page, api }) => {
+  await signIn(page, '/#/app/admin/settings')
+  await openSettingsTab(page, 'ข้อมูลระบบ')
+  const card = page.locator('[data-lifecycle-limits]')
+  await expect(card.getByRole('heading', { name: 'ข้อจำกัดการกด Init' })).toBeVisible()
+  const gap = card.locator('[data-limit="realUseGapMinutes"]')
+  await expect(gap).toHaveValue('60')
+  await gap.fill('5')
+  await expect(card.locator('[data-lifecycle-limits-save]')).toBeDisabled() // under the 10-minute floor
+  await gap.fill('30')
+  await card.locator('[data-lifecycle-limits-save]').click()
+  await expect(card.locator('[data-lifecycle-limits-saved]')).toBeVisible()
+  await expectNoSeriousA11y(page)
 })

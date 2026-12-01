@@ -6,6 +6,7 @@ import { DEFAULT_STICKER_CATEGORIES, resolveSticker, stickerInk } from '../../ba
 import { defaultLogPolicy, logPolicyList, parseLogPolicy } from '../../backend/core/src/lib/domain/policies/LogPolicy.js'
 import { DEFAULT_PHOTO_POLICY, parsePhotoPolicy } from '../../backend/core/src/lib/domain/policies/PhotoPolicy.js'
 import { parseRejectedDays } from '../../backend/core/src/lib/domain/policies/RejectedRetentionPolicy.js'
+import { LIMIT_DEFAULTS, parseLimits } from '../../backend/core/src/lib/domain/policies/LifecyclePolicy.js'
 
 const CODE = (n) => n.toString(16).padStart(2, '0').repeat(32)
 const at = (m) => new Date(Date.UTC(2026, 10, 25, 4, 0) + m * 60000).toISOString()
@@ -24,6 +25,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   ]
   // VC-ADR-063: DEV default — not initialized, the test-data reset available; a test may change it before opening the page
   let rejectedDays = 90
+  let lifecycleLimits = { ...LIMIT_DEFAULTS }
   const lifecycle = { init: { status: 'NOT_INITIALIZED', at: '', runLabel: '', backupUri: '' }, testDataReset: { available: true, reason: '' } }
   // VC-ADR-068 B5: the system mode and the data-owner lifecycle (the e2e admin IS the data owner unless a test says not)
   const life = { mode: 'PREPARED', owner: true, ownerEmail: '', statusCalls: 0, run: null, rateLimitedUntil: '' }
@@ -107,15 +109,17 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       else if (p.state) rows = rows.filter((c) => c.state === p.state)
       return page(rows, p)
     },
-    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays }),
+    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits }),
     'system.config.update': (p) => {
       if (p.values?.sticker_categories) stickerConfig = p.values.sticker_categories.map((c) => ({ ...c, hex: c.hex.toLowerCase() }))
       if (p.values?.log_policy) { try { logPolicy = parseLogPolicy(p.values.log_policy) } catch (e) { return { error: e.message } } }
       // VC-ADR-055: the server's own photo-policy rules
       if (p.values?.photo_policy) { try { photoPolicy = parsePhotoPolicy(p.values.photo_policy) } catch (e) { return { error: e.message } } }
       // VC-ADR-065: the server's own rule for the days a rejected request is kept
+      // VC-ADR-068: the server's own rule for the Init press limits
+      if (p.values && 'lifecycle_limits' in p.values) { try { lifecycleLimits = { ...parseLimits(p.values.lifecycle_limits) } } catch { return { error: 'INVALID_REQUEST' } } }
       if (p.values && 'rejected_request_days' in p.values) { try { rejectedDays = parseRejectedDays(p.values.rejected_request_days) } catch { return { error: 'INVALID_REQUEST' } } }
-      return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays }
+      return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits }
     },
     // VC-ADR-039 system reset (mock: counts from the mock data; execute empties the vehicle list)
     'system.mode': () => ({ mode: life.mode }),

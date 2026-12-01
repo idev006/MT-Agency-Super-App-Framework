@@ -101,3 +101,39 @@ test('R10-03 interrupted apply needs separate recovery approval and refuses fore
   assert.equal(result.clearedCount, 400);
   assert.equal(store.rows('vc_reference_values').length, 0);
 });
+
+test('R10-04 ADD_MISSING inserts only the absent additions (เบตง), with the additions checksum, after V1 is in place', async () => {
+  const store = fakeStore();
+  const first = await runReferenceSeedJob({store, now: NOW});
+  await assert.rejects(runReferenceSeedJob({store, mode: 'ADD_MISSING', approval: 'wrong', now: NOW}), /REFERENCE_ADDITIONS_APPROVAL_REQUIRED/);
+  await runReferenceSeedJob({store, mode: 'APPLY', approval: first.checksum, now: NOW});
+  const dry = await runReferenceSeedJob({store, now: NOW});
+  assert.equal(dry.status, 'ALREADY_APPLIED');
+  assert.deepEqual(dry.additions.missing, ['PROVINCE:9502:เบตง']);
+  assert.match(dry.additions.checksum, /^[a-f0-9]{64}$/);
+  const before = store.writes;
+  await assert.rejects(runReferenceSeedJob({store, mode: 'ADD_MISSING', approval: first.checksum, now: NOW}), /REFERENCE_ADDITIONS_APPROVAL_REQUIRED/);
+  assert.equal(store.writes, before);
+  const added = await runReferenceSeedJob({store, mode: 'ADD_MISSING', approval: dry.additions.checksum, now: NOW});
+  assert.equal(added.status, 'ADDED');
+  assert.deepEqual(added.additions.added, ['PROVINCE:9502:เบตง']);
+  assert.equal(store.rows('vc_reference_values').length, 646);
+  // the V1 rows are untouched and V1 still reads as applied; a second run adds nothing
+  const after = await runReferenceSeedJob({store, now: NOW});
+  assert.equal(after.status, 'ALREADY_APPLIED');
+  assert.deepEqual(after.additions.missing, []);
+  assert.equal((await JOBS['reference-seed']({store})).status, 'PASS');
+  const again = await runReferenceSeedJob({store, mode: 'ADD_MISSING', approval: dry.additions.checksum, now: NOW});
+  assert.equal(again.status, 'ALREADY_APPLIED');
+  assert.equal(store.rows('vc_reference_values').length, 646);
+});
+
+test('R10-05 ADD_MISSING refuses when V1 is not in place (empty or foreign table)', async () => {
+  const store = fakeStore();
+  const dry = await runReferenceSeedJob({store, now: NOW});
+  assert.equal(dry.additions, null);
+  await store.insert('vc_reference_values', {reference_id: 'CUSTOM-1', updated_by: 'local'});
+  const blocked = await runReferenceSeedJob({store, now: NOW});
+  await assert.rejects(runReferenceSeedJob({store, mode: 'ADD_MISSING', approval: blocked.additions.checksum, now: NOW}), /REFERENCE_SEED_V1_NOT_IN_PLACE/);
+  assert.equal(store.rows('vc_reference_values').length, 1);
+});

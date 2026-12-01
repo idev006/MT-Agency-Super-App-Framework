@@ -9,7 +9,7 @@
 // Only the data owner (P6VC_DATA_OWNER_USER_ID, not a role) passes; nothing is deleted here — the job does that (B4) and
 // acts only on the work order written by start. The keep rule is system-init's keepPlanFrom / goes (one rule).
 import {DEMO_PASSWORD_MIN, CODE_DIGITS, CODE_TRIES, CODE_TTL_MS, DEMO_SET, HISTORY_MAX, KEYS, KINDS, LOCK_TTL_MS, RUN_DROPS_KEYS,
-  TICKET_TTL_MS, TRANSIENT_KEYS, modeOf, normalizeEmail, phraseFor, pressAllowed, readJson, sendsLeft, validEmail}
+  TICKET_TTL_MS, TRANSIENT_KEYS, LIMITS_KEY, limitsFrom, readLimits, modeOf, normalizeEmail, phraseFor, pressAllowed, readJson, sendsLeft, validEmail}
   from '../lib/domain/policies/LifecyclePolicy.js';
 import {maskEmail} from '../lib/infrastructure/media/OwnerMail.js';
 import {INIT_MARKER_KEY, SMALL_LIMIT, countToDelete, keepPlanFrom} from './system-init.mjs';
@@ -65,7 +65,7 @@ export async function lifecyclePlan(kind, me, ctx) {
     {kind: 'list', name: 'vc_settings', limit: SMALL_LIMIT}]);
   if ([users, roles, orgs, settings].some(rows => rows.length >= SMALL_LIMIT)) throw new Error('INIT_PLAN_TOO_LARGE');
   const get = key => settings.find(s => s.key === key) || null;
-  const mode = modeOf(get(KEYS.mode)), history = readJson(get(KEYS.history), []);
+  const mode = modeOf(get(KEYS.mode)), history = readJson(get(KEYS.history), []), limits = readLimits(get(LIMITS_KEY));
   // UC-ADMIN-07: an organization created after the latest demo run counts as demo data (owner review F3)
   const lastDemo = history.filter(h => h && h.kind === 'DEMO' && h.result === 'STARTED').reduce((m, h) => Math.max(m, Date.parse(h.at) || 0), 0);
   const isDemoOrg = kind === 'PRODUCTION' && lastDemo ? o => (Date.parse(o.created_at) || 0) > lastDemo : () => false;
@@ -73,13 +73,13 @@ export async function lifecyclePlan(kind, me, ctx) {
   try { keep = keepPlanFrom({users, roles, orgs, settings, adminUserId: me, sha256, isDemoOrg, transientSettings: TRANSIENT_KEYS}); }
   catch (e) { throw new Error(e.message === 'INIT_ADMIN_INVALID' ? 'FORBIDDEN' : e.message); }
   const plan = {...keep, keepAudit: mode === 'PRODUCTION', dropSettings: RUN_DROPS_KEYS};
-  return {plan, mode, history, get, digest: sha256(JSON.stringify({kind, mode, keep: keep.digest}))};
+  return {plan, mode, history, get, limits, digest: sha256(JSON.stringify({kind, mode, keep: keep.digest}))};
 }
 
 export async function lifecyclePreview(p, actor, ctx) {
   const me = owner(actor, ctx), kind = kindOf(p);
-  const {plan, mode, history, get, digest} = await lifecyclePlan(kind, me, ctx);
-  const nowMs = Date.parse(ctx.now()), press = pressAllowed({history, kind, mode, nowMs});
+  const {plan, mode, history, get, digest, limits} = await lifecyclePlan(kind, me, ctx);
+  const nowMs = Date.parse(ctx.now()), press = pressAllowed({history, kind, mode, nowMs, limits: limitsFrom(limits)});
   const toDelete = await countToDelete(ctx.store, plan);
   const ownSessions = (await ctx.store.list('vc_sessions', {user_id: me}, SMALL_LIMIT)).filter(s => s.status === 'ACTIVE').length;
   const usersOnline = Math.max(0, (await ctx.store.count('vc_sessions', {status: 'ACTIVE'})) - ownSessions);
@@ -87,7 +87,7 @@ export async function lifecyclePreview(p, actor, ctx) {
   return {kind, mode, phrase: phraseFor(kind, mode), planDigest: digest, toDelete, deleteTotal: Object.values(toDelete).reduce((s, n) => s + n, 0),
     keptOrganizations: plan.report.keptOrganizations, deletedOrganizations: plan.report.deletedOrganizations, warnings: plan.report.warnings,
     demoSet: kind === 'DEMO' ? DEMO_SET : null, backup: mode === 'PRODUCTION', keepAudit: plan.keepAudit, usersOnline,
-    allowed: press.allowed, nextAllowedAt: press.nextAllowedAt, maskedEmail: maskOrOwner(readJson(get(KEYS.ownerEmail), '')),
+    allowed: press.allowed, nextAllowedAt: press.nextAllowedAt, limits, maskedEmail: maskOrOwner(readJson(get(KEYS.ownerEmail), '')),
     running: Boolean(run && ['QUEUED', 'RUNNING'].includes(run.status) && Date.parse(ctx.now()) - Date.parse(run.startedAt) < LOCK_TTL_MS)};
 }
 const maskOrOwner = address => address ? maskEmail(address) : 'Gmail ของเจ้าของ Apps Script';
@@ -95,10 +95,10 @@ const maskOrOwner = address => address ? maskEmail(address) : 'Gmail ของ�
 export async function lifecycleRequestCode(p, actor, ctx) {
   const me = owner(actor, ctx), kind = kindOf(p);
   await checkPassword(actor, p.password, ctx);
-  const {mode, history, get, digest} = await lifecyclePlan(kind, me, ctx);
+  const {mode, history, get, digest, limits} = await lifecyclePlan(kind, me, ctx);
   if (String(p.planDigest || '') !== digest) throw new Error('LIFECYCLE_PLAN_STALE');
   const nowMs = Date.parse(ctx.now());
-  if (!pressAllowed({history, kind, mode, nowMs}).allowed) throw new Error('LIFECYCLE_RATE_LIMIT');
+  if (!pressAllowed({history, kind, mode, nowMs, limits: limitsFrom(limits)}).allowed) throw new Error('LIFECYCLE_RATE_LIMIT');
   await takeSend(ctx, get(KEYS.sends), nowMs);
   const code = newCode(ctx), expiresAt = new Date(nowMs + CODE_TTL_MS).toISOString(), to = readJson(get(KEYS.ownerEmail), '');
   await putSetting(ctx.store, KEYS.code, {hash: codeHash(ctx, kind + '|' + digest, code), kind, planDigest: digest, expiresAt, tries: 0}, ctx.now(), me);
@@ -125,10 +125,10 @@ async function consumeCode(ctx, me, row, purpose, code) {
 export async function lifecycleStart(p, actor, ctx) {
   const me = owner(actor, ctx), kind = kindOf(p);
   if (!ctx.lifecycleRunner || typeof ctx.lifecycleRunner.run !== 'function') throw new Error('LIFECYCLE_RUNNER_NOT_CONFIGURED'); // before the code is used
-  const {mode, history, get, digest} = await lifecyclePlan(kind, me, ctx);
+  const {mode, history, get, digest, limits} = await lifecyclePlan(kind, me, ctx);
   const nowMs = Date.parse(ctx.now());
   if (String(p.confirmation || '') !== phraseFor(kind, mode)) throw new Error('LIFECYCLE_CONFIRMATION_INVALID');
-  if (!pressAllowed({history, kind, mode, nowMs}).allowed) throw new Error('LIFECYCLE_RATE_LIMIT');
+  if (!pressAllowed({history, kind, mode, nowMs, limits: limitsFrom(limits)}).allowed) throw new Error('LIFECYCLE_RATE_LIMIT');
   if (String(p.planDigest || '') !== digest) throw new Error('LIFECYCLE_PLAN_STALE');
   const run = readJson(get(KEYS.run), null);
   if (run && ['QUEUED', 'RUNNING'].includes(run.status) && nowMs - Date.parse(run.startedAt) < LOCK_TTL_MS) throw new Error('LIFECYCLE_IN_PROGRESS');

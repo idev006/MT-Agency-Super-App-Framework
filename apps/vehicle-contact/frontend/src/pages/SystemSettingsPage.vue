@@ -13,6 +13,7 @@ import LogPolicySettings from '../features/settings/components/LogPolicySettings
 import PhotoPolicySettings from '../features/settings/components/PhotoPolicySettings.vue'
 import RejectedRetentionSettings from '../features/settings/components/RejectedRetentionSettings.vue'
 import SystemLifecyclePanel from '../features/settings/components/SystemLifecyclePanel.vue'
+import LifecycleLimitsSettings from '../features/settings/components/LifecycleLimitsSettings.vue'
 import { useSystemSettings } from '../features/settings/useSystemSettings.js'
 import { useSessionStore } from '../stores/session.js'
 
@@ -40,6 +41,9 @@ async function saveStickers(list, done) { if (await systemSettings.saveStickerCa
 async function saveLogPolicy(list, done) { if (await systemSettings.saveLogPolicy(list)) done() }
 async function savePhotoPolicy(policy) { await systemSettings.savePhotoPolicy(policy) }
 async function saveRejectedDays(days) { await systemSettings.saveRejectedDays(days) }
+// VC-ADR-068: the press-limits card only for the data owner (known once the lifecycle panel's owner check answers)
+const isDataOwner = ref(false)
+async function saveLifecycleLimits(limits) { await systemSettings.saveLifecycleLimits(limits) }
 </script>
 
 <template>
@@ -75,7 +79,9 @@ async function saveRejectedDays(days) { await systemSettings.saveRejectedDays(da
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.rejectedPhase.value" :failure-code="systemSettings.rejectedFailure.value?.code || ''" @save="saveRejectedDays" />
       </div>
       <div v-show="tab === 'data'" id="settings-panel-data" role="tabpanel" aria-labelledby="settings-tab-data">
-      <SystemLifecyclePanel v-if="lifecycleRepository && systemSettings.canManage.value" class="mb-6" :repository="lifecycleRepository" />
+      <SystemLifecyclePanel v-if="lifecycleRepository && systemSettings.canManage.value" class="mb-6" :repository="lifecycleRepository" @access="isDataOwner = $event === 'owner'" />
+      <LifecycleLimitsSettings v-if="isDataOwner && systemSettings.settings.value?.lifecycleLimits" class="mb-6" :limits="systemSettings.settings.value.lifecycleLimits"
+        :phase="systemSettings.limitsPhase.value" :failure-code="systemSettings.limitsFailure.value?.code || ''" @save="saveLifecycleLimits" />
       <SystemLifecycleCards v-if="lifecycle" :lifecycle="lifecycle" :show-reset-card="canReset" />
       <SystemResetPanel v-if="canReset && (!lifecycle || lifecycle.testDataReset.available)" class="mt-6" :repository="settingsRepository" />
       </div>
