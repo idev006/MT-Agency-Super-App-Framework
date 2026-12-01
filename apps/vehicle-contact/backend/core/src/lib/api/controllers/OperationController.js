@@ -32,8 +32,8 @@ const permissions={
  'retention.listDue':'retention.read','retention.listExecutable':'retention.worker','retention.approve':'retention.delete.approve','retention.execute':'retention.worker','retention.jobStatus':'retention.read',
  'audit.query':'audit.read','audit.export':'audit.read'
 };
-const publicOps=new Set(['auth.login','auth.googleLogin','campaigns.validate','registrations.submit','photos.upload','system.mode']);
-export const CORE_ONLY_OPERATIONS=Object.freeze(['system.mode','system.lifecycle.preview','system.lifecycle.requestCode','system.lifecycle.start',
+const publicOps=new Set(['auth.login','auth.googleLogin','campaigns.validate','registrations.submit','photos.upload','system.mode','registrations.status']);
+export const CORE_ONLY_OPERATIONS=Object.freeze(['system.mode','registrations.status','system.lifecycle.preview','system.lifecycle.requestCode','system.lifecycle.start',
  'system.lifecycle.status','system.ownerEmail.get','system.ownerEmail.requestChange','system.ownerEmail.confirmChange']);
 export const OPERATION_PERMISSIONS=Object.freeze({...permissions});
 export const PUBLIC_OPERATIONS=Object.freeze([...publicOps]);
@@ -42,7 +42,7 @@ const safeErrors=new Set([
  'PASSWORD_CHANGE_REQUIRED','LOGIN_RATE_LIMIT','INVALID_CREDENTIALS','INVALID_GOOGLE_TOKEN','IDENTITY_ALREADY_LINKED',
  'INVALID_PASSWORD','DUPLICATE_USERNAME','INVALID_ROLES','DUPLICATE_KEY','DUPLICATE_VEHICLE','DUPLICATE_ACTIVE_VEHICLE',
  'INVALID_CAMPAIGN','CAMPAIGN_INVALID','FIVE_PHOTOS_REQUIRED','PLATE_PHOTO_NOT_VERIFIED','PHOTO_SLOT_INVARIANT','IDEMPOTENCY_CONFLICT','OWNER_NOT_FOUND','PHOTO_NOT_STAGED','INVALID_SLOT','INVALID_MEDIA',
- 'INVALID_MIME','PHOTO_UPLOAD_LIMIT','RATE_LIMITED','INVALID_IMAGE_SIZE','IMAGE_SIGNATURE_MISMATCH','PHOTO_NOT_FOUND','VEHICLE_NOT_ACTIVE','VERSION_CONFLICT',
+ 'INVALID_MIME','PHOTO_UPLOAD_LIMIT','RATE_LIMITED','RECEIPT_NOT_FOUND','INVALID_IMAGE_SIZE','IMAGE_SIGNATURE_MISMATCH','PHOTO_NOT_FOUND','VEHICLE_NOT_ACTIVE','VERSION_CONFLICT',
  'CONTACT_NOT_FOUND','PRIMARY_CONTACT_INVARIANT','INVALID_REQUEST_STATE','INVALID_DECISION','OWNERSHIP_NOT_VERIFIED',
  'INVALID_QR','QR_REVOKED','INVALID_STICKER_CATEGORY','RESET_CONFIRMATION_INVALID','RESET_PLAN_STALE','RESET_PLAN_TOO_LARGE','INVALID_STICKER_CATEGORIES','INVALID_LOG_POLICY','LOG_REQUIRED','PHOTO_TOO_LARGE','PHOTO_TOO_SMALL','PHOTO_ORIENTATION_INVALID','INVALID_PHOTO_POLICY','STICKER_CATEGORY_REQUIRED','STICKER_CATEGORY_IN_USE','INVALID_QR_REASON','INVALID_VEHICLE_IDS','QR_ALREADY_ACTIVE','MULTIPLE_ACTIVE_QR','RETENTION_NOT_APPROVABLE','RETENTION_EXECUTION_DISABLED',
  'DELETION_NOT_AUTHORIZED','DELETION_RETRY_REQUIRED','BUSY','CAMPAIGN_BUSY','SCHEMA_MISMATCH','MISSING_TABLE','IDLE_POLICY_NOT_CONFIGURED',

@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  actor Registrant as Registrant (no account, holds the receipt)
+  participant FE as Web app (Vue) #/register/status
+  participant Core as p6vc-core /api/frontend
+  participant DB as Firestore
+  Registrant->>FE: Receipt code (P6-XXXX-XX) + last 4 digits of the contact phone
+  FE->>Core: registrations.status(receiptCode, phoneLast4) — no session
+  Core->>DB: One round: public_registration setting, requests with this receipt, per-IP lookup counters
+  alt Over the per-IP lookup limit
+    Core-->>FE: RATE_LIMITED (nothing counted)
+  else Counted
+    Core->>DB: per-IP lookup counters +1 (even when nothing matches)
+    alt Receipt found AND the phone ends with the 4 digits
+      Core-->>FE: status PENDING / APPROVED / REJECTED (+ reason code), dates — no name, phone, plate or photo
+    else Unknown receipt OR wrong digits OR the rejected request was already deleted
+      Core-->>FE: RECEIPT_NOT_FOUND (one answer for every miss: no oracle)
+    end
+  end

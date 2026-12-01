@@ -39,6 +39,14 @@ export function createCoreRegistrationIntakeRepository({ callPublicOperation }) 
       if (response.data?.slot !== slot) throw new RegistrationIntakeContractError()
       return { photoId: text(response.data.photoId), slot, requestId: response.requestId }
     },
+    // VC-ADR-071 PR 3 (UC-REG-04): the status only (public; receipt + the last 4 phone digits)
+    async checkStatus({ receiptCode, phoneLast4 }) {
+      const response = await callPublicOperation('registrations.status', { receiptCode, phoneLast4 })
+      const d = response.data
+      if (!d || !['PENDING', 'APPROVED', 'REJECTED'].includes(d.status)) throw new RegistrationIntakeContractError()
+      return { receiptCode: text(d.receiptCode), status: d.status, submittedAt: typeof d.submittedAt === 'string' ? d.submittedAt : '',
+        reviewedAt: typeof d.reviewedAt === 'string' ? d.reviewedAt : '', reason: typeof d.reason === 'string' ? d.reason : '' }
+    },
     async submit(payload) {
       const response = await callPublicOperation('registrations.submit', payload)
       if (!response.data || response.data.status !== 'PENDING_APPROVAL') throw new RegistrationIntakeContractError()

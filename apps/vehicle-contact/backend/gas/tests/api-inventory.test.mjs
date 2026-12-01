@@ -17,7 +17,7 @@ for(const op of inventory.operations){
 const publicSet=new Set(PUBLIC_OPERATIONS);
 for(const policy of permissions.operations){
  assert.equal(policy.enabled,false);
- assert.ok(['PUBLIC','SERVER_VERIFIED_SESSION','SERVER_VERIFIED_CAMPAIGN'].includes(policy.identitySource));
+ assert.ok(['PUBLIC','SERVER_VERIFIED_SESSION','SERVER_VERIFIED_CAMPAIGN','SERVER_VERIFIED_RECEIPT'].includes(policy.identitySource));
  if(policy.identitySource==='PUBLIC')assert.equal(policy.operation,'system.health');
  // Drift guard: the documented permission must equal the runtime authority (OperationController).
  // Public ops + system.health carry no session permission and are exempt.

@@ -35,6 +35,7 @@ const SCHEMAS={
  'campaigns.create':[{startsAt:'s',endsAt:'s',maxSubmissions:'n'},{name:'s',publicIntake:'b'}],
  'campaigns.list':[{}, {limit:'n',page:'n',pageSize:'n',state:'s',q:'s'}],
  'campaigns.validate':[{campaignToken:'s'},{}],
+ 'registrations.status':[{receiptCode:'s',phoneLast4:'s'},{}], // VC-ADR-071 PR 3 (UC-REG-04), public
  'campaigns.revoke':[{campaignId:'s'},{}],
  'references.registration':[{},{}],
  'registrations.submit':[{campaignToken:'s',plate:'s',province:'s',plateType:'s',vehicleType:'s',

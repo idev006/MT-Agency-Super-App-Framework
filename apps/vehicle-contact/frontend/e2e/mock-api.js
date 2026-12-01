@@ -216,11 +216,16 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
         stickerCategories: [{ code: 'NCO', label: 'ส.ต.ต. – ด.ต.' }], photoPolicy, references: PUBLIC_REFERENCES }
     },
     'photos.upload': (p, b) => (!b.sessionToken && !publicRegistration.enabled ? { error: 'CAMPAIGN_INVALID' } : { photoId: 'ph-' + p.slot + '-' + (uploads += 1), slot: p.slot }),
+    'registrations.status': (p) => {
+      const n = publicRequests.findIndex((_, i) => 'P6-7K3Q-9' + 'ABCDEFGH'[i] === p.receiptCode)
+      if (n < 0 || p.phoneLast4 !== '5678') return { error: 'RECEIPT_NOT_FOUND' }
+      return { receiptCode: p.receiptCode, status: 'PENDING', submittedAt: at(0).slice(0, 10), reviewedAt: '' }
+    },
     'registrations.submit': (p, b) => {
       if (!b.sessionToken && !publicRegistration.enabled) return { error: 'CAMPAIGN_INVALID' }
       const x = { requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), plate: p.plate, province: p.province }
       publicRequests.push(x)
-      return { requestId: x.requestId, vehicleId: x.vehicleId, status: 'PENDING_APPROVAL', receiptCode: 'P6-7K3Q-9' + publicRequests.length }
+      return { requestId: x.requestId, vehicleId: x.vehicleId, status: 'PENDING_APPROVAL', receiptCode: 'P6-7K3Q-9' + 'ABCDEFGH'[publicRequests.length - 1] }
     },
     'changes.listPending': (p) => page([], p),
     'retention.listDue': (p) => page([], p),

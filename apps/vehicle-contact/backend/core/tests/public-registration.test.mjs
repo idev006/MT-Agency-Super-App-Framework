@@ -87,3 +87,32 @@ test('PR-05 the setting: a system admin changes it inside safe ranges, audited; 
     assertError(assert, await w.h.as('sys', 'system.config.update', {values: {[PUBLIC_REGISTRATION_KEY]: bad}}), 'INVALID_REQUEST', JSON.stringify(bad));
   assertError(assert, await w.h.as('reg', 'system.config.update', {values: {[PUBLIC_REGISTRATION_KEY]: next}}), 'FORBIDDEN');
 });
+
+// ---- PR 3 (UC-REG-04): the submitter checks his request — receipt + last 4 phone digits, status only, no oracle ----
+test('ST-01 the status by receipt + the last 4 digits of the contact phone: status only, then APPROVED / REJECTED with the reason', async () => {
+  const w = await world({setting: {...open, perIpPerHour: 10, perIpPerDay: 50}});
+  const out = assertOk(assert, await anon(w.h, 'registrations.submit', w.payload(await w.stage(), {idempotencyKey: 'st-1'})), 'submit');
+  const phone = JSON.parse(requests(w.h).find(r => r.request_id === out.requestId).application_json).contactPhone;
+  const st = assertOk(assert, await anon(w.h, 'registrations.status', {receiptCode: out.receiptCode.toLowerCase(), phoneLast4: phone.slice(-4)}), 'status');
+  assert.deepEqual(Object.keys(st).sort(), ['receiptCode', 'reviewedAt', 'status', 'submittedAt'], 'no name, phone, plate or photo');
+  assert.equal(st.status, 'PENDING');
+  assertOk(assert, await w.h.as('reg', 'registrations.review', {requestId: out.requestId, decision: 'REJECT', reason: 'PHOTO_UNCLEAR'}), 'reject');
+  const after = assertOk(assert, await anon(w.h, 'registrations.status', {receiptCode: out.receiptCode, phoneLast4: phone.slice(-4)}), 'status after');
+  assert.deepEqual([after.status, after.reason], ['REJECTED', 'PHOTO_UNCLEAR']);
+});
+
+test('ST-02 every miss gives the same RECEIPT_NOT_FOUND (unknown receipt, wrong digits); malformed input is INVALID_REQUEST', async () => {
+  const w = await world({setting: {...open, perIpPerHour: 10, perIpPerDay: 50}});
+  const out = assertOk(assert, await anon(w.h, 'registrations.submit', w.payload(await w.stage(), {idempotencyKey: 'st-2'})), 'submit');
+  assertError(assert, await anon(w.h, 'registrations.status', {receiptCode: out.receiptCode, phoneLast4: '0000'}), 'RECEIPT_NOT_FOUND', 'wrong digits');
+  assertError(assert, await anon(w.h, 'registrations.status', {receiptCode: 'P6-AAAA-AA', phoneLast4: '1234'}), 'RECEIPT_NOT_FOUND', 'unknown receipt');
+  for (const bad of [{receiptCode: 'P6-0000-00', phoneLast4: '1234'}, {receiptCode: out.receiptCode, phoneLast4: '12a4'}, {receiptCode: out.receiptCode, phoneLast4: '123'}])
+    assertError(assert, await anon(w.h, 'registrations.status', bad), 'INVALID_REQUEST', JSON.stringify(bad));
+});
+
+test('ST-03 lookups are limited per IP (the submit limits × 5) and counted even when they miss', async () => {
+  const w = await world({setting: {...open, perIpPerHour: 1, perIpPerDay: 5}});
+  for (let i = 0; i < 5; i++) assertError(assert, await anon(w.h, 'registrations.status', {receiptCode: 'P6-AAAA-AA', phoneLast4: '1234'}), 'RECEIPT_NOT_FOUND', 'try ' + (i + 1));
+  assertError(assert, await anon(w.h, 'registrations.status', {receiptCode: 'P6-AAAA-AA', phoneLast4: '1234'}), 'RATE_LIMITED', '6th lookup this hour');
+  assert.ok(w.h.read('vc_rate_limits').some(r => r.key.startsWith('q:h:') && r.count === 5));
+});

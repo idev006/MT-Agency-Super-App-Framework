@@ -178,7 +178,7 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    assert.ok(rows.some(x=>x.campaignId===state.campaign.campaignId));
   });
   await test('CAMPAIGNS.VALIDATE','campaigns.validate',async()=>{
-   assert.equal(ok(await request('campaigns.validate',{campaignToken:state.campaign.campaignToken})).valid,true);
+   assert.equal(ok(await request('campaigns.validate',{campaignToken:state.campaign.campaignToken},state.tokens.reg)).valid,true);
   });
   await test('REFERENCES.REGISTRATION','references.registration',async()=>{
    const catalog=ok(await request('references.registration',{},state.tokens.reg));
@@ -186,7 +186,7 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    assert.equal(typeof catalog.version,'string');
   });
   for(const slot of ['FRONT','REAR','LEFT','RIGHT','FRONT_ANGLE'])await test('PHOTOS.UPLOAD.'+slot,'photos.upload',async()=>{
-   const data=ok(await request('photos.upload',{campaignToken:state.campaign.campaignToken,slot,base64Image:png,mimeType:'image/png'}));
+   const data=ok(await request('photos.upload',{campaignToken:state.campaign.campaignToken,slot,base64Image:png,mimeType:'image/png'},state.tokens.reg));
    state.photos.push({slot,photoId:data.photoId});
   });
   const plate='TST'+String(Date.now()).slice(-8);
@@ -197,12 +197,17 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    // Resolve upstream state INSIDE the test so an earlier failure is recorded as a test
    // FAIL instead of aborting the whole run with an uncaught TypeError.
    registration.campaignToken=state.campaign.campaignToken;registration.organizationId=state.org.organizationId;
-   state.registration=ok(await request('registrations.submit',registration));assert.equal(state.registration.status,'PENDING_APPROVAL');
-   const replay=ok(await request('registrations.submit',registration));assert.equal(replay.requestId,state.registration.requestId);
+   state.registration=ok(await request('registrations.submit',registration,state.tokens.reg)); // VC-ADR-071: staff intake (session)assert.equal(state.registration.status,'PENDING_APPROVAL');
+   const replay=ok(await request('registrations.submit',registration,state.tokens.reg));assert.equal(replay.requestId,state.registration.requestId);
   });
   await test('REGISTRATIONS.LIST_PENDING','registrations.listPending',async()=>{
    const rows=ok(await request('registrations.listPending',{limit:100},state.tokens.reg));
    assert.ok(rows.some(x=>x.requestId===state.registration.requestId));
+  });
+  // VC-ADR-071 PR 3: the public status lookup answers one RECEIPT_NOT_FOUND for any miss (no session, no personal data)
+  await test('REGISTRATIONS.STATUS','registrations.status',async()=>{
+   const r=await request('registrations.status',{receiptCode:'P6-AAAA-AA',phoneLast4:'0000'});
+   assert.equal(r.ok,false);assert.ok(['RECEIPT_NOT_FOUND','RATE_LIMITED'].includes(r.error.code),JSON.stringify(r.error));
   });
   await test('REGISTRATIONS.DETAIL','registrations.detail',async()=>{
    assert.equal(ok(await request('registrations.detail',{requestId:state.registration.requestId},state.tokens.reg)).requestId,state.registration.requestId);

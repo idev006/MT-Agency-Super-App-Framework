@@ -5,7 +5,7 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 72,
+    "operations": 73,
     "sessionProtectedOperations": 65,
     "publicOperations": [
       "system.health",
@@ -14,7 +14,8 @@
       "campaigns.validate",
       "registrations.submit",
       "photos.upload",
-      "system.mode"
+      "system.mode",
+      "registrations.status"
     ],
     "testsPassed": "live suite 112/112 through p6vc-core + DATA_PROOF (Firestore read-back); live UI journey 11/11 + 58 page views",
     "operationCoverage": "64/72 proven live (2026-11-29); the 8 lifecycle operations of VC-ADR-068 B3 are tested offline (LC-01..11), live proof pending",
@@ -960,6 +961,38 @@
       "testSources": [
         "backend/core/tests/system-lifecycle-job.test.mjs"
       ]
+    },
+    {
+      "id": "UC-REG-04",
+      "title": "Submitter checks the status of his registration request",
+      "actor": "Registrant without an account (holds the receipt from UC-REG-01, public path)",
+      "ops": [
+        "registrations.status"
+      ],
+      "tests": [
+        "ST-01",
+        "ST-02",
+        "ST-03",
+        "PUB-E2E-03"
+      ],
+      "pre": "A receipt code from a submit and the last 4 digits of the primary contact phone given in the request.",
+      "success": "Returns the status only (PENDING / APPROVED / REJECTED + the reject reason code, the dates); no personal data.",
+      "failure": "Malformed input INVALID_REQUEST; unknown receipt or wrong phone digits give the same RECEIPT_NOT_FOUND (no oracle); over the per-IP lookup limit RATE_LIMITED; a rejected request deleted after its retention days is RECEIPT_NOT_FOUND.",
+      "tables": [
+        "vc_registration_requests",
+        "vc_settings",
+        "vc_rate_limits"
+      ],
+      "notes": "VC-ADR-071 PR 3. Lookups are counted per client IP (HMAC digest) even when they fail.",
+      "kind": "AS_IMPLEMENTED_OFFLINE",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "source": [
+        "backend/core/src/use-cases/registration-status.mjs"
+      ],
+      "testSources": [
+        "backend/core/tests/public-registration.test.mjs"
+      ],
+      "requirement": "VC-ADR-071 (owner 2026-12-01: a status page in this round, PR 3)"
     }
   ]
 }
