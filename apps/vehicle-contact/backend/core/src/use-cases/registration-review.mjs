@@ -37,7 +37,9 @@ export async function registrationsListPending(p, _actor, {store}) {
   ]);
   // UAT F5: the queue shows the plate + province code (from the application the row already holds; no extra read)
   const plateOf = r => { try { const a = JSON.parse(r.application_json); return {plate: String(a.plate_normalized || ''), provinceCode: String(a.province_code || '')}; } catch { return {plate: '', provinceCode: ''}; } };
-  const items = (rows || []).map(r => ({requestId: r.request_id, vehicleId: r.vehicle_id, submittedAt: r.submitted_at, status: r.status, ...plateOf(r)}));
+  // VC-ADR-071: who submitted (STAFF | PUBLIC; a row before 0.9.95 = STAFF) and the public path's possible-duplicate flag
+  const items = (rows || []).map(r => ({requestId: r.request_id, vehicleId: r.vehicle_id, submittedAt: r.submitted_at, status: r.status, ...plateOf(r),
+    source: r.source === 'PUBLIC' ? 'PUBLIC' : 'STAFF', possibleDuplicate: r.possible_duplicate === true}));
   return pageOf(items, Number(total), window);
 }
 

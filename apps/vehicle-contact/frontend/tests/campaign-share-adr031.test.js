@@ -62,7 +62,11 @@ describe('VC-ADR-031 shareable campaign', () => {
   it('the shared link opens the intake page with the code pre-filled and checked (sign-in first when needed)', () => {
     const router = readFileSync(new URL('../src/router/index.js', import.meta.url), 'utf8')
     expect(router).toContain("path: '/register'")
-    expect(router).toContain("name: 'registration-intake', query: typeof to.query.c === 'string' ? { c: to.query.c } : {}")
+    // VC-ADR-071: staff with the permission go on to the intake page with the code; anyone else gets the public form
+    expect(router).toContain("import('../views/CampaignLinkView.vue')")
+    const view = readFileSync(new URL('../src/views/CampaignLinkView.vue', import.meta.url), 'utf8')
+    expect(view).toContain("name: 'registration-intake', query: typeof route.query.c === 'string' ? { c: route.query.c } : {}")
+    expect(view).toContain('audience="public"')
     const page = readFileSync(new URL('../src/pages/RegistrationIntakePage.vue', import.meta.url), 'utf8')
     expect(page).toContain('work.validateCampaign(campaignToken.value)')
     expect(page).not.toContain('type="password"')

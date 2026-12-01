@@ -27,7 +27,7 @@ async function copyLink(item) {
   <section aria-labelledby="campaign-list-title">
     <div class="mb-3 flex items-center justify-between gap-3"><h2 id="campaign-list-title" class="text-lg font-semibold">รายการแคมเปญ</h2><span class="badge badge-neutral">{{ total }} แคมเปญ</span></div>
     <DataTable :columns="columns" :rows="campaigns" row-key="campaignId" label="รายการแคมเปญ">
-      <template #cell-name="{ row }"><span :data-campaign-row="row.campaignId">{{ campaignDisplayName(row) }}</span><span v-if="row.campaignId === lastCreatedId" class="badge badge-success badge-sm ml-2">ใหม่</span></template>
+      <template #cell-name="{ row }"><span :data-campaign-row="row.campaignId">{{ campaignDisplayName(row) }}</span><span v-if="row.publicIntake" class="badge badge-info badge-sm ml-2" data-campaign-public-badge>ประชาชนยื่นเองได้</span><span v-if="row.campaignId === lastCreatedId" class="badge badge-success badge-sm ml-2">ใหม่</span></template>
       <template #cell-period="{ row }"><span class="whitespace-nowrap text-sm">{{ formatDate(row.startsAt) }} – {{ formatDate(row.endsAt) }}</span></template>
       <template #cell-quota="{ row }"><span class="whitespace-nowrap">{{ row.submittedCount }} / {{ row.maxSubmissions }}</span></template>
       <template #cell-state="{ row }"><span class="badge badge-sm whitespace-nowrap" :class="campaignState(row).tone">{{ campaignState(row).label }}</span></template>

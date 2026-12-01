@@ -26,6 +26,9 @@ function mapPending(value) {
     // UAT F5: plate + province code for the queue (backend >= 0.9.90; '' before)
     plate: typeof value.plate === 'string' ? value.plate : '',
     provinceCode: typeof value.provinceCode === 'string' ? value.provinceCode : '',
+    // VC-ADR-071: submitted by the owner himself (public path) / a plate already in the system (backend >= 0.9.96; STAFF / false before)
+    source: value.source === 'PUBLIC' ? 'PUBLIC' : 'STAFF',
+    possibleDuplicate: value.possibleDuplicate === true,
   })
 }
 

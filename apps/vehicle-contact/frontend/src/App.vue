@@ -8,7 +8,7 @@ import { organizationAdministrationRepositoryKey } from './application/organizat
 import { qrGovernanceRepositoryKey } from './application/qr/qr-governance-port.js'
 import { retentionRepositoryKey } from './application/retention/retention-port.js'
 import { registrationReviewRepositoryKey } from './application/registrations/registration-review-port.js'
-import { registrationIntakeRepositoryKey } from './application/registrations/registration-intake-port.js'
+import { publicRegistrationRepositoryKey, registrationIntakeRepositoryKey } from './application/registrations/registration-intake-port.js'
 import { registrationReferenceRepositoryKey } from './application/reference-data/registration-reference-port.js'
 import { systemSettingsRepositoryKey } from './application/settings/system-settings-port.js'
 import { systemLifecycleRepositoryKey } from './application/settings/system-lifecycle-port.js'
@@ -104,6 +104,7 @@ provide(retentionRepositoryKey, createCoreRetentionRepository({ callOperation: s
 provide(registrationReviewRepositoryKey, createCoreRegistrationReviewRepository({ callOperation: session.callProtected }))
 // VC-ADR-071: staff intake sends the session (the server keeps the staff rules for it; without a session = the public path)
 provide(registrationIntakeRepositoryKey, createCoreRegistrationIntakeRepository({ callPublicOperation: session.callProtected }))
+provide(publicRegistrationRepositoryKey, createCoreRegistrationIntakeRepository({ callPublicOperation: session.callPublic }))
 provide(auditRepositoryKey, createCoreAuditRepository({ callOperation: session.callProtected }))
 </script>
 <template><RouterView /></template>

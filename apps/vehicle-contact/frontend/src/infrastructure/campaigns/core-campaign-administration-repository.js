@@ -36,6 +36,7 @@ function mapCampaign(value) {
     name: optionalText(value.name),
     campaignToken: optionalText(value.campaignToken),
     state: optionalText(value.state), // D2: server-clock OPEN | UPCOMING | ENDED | REVOKED
+    publicIntake: value.publicIntake === true, // VC-ADR-071 (backend >= 0.9.95; false before)
   })
 }
 
@@ -47,8 +48,8 @@ export function createCoreCampaignAdministrationRepository({ callOperation }) {
       const result = mapPaginatedData(response.data, mapCampaign)
       return { campaigns: result.items, pagination: result.pagination, requestId: response.requestId }
     },
-    async create({ name, startsAt, endsAt, maxSubmissions, signal }) {
-      const payload = { startsAt, endsAt, maxSubmissions, ...(name?.trim() ? { name: name.trim() } : {}) }
+    async create({ name, startsAt, endsAt, maxSubmissions, publicIntake = false, signal }) {
+      const payload = { startsAt, endsAt, maxSubmissions, ...(name?.trim() ? { name: name.trim() } : {}), ...(publicIntake ? { publicIntake: true } : {}) }
       const response = await callOperation('campaigns.create', payload, { signal })
       return {
         campaignId: requiredText(response.data?.campaignId),
