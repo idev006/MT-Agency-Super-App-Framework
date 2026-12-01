@@ -24,8 +24,15 @@ export async function registrationsStatus(p, _principal, {store, now, ipDigest})
   const phoneOf = r => { try { return String(JSON.parse(r.application_json).contactPhone || ''); } catch { return ''; } };
   const row = (rows || []).find(r => phoneOf(r).endsWith(last4));
   if (!row || !STATUS_OF[row.status]) throw new Error('RECEIPT_NOT_FOUND');
-  return {receiptCode: receipt, status: STATUS_OF[row.status], submittedAt: String(row.submitted_at || '').slice(0, 10),
-    reviewedAt: String(row.reviewed_at || '').slice(0, 10), ...(row.status === 'REJECTED' && row.review_reason ? {reason: row.review_reason} : {})};
+  return {receiptCode: receipt, status: STATUS_OF[row.status], submittedAt: thaiDay(row.submitted_at),
+    reviewedAt: thaiDay(row.reviewed_at), ...(row.status === 'REJECTED' && row.review_reason ? {reason: row.review_reason} : {})};
+}
+// the day only (no time leaves), as the submitter counts it: Thailand is UTC+7 all year (live proof 2026-12-02: a request at
+// 05:41 Bangkok showed the previous day when the UTC day was sent)
+const THAI_OFFSET_MS = 7 * 3600 * 1000;
+export function thaiDay(iso) {
+  const t = Date.parse(String(iso || ''));
+  return Number.isFinite(t) ? new Date(t + THAI_OFFSET_MS).toISOString().slice(0, 10) : '';
 }
 // kind 'q' (status lookups): the submit limits × STATUS_LOOKUPS_PER_SUBMIT (the setting may be read later in the same round)
 function lookupBuckets(ipDigest, at, setting) {
