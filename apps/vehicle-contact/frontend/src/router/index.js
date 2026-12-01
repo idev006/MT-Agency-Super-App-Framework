@@ -64,7 +64,8 @@ export const router = createRouter({
     // VC-ADR-032 (A): a scanned sticker opens <app>#/q/<code>: a public page that says what the sticker is
     // (no API call); officers sign in and land on the QR check page, which resolves the code.
     { path: '/q/:code', name: 'qr-link', component: QrStickerLandingPage, meta: { title: 'QR ยานพาหนะ', public: true } },
-    { path: '/register', name: 'campaign-link', redirect: (to) => ({ name: 'registration-intake', query: typeof to.query.c === 'string' ? { c: to.query.c } : {} }) },
+    // VC-ADR-071: staff with the permission → the staff intake page; anyone else → the public form (no sign-in)
+    { path: '/register', name: 'campaign-link', component: () => import('../views/CampaignLinkView.vue'), meta: { title: 'ขอลงทะเบียนยานพาหนะ', public: true } },
     { path: '/', redirect: { name: 'dashboard' } },
     { path: '/:pathMatch(.*)*', redirect: { name: 'dashboard' } },
   ],

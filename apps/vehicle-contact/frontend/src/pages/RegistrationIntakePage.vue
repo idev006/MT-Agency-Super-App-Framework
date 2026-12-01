@@ -3,7 +3,7 @@ import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } fr
 import { useRoute } from 'vue-router'
 import { isCampaignCode } from '../domain/campaigns/campaign-link.js'
 import { storeToRefs } from 'pinia'
-import { registrationIntakeRepositoryKey } from '../application/registrations/registration-intake-port.js'
+import { publicRegistrationRepositoryKey, registrationIntakeRepositoryKey } from '../application/registrations/registration-intake-port.js'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import SearchableReferenceCombobox from '../features/reference-data/components/SearchableReferenceCombobox.vue'
@@ -20,12 +20,33 @@ import { useSessionStore } from '../stores/session.js'
 // confirm dialog. Every input stays mounted (v-show), so going back never loses data.
 const STEPS = Object.freeze(['แคมเปญ', 'ข้อมูลรถ', 'ผู้ประสานงาน', 'ภาพหลักฐาน', 'ตรวจทานและส่ง'])
 
+// VC-ADR-071: audience 'public' = a vehicle owner without an account opens the campaign link (no sign-in). Same steps, same
+// rules on the device; the requests go WITHOUT a session (the server's public path), the lists come with the campaign check,
+// the submitter accepts the notice and gets a receipt. audience 'staff' = assisted intake, as before.
+const props = defineProps({ audience: { type: String, default: 'staff' } })
+const isPublic = props.audience === 'public'
 const auth = useSessionStore()
 const { roles, permissions, session, transport } = storeToRefs(auth)
 const referenceData = useRegistrationReferenceStore()
-const { phase: referencePhase, failure: referenceFailure, lists, organizations, mode: referenceMode, version: referenceVersion } = storeToRefs(referenceData)
+const staffRefs = storeToRefs(referenceData)
 const photos = assertPhotoProcessor(inject(photoProcessorKey))
-const work = useRegistrationIntake({ repository: inject(registrationIntakeRepositoryKey), permissions, compress: photos.compress })
+const work = useRegistrationIntake({ repository: inject(isPublic ? publicRegistrationRepositoryKey : registrationIntakeRepositoryKey),
+  permissions: isPublic ? ref(['vehicle.registration.approve']) : permissions, compress: photos.compress }) // public: the server decides
+const EMPTY_LISTS = Object.freeze({ provinces: [], plateTypes: [], vehicleTypes: [], relationships: [], brands: [], models: [], colors: [] })
+const publicRefs = computed(() => work.campaign.value?.references || null)
+const referencePhase = computed(() => (isPublic ? 'success' : staffRefs.phase.value))
+const referenceFailure = computed(() => (isPublic ? null : staffRefs.failure.value))
+const lists = computed(() => (isPublic ? { ...EMPTY_LISTS, ...(publicRefs.value?.lists || {}) } : staffRefs.lists.value))
+const organizations = computed(() => (isPublic ? publicRefs.value?.organizations || [] : staffRefs.organizations.value))
+const referenceMode = computed(() => (isPublic ? publicRefs.value?.mode || 'ADVISORY' : staffRefs.mode.value))
+const referenceVersion = computed(() => (isPublic ? publicRefs.value?.version || '' : staffRefs.version.value))
+const accepted = ref(false) // public: the submitter accepts the notice before sending
+const PUBLIC_ERRORS = Object.freeze({
+  CAMPAIGN_INVALID: 'ลิงก์นี้ใช้ยื่นคำขอไม่ได้ (หมดเขต รับครบแล้ว หรือยังไม่เปิดให้ยื่นเอง) กรุณาติดต่อเจ้าหน้าที่',
+  RATE_LIMITED: 'ส่งคำขอหรืออัปโหลดรูปถี่เกินไปจากเครือข่ายนี้ กรุณาลองใหม่ภายหลัง',
+  CAMPAIGN_BUSY: 'ระบบกำลังรับคำขอจำนวนมาก กรุณากดส่งอีกครั้ง',
+})
+const failureText = (code) => (isPublic && PUBLIC_ERRORS[code]) || ''
 const step = ref(0)
 const stepError = ref('')
 const stepPanels = ref([])
@@ -127,6 +148,7 @@ function startNext() {
   Object.assign(fields, { plate: '', model: '', contactName: '', contactPhone: '' })
   contactPhoneInput.value = ''
   step.value = 1
+  accepted.value = false
   work.reset({ keepCampaign: true })
 }
 
@@ -143,7 +165,10 @@ function reconcileSelections() {
   customColor.value = color.customValue
   if (fields.organizationId && !organizations.value.some(({ code }) => code === fields.organizationId)) fields.organizationId = ''
 }
-async function reloadReferences() { try { await referenceData.reload(); reconcileSelections() } catch {} }
+async function reloadReferences() {
+  if (isPublic) { await work.validateCampaign(campaignToken.value); reconcileSelections(); return } // the lists come with the campaign check
+  try { await referenceData.reload(); reconcileSelections() } catch {}
+}
 function toggleCustomBrand() {
   brandChoice.value = brandChoice.value === CUSTOM_BRAND_CHOICE ? '' : CUSTOM_BRAND_CHOICE
 }
@@ -161,13 +186,15 @@ watch(referenceVersion, reconcileSelections)
 </script>
 
 <template>
-  <PageTemplateComponent eyebrow="งานรับคำขอ" title="รับลงทะเบียนยานพาหนะ" description="กรอกทีละขั้น ตรวจทาน แล้วส่งเข้าคิวตรวจสอบ การรับคำขอยังไม่ใช่การอนุมัติ">
-    <template #breadcrumbs><RouterLink class="link" :to="{ name: 'dashboard' }">ภาพรวม</RouterLink><span> / รับลงทะเบียนยานพาหนะ</span></template>
-    <template #context><OperationalContextStrip :roles="roles" :transport="transport" :expires-at="session?.expiresAt" /></template>
+  <PageTemplateComponent :eyebrow="isPublic ? 'ตำรวจภูธรภาค 6' : 'งานรับคำขอ'" :title="isPublic ? 'ขอลงทะเบียนยานพาหนะ' : 'รับลงทะเบียนยานพาหนะ'"
+    :description="isPublic ? 'กรอกทีละขั้น ตรวจทาน แล้วส่ง เจ้าหน้าที่จะตรวจสอบก่อนอนุมัติ และอาจโทรติดต่อเพื่อยืนยัน' : 'กรอกทีละขั้น ตรวจทาน แล้วส่งเข้าคิวตรวจสอบ การรับคำขอยังไม่ใช่การอนุมัติ'" :data-intake-audience="audience">
+    <template v-if="!isPublic" #breadcrumbs><RouterLink class="link" :to="{ name: 'dashboard' }">ภาพรวม</RouterLink><span> / รับลงทะเบียนยานพาหนะ</span></template>
+    <template v-if="!isPublic" #context><OperationalContextStrip :roles="roles" :transport="transport" :expires-at="session?.expiresAt" /></template>
 
     <div v-if="!work.canReceive.value" class="alert alert-warning">บัญชีนี้ไม่มีสิทธิ์รับลงทะเบียนยานพาหนะ</div>
     <div v-else-if="referencePhase === 'idle' || referencePhase === 'loading'" class="alert alert-info" role="status"><span class="loading loading-spinner loading-sm"></span><span>กำลังโหลดรายการสำหรับรับลงทะเบียน</span></div>
     <div v-else-if="referencePhase === 'error'" class="alert alert-error" role="alert"><div><p class="font-semibold">โหลดรายการสำหรับรับลงทะเบียนไม่สำเร็จ</p><p class="text-sm">รหัสข้อผิดพลาด {{ referenceFailure?.code || 'REFERENCE_DATA_UNAVAILABLE' }}</p></div><button class="btn btn-sm" type="button" @click="reloadReferences">ลองอีกครั้ง</button></div>
+    <div v-else-if="work.phase.value === 'success' && isPublic" class="card card-border bg-base-100" data-public-receipt><div class="card-body gap-3"><span class="badge badge-success">ส่งคำขอแล้ว</span><h2 class="card-title text-2xl">ได้รับคำขอของท่านแล้ว</h2><p>เลขรับคำขอ</p><p class="font-mono text-3xl font-bold tracking-wider" data-receipt-code>{{ work.result.value.receiptCode || '—' }}</p><p class="text-sm leading-6 text-base-content/80">โปรดเก็บเลขนี้ไว้ (ถ่ายภาพหน้าจอได้) เจ้าหน้าที่จะตรวจสอบคำขอ และอาจโทรติดต่อตามเบอร์ที่ให้ไว้ ระหว่างนี้ยังไม่ใช่การอนุมัติ</p><div class="card-actions mt-2"><button class="btn" type="button" @click="startNext">ยื่นคำขอคันถัดไป</button></div></div></div>
     <div v-else-if="work.phase.value === 'success'" class="card card-border bg-base-100"><div class="card-body"><span class="badge badge-success">ส่งคำขอแล้ว</span><h2 class="card-title text-2xl">คำขอเข้าสู่คิวตรวจสอบ</h2><p>รหัสคำขอ <strong class="break-all">{{ work.result.value.requestId }}</strong></p><p class="text-sm text-base-content/80">รหัสยานพาหนะ {{ work.result.value.vehicleId }}</p><div class="card-actions mt-3"><button class="btn btn-primary" type="button" @click="startNext">รับคันถัดไป (แคมเปญเดิม)</button><RouterLink class="btn" :to="{ name: 'registration-review' }">เปิดคิวตรวจสอบ</RouterLink></div></div></div>
 
     <form v-else class="space-y-5" novalidate @submit.prevent="step === STEPS.length - 1 ? submitRequest() : next()">
@@ -186,8 +213,8 @@ watch(referenceVersion, reconcileSelections)
           <label class="field-stack"><span class="label-text font-semibold">รหัสแคมเปญ (64 ตัวอักษร)</span><input v-model.trim="campaignToken" class="input input-bordered w-full font-mono" type="text" autocomplete="off" spellcheck="false" required minlength="64" maxlength="64" placeholder="วางรหัสแคมเปญที่ได้รับ" /><span class="label-text-alt">เปิดจากลิงก์ลงทะเบียน ระบบจะใส่รหัสให้อัตโนมัติ</span></label>
           <div class="p6-row-action"><button class="btn w-full" type="button" :disabled="busy || campaignToken.length !== 64" @click="work.validateCampaign(campaignToken)"><span v-if="work.phase.value === 'validating'" class="loading loading-spinner loading-sm"></span>ตรวจสอบแคมเปญ</button></div>
         </div>
-        <div v-if="campaignReady" class="alert alert-success mt-3">แคมเปญพร้อมรับคำขอ</div>
-        <div v-else-if="work.phase.value === 'error' && step === 0" class="alert alert-error mt-3" role="alert"><span>ตรวจสอบแคมเปญไม่ผ่าน ({{ work.failure.value?.code }})</span></div>
+        <div v-if="campaignReady" class="alert alert-success mt-3" data-campaign-ready><span>{{ isPublic && work.campaign.value.campaignName ? `แคมเปญ "${work.campaign.value.campaignName}" พร้อมรับคำขอ` : 'แคมเปญพร้อมรับคำขอ' }}<template v-if="isPublic && work.campaign.value.endsAt"> · รับถึง {{ new Date(work.campaign.value.endsAt).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) }}</template></span></div>
+        <div v-else-if="work.phase.value === 'error' && step === 0" class="alert alert-error mt-3" role="alert"><span>{{ failureText(work.failure.value?.code) || `ตรวจสอบแคมเปญไม่ผ่าน (${work.failure.value?.code})` }}</span></div>
       </fieldset>
 
       <fieldset v-show="step === 1" :ref="(el) => { stepPanels[1] = el }" class="fieldset rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" :disabled="editingLocked">
@@ -242,6 +269,10 @@ watch(referenceVersion, reconcileSelections)
             <li v-for="slot in REGISTRATION_PHOTO_SLOTS" :key="slot.id" class="text-center text-xs"><img v-if="previews[slot.id]" :src="previews[slot.id]" :alt="`ภาพ${slot.label}`" class="aspect-square w-full rounded-box object-cover" /><span>{{ slot.label }}</span></li>
           </ul>
           <p class="text-sm text-base-content/80">เมื่อกดส่ง ระบบจะอัปโหลดภาพทั้ง 5 ภาพแล้วส่งคำขอเข้าคิวตรวจสอบ ใช้เวลาประมาณ 10–20 วินาที อย่าปิดหน้านี้</p>
+          <div v-if="isPublic" class="rounded-box bg-base-200 p-4" data-public-notice>
+            <p class="text-sm leading-6">{{ work.campaign.value?.noticeText }}</p>
+            <label class="mt-3 flex min-h-11 cursor-pointer items-start gap-3"><input v-model="accepted" type="checkbox" class="checkbox mt-0.5" required data-accept-notice /><span>ข้าพเจ้ารับทราบและยืนยันว่าข้อมูลถูกต้อง</span></label>
+          </div>
         </div>
       </section>
 
@@ -250,13 +281,13 @@ watch(referenceVersion, reconcileSelections)
       <div v-else-if="work.phase.value === 'uncertain'" class="alert alert-warning" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างส่ง)</p><p class="text-sm">ข้อมูลถูกล็อกไว้ กด “ส่งซ้ำด้วยข้อมูลเดิม” ได้อย่างปลอดภัย ถ้าคำขอแรกบันทึกแล้ว ระบบจะคืนรหัสคำขอเดิมและไม่สร้างซ้ำ</p><p v-if="work.failure.value?.requestId" class="font-mono text-xs">{{ work.failure.value.requestId }}</p></div><button class="btn btn-sm" type="button" @click="work.retrySame">ส่งซ้ำด้วยข้อมูลเดิม</button></div>
       <div v-else-if="work.phase.value === 'error' && work.failure.value?.code === 'REFERENCE_VERSION_STALE'" class="alert alert-warning"><div><p class="font-semibold">รายการข้อมูลกลางมีการปรับปรุง</p><p class="text-sm">โหลดรายการใหม่ ตรวจสอบค่าที่เลือก แล้วกดส่งคำขออีกครั้ง ระบบจะไม่ส่งซ้ำอัตโนมัติ</p></div><button class="btn btn-sm" type="button" @click="reloadReferences">โหลดรายการใหม่</button></div>
       <div v-else-if="work.phase.value === 'error' && step > 0 && photoFailureText" class="alert alert-error" role="alert" data-photo-failure><span>{{ photoFailureText }}</span></div>
-      <div v-else-if="work.phase.value === 'error' && step > 0" class="alert alert-error" role="alert"><span>ส่งคำขอไม่สำเร็จ ({{ work.failure.value?.code }}) แก้ไขข้อมูลแล้วส่งใหม่ได้</span></div>
+      <div v-else-if="work.phase.value === 'error' && step > 0" class="alert alert-error" role="alert"><span>{{ failureText(work.failure.value?.code) || `ส่งคำขอไม่สำเร็จ (${work.failure.value?.code}) แก้ไขข้อมูลแล้วส่งใหม่ได้` }}</span></div>
       <p v-if="stepError" class="font-medium" role="alert">⚠ {{ stepError }}</p>
 
       <div class="flex flex-wrap justify-between gap-3">
         <button v-if="step > 0" class="btn min-h-11" type="button" :disabled="editingLocked" @click="back">ย้อนกลับ</button><span v-else></span>
         <button v-if="step < STEPS.length - 1" class="btn btn-primary min-h-11" type="submit" :disabled="busy">ถัดไป</button>
-        <button v-else class="btn btn-primary min-h-11" type="submit" :disabled="editingLocked || !allPhotosReady || !campaignReady"><span v-if="busy" class="loading loading-spinner loading-sm"></span>ส่งคำขอลงทะเบียน</button>
+        <button v-else class="btn btn-primary min-h-11" type="submit" :disabled="editingLocked || !allPhotosReady || !campaignReady || (isPublic && !accepted)"><span v-if="busy" class="loading loading-spinner loading-sm"></span>ส่งคำขอลงทะเบียน</button>
       </div>
     </form>
   </PageTemplateComponent>

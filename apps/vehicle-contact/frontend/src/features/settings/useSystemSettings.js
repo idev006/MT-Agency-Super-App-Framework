@@ -96,7 +96,17 @@ export function useSystemSettings({ repository, permissions }) {
     catch (error) { printFailure.value = failureOf(error); printPhase.value = UNCERTAIN_FAILURES.has(printFailure.value.code) ? 'uncertain' : 'error'; return false }
   }
 
+  // VC-ADR-071: open / close the public registration path (system admin)
+  const publicPhase = ref('idle'), publicFailure = ref(null)
+  async function savePublicRegistration(value) {
+    publicFailure.value = null
+    if (!canManage.value || typeof source.updatePublicRegistration !== 'function') { publicPhase.value = 'forbidden'; return false }
+    publicPhase.value = 'submitting'
+    try { settings.value = (await source.updatePublicRegistration({ value })).settings; publicPhase.value = 'success'; return true }
+    catch (error) { publicFailure.value = failureOf(error); publicPhase.value = UNCERTAIN_FAILURES.has(publicFailure.value.code) ? 'uncertain' : 'error'; return false }
+  }
+
   return { phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
     logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays,
-    limitsPhase, limitsFailure, saveLifecycleLimits, printPhase, printFailure, saveStickerPrint }
+    limitsPhase, limitsFailure, saveLifecycleLimits, printPhase, printFailure, saveStickerPrint, publicPhase, publicFailure, savePublicRegistration }
 }

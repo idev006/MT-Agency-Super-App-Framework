@@ -5,6 +5,7 @@ import { toSystemLifecycle } from '../../domain/settings/system-lifecycle.js'
 import { toRejectedDays } from '../../domain/settings/rejected-retention.js'
 import { LIFECYCLE_LIMITS_KEY, toLifecycleLimits } from '../../domain/settings/lifecycle-limits.js'
 import { STICKER_PRINT_KEY, stickerPrintPayload, toStickerPrint } from '../../domain/qr/sticker-print.js'
+import { PUBLIC_REGISTRATION_KEY, toPublicRegistration } from '../../domain/settings/public-registration.js'
 
 const MAX_RESET_CALLS = 60 // 60 x ~35 s of deleting: far beyond any DEV data set
 export class SystemSettingsContractError extends Error {
@@ -42,6 +43,8 @@ function mapSettings(value) {
     lifecycleLimits: toLifecycleLimits(value[LIFECYCLE_LIMITS_KEY]),
     // VC-ADR-070: sticker sizes + print-shop profiles (backend ≥0.9.91; null before that → the card is hidden)
     stickerPrint: value[STICKER_PRINT_KEY] ? toStickerPrint(value[STICKER_PRINT_KEY]) : null,
+    // VC-ADR-071: the public registration path (backend >= 0.9.95; null before that → the card is hidden)
+    publicRegistration: toPublicRegistration(value[PUBLIC_REGISTRATION_KEY]),
   })
 }
 
@@ -97,6 +100,11 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
     },
     async updateStickerPrint({ value, signal }) {
       const response = await callOperation('system.config.update', { values: { [STICKER_PRINT_KEY]: stickerPrintPayload(value) } }, { signal })
+      return { settings: mapSettings(response.data), requestId: response.requestId }
+    },
+    async updatePublicRegistration({ value, signal }) {
+      const { enabled, perIpPerHour, perIpPerDay, noticeText } = value
+      const response = await callOperation('system.config.update', { values: { [PUBLIC_REGISTRATION_KEY]: { enabled, perIpPerHour, perIpPerDay, noticeText } } }, { signal })
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateRejectedDays({ days, signal }) {

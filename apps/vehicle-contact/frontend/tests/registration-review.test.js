@@ -12,7 +12,7 @@ describe('registration review repository contract', () => {
       .mockResolvedValueOnce({ data: { items: [{ requestId: 'r-1', vehicleId: 'v-1', submittedAt: '2026-11-20T00:00:00.000Z', status: 'PENDING_APPROVAL', internal: 'drop' }], total: 1, page: 1, pageSize: 10, totalPages: 1 }, requestId: 'list' })
       .mockResolvedValueOnce({ data: { requestId: 'r-1', status: 'PENDING_APPROVAL', submittedAt: '2026-11-20T00:00:00.000Z', application: { plate_normalized: 'กข1234', province_code: '65', plate_type: 'PRIVATE', vehicle_type: 'CAR', make: 'Toyota', model: 'Test', color: 'ขาว', organization_id: 'org-1', relationship: 'เจ้าของ', contactName: 'ผู้ทดสอบ', contactPhone: '+66800000000', photos: [{ photoId: 'p-1', slot: 'PLATE', mimeType: 'image/jpeg', storageRef: 'private-drive-ref' }] } }, requestId: 'detail' })
     const repository = createCoreRegistrationReviewRepository({ callOperation })
-    expect((await repository.listPending()).registrations[0]).toEqual({ requestId: 'r-1', vehicleId: 'v-1', submittedAt: '2026-11-20T00:00:00.000Z', status: 'PENDING_APPROVAL', plate: '', provinceCode: '' })
+    expect((await repository.listPending()).registrations[0]).toEqual({ requestId: 'r-1', vehicleId: 'v-1', submittedAt: '2026-11-20T00:00:00.000Z', status: 'PENDING_APPROVAL', plate: '', provinceCode: '', source: 'STAFF', possibleDuplicate: false }) // VC-ADR-071: an older row = STAFF
     const detail = await repository.detail('r-1')
     expect(detail.registration.application.photos).toEqual([{ photoId: 'p-1', slot: 'PLATE', mimeType: 'image/jpeg', thumbUrl: '', fullUrl: '' }])
     expect(JSON.stringify(detail)).not.toContain('private-drive-ref')

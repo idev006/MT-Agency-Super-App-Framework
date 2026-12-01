@@ -8,6 +8,8 @@ import { DEFAULT_PHOTO_POLICY, parsePhotoPolicy } from '../../backend/core/src/l
 import { parseRejectedDays } from '../../backend/core/src/lib/domain/policies/RejectedRetentionPolicy.js'
 import { LIMIT_DEFAULTS, parseLimits } from '../../backend/core/src/lib/domain/policies/LifecyclePolicy.js'
 import { STICKER_PRINT_DEFAULTS, parseStickerPrint } from '../../backend/core/src/lib/domain/policies/StickerPrintPolicy.js'
+import { PUBLIC_DEFAULTS, parsePublicRegistration } from '../../backend/core/src/lib/domain/policies/PublicRegistrationPolicy.js'
+export const PUBLIC_CAMPAIGN = 'c'.repeat(64) // VC-ADR-071: the campaign of the public-path E2E
 
 const CODE = (n) => n.toString(16).padStart(2, '0').repeat(32)
 const at = (m) => new Date(Date.UTC(2026, 10, 25, 4, 0) + m * 60000).toISOString()
@@ -28,6 +30,12 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   let rejectedDays = 90
   let lifecycleLimits = { ...LIMIT_DEFAULTS }
   let stickerPrint = STICKER_PRINT_DEFAULTS
+  let publicRegistration = { ...PUBLIC_DEFAULTS }
+  const publicRequests = []
+  let uploads = 0
+  const PUBLIC_REFERENCES = { mode: 'ADVISORY', version: 'ref-e2e', organizations: [{ code: 'org-1', label: 'สภ.เมืองนครราชสีมา' }],
+    lists: { provinces: [{ code: '30', label: 'นครราชสีมา' }], plateTypes: [{ code: 'PRIVATE', label: 'รถส่วนบุคคล' }], vehicleTypes: [{ code: 'SEDAN', label: 'รถเก๋ง' }],
+      relationships: [{ code: 'OWNER', label: 'เจ้าของรถ' }], brands: [{ code: 'TOYOTA', label: 'Toyota' }], models: [], colors: [{ code: 'WHITE', label: 'ขาว' }] } }
   const lifecycle = { init: { status: 'NOT_INITIALIZED', at: '', runLabel: '', backupUri: '' }, testDataReset: { available: true, reason: '' } }
   // VC-ADR-068 B5: the system mode and the data-owner lifecycle (the e2e admin IS the data owner unless a test says not)
   const life = { mode: 'PREPARED', owner: true, ownerEmail: '', statusCalls: 0, run: null, rateLimitedUntil: '' }
@@ -111,7 +119,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       else if (p.state) rows = rows.filter((c) => c.state === p.state)
       return page(rows, p)
     },
-    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint }),
+    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration }),
     'system.config.update': (p) => {
       if (p.values?.sticker_categories) stickerConfig = p.values.sticker_categories.map((c) => ({ ...c, hex: c.hex.toLowerCase() }))
       if (p.values?.log_policy) { try { logPolicy = parseLogPolicy(p.values.log_policy) } catch (e) { return { error: e.message } } }
@@ -120,9 +128,10 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       // VC-ADR-065: the server's own rule for the days a rejected request is kept
       // VC-ADR-068: the server's own rule for the Init press limits
       if (p.values && 'lifecycle_limits' in p.values) { try { lifecycleLimits = { ...parseLimits(p.values.lifecycle_limits) } } catch { return { error: 'INVALID_REQUEST' } } }
+      if (p.values && 'public_registration' in p.values) { try { publicRegistration = { ...parsePublicRegistration(p.values.public_registration) } } catch { return { error: 'INVALID_REQUEST' } } }
       if (p.values && 'sticker_print' in p.values) { try { stickerPrint = parseStickerPrint(p.values.sticker_print, [...new Set(stickerConfig.filter((c) => c.active).map((c) => c.size))]) } catch { return { error: 'INVALID_REQUEST' } } }
       if (p.values && 'rejected_request_days' in p.values) { try { rejectedDays = parseRejectedDays(p.values.rejected_request_days) } catch { return { error: 'INVALID_REQUEST' } } }
-      return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint }
+      return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration }
     },
     // VC-ADR-039 system reset (mock: counts from the mock data; execute empties the vehicle list)
     'system.mode': () => ({ mode: life.mode }),
@@ -196,7 +205,23 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     },
     'vehicles.photo': (p) => ({ photoId: p.photoId, slot: 'FRONT', mimeType: 'image/png', base64Image: PNG }),
     'audit.query': (p) => page(Array.from({ length: 23 }, (_, i) => ({ type: i % 2 ? 'LOOKUP' : 'CHANGE', eventId: CODE(i + 1), actorId: CODE(90), vehicleId: CODE(91), entityId: CODE(92), action: i % 2 ? 'DETAIL' : 'REGISTRATION_APPROVED', at: at(-i), ip: i === 22 ? '' : '203.0.113.' + (1 + i) })), p),
-    'registrations.listPending': (p) => page([], p),
+    'registrations.listPending': (p) => page(publicRequests.map((x) => ({ requestId: x.requestId, vehicleId: x.vehicleId, submittedAt: at(0), status: 'PENDING_APPROVAL',
+      plate: x.plate, provinceCode: x.province, source: 'PUBLIC', possibleDuplicate: x.plate === 'กข1234' })), p),
+    // VC-ADR-071: the registration intake with or without a session (the public path needs the switch on)
+    'campaigns.validate': (p, b) => {
+      if (p.campaignToken !== PUBLIC_CAMPAIGN) return { error: 'CAMPAIGN_INVALID' }
+      if (b.sessionToken) return { valid: true, campaignId: 'camp-pub', publicIntake: true, stickerCategories: [{ code: 'NCO', label: 'ส.ต.ต. – ด.ต.' }], photoPolicy }
+      if (!publicRegistration.enabled) return { error: 'CAMPAIGN_INVALID' }
+      return { valid: true, campaignId: 'camp-pub', publicIntake: true, campaignName: 'ลงทะเบียนรถ สภ.เมือง', endsAt: at(30), noticeText: publicRegistration.noticeText,
+        stickerCategories: [{ code: 'NCO', label: 'ส.ต.ต. – ด.ต.' }], photoPolicy, references: PUBLIC_REFERENCES }
+    },
+    'photos.upload': (p, b) => (!b.sessionToken && !publicRegistration.enabled ? { error: 'CAMPAIGN_INVALID' } : { photoId: 'ph-' + p.slot + '-' + (uploads += 1), slot: p.slot }),
+    'registrations.submit': (p, b) => {
+      if (!b.sessionToken && !publicRegistration.enabled) return { error: 'CAMPAIGN_INVALID' }
+      const x = { requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), plate: p.plate, province: p.province }
+      publicRequests.push(x)
+      return { requestId: x.requestId, vehicleId: x.vehicleId, status: 'PENDING_APPROVAL', receiptCode: 'P6-7K3Q-9' + publicRequests.length }
+    },
     'changes.listPending': (p) => page([], p),
     'retention.listDue': (p) => page([], p),
   }
@@ -208,11 +233,11 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     calls.push({ op, payload: body.payload || {}, hasSession: Boolean(body.sessionToken) })
     const fn = handlers[op]
     // F12: from here on the server refuses every session (idle expiry)
-    const out = state.sessionExpired && body.sessionToken ? { error: 'SESSION_IDLE_EXPIRED' } : fn ? fn(body.payload || {}) : { error: 'E2E_UNMOCKED' }
+    const out = state.sessionExpired && body.sessionToken ? { error: 'SESSION_IDLE_EXPIRED' } : fn ? fn(body.payload || {}, body) : { error: 'E2E_UNMOCKED' }
     const ok = !(out && typeof out === 'object' && 'error' in out && Object.keys(out).length === 1) // null = ok with no data
     const envelope = ok ? { ok: true, data: out, error: null, requestId: body.requestId || 'e2e' }
       : { ok: false, data: null, error: { code: out.error, message: 'e2e' }, requestId: body.requestId || 'e2e' }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(envelope) })
   }
-  return { handle, calls, state, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
+  return { handle, calls, state, setPublic: (v) => { publicRegistration = { ...publicRegistration, ...v } }, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
 }

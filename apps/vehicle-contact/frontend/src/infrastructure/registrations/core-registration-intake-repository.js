@@ -24,7 +24,15 @@ export function createCoreRegistrationIntakeRepository({ callPublicOperation }) 
       const stickerCategories = (Array.isArray(response.data.stickerCategories) ? response.data.stickerCategories : [])
         .filter((c) => typeof c?.code === 'string' && typeof c?.label === 'string').map((c) => Object.freeze({ code: c.code, label: c.label }))
       // VC-ADR-055: the photo rules the device applies (null from an older backend → the defaults)
-      return { campaignId: text(response.data.campaignId), valid: true, stickerCategories, photoPolicy: toPhotoPolicy(response.data.photoPolicy), requestId: response.requestId }
+      // VC-ADR-071: the public path also gets the campaign name, the end, the notice and the reference lists (no session)
+      const d = response.data, refs = d.references && typeof d.references === 'object' ? d.references : null
+      const publicPart = d.publicIntake === true && refs ? {
+        campaignName: typeof d.campaignName === 'string' ? d.campaignName : '', endsAt: typeof d.endsAt === 'string' ? d.endsAt : '',
+        noticeText: typeof d.noticeText === 'string' ? d.noticeText : '',
+        references: { mode: String(refs.mode || 'LEGACY'), version: typeof refs.version === 'string' ? refs.version : '', lists: refs.lists && typeof refs.lists === 'object' ? refs.lists : {},
+          organizations: Array.isArray(refs.organizations) ? refs.organizations : [] },
+      } : {}
+      return { campaignId: text(response.data.campaignId), valid: true, publicIntake: d.publicIntake === true, stickerCategories, photoPolicy: toPhotoPolicy(response.data.photoPolicy), requestId: response.requestId, ...publicPart }
     },
     async uploadPhoto({ campaignToken, slot, base64Image, mimeType }) {
       const response = await callPublicOperation('photos.upload', { campaignToken, slot, base64Image, mimeType })
@@ -38,6 +46,7 @@ export function createCoreRegistrationIntakeRepository({ callPublicOperation }) 
         requestId: text(response.data.requestId),
         vehicleId: text(response.data.vehicleId),
         status: response.data.status,
+        receiptCode: typeof response.data.receiptCode === 'string' ? response.data.receiptCode : '', // VC-ADR-071
         responseRequestId: response.requestId,
       }
     },
