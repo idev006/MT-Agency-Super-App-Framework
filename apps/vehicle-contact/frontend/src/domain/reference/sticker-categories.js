@@ -11,7 +11,10 @@ export const DEFAULT_STICKER_CATEGORIES = Object.freeze([
   { code: 'PUBLIC', label: 'บุคคลทั่วไป', colour: 'ชมพู', hex: '#e75aa0', size: 5, active: true },
 ].map((c) => Object.freeze(c)))
 export const STICKER_CATEGORIES = Object.freeze(Object.fromEntries(DEFAULT_STICKER_CATEGORIES.map(({ code, active, ...rest }) => [code, Object.freeze(rest)])))
-export const STICKER_SIZES = Object.freeze([5, 8])
+// VC-ADR-070: a person type's size is any whole cm in SIZE_RANGE; the sizes OFFERED are the sticker_print setting
+import { SIZE_RANGE } from '../qr/sticker-print.js'
+export const STICKER_SIZES = Object.freeze([5, 8, 10]) // the default sizes offered (= STICKER_PRINT_DEFAULTS.sizes)
+export const validStickerSize = (n) => Number.isSafeInteger(n) && n >= SIZE_RANGE[0] && n <= SIZE_RANGE[1]
 export const STICKER_CODE = /^[A-Z][A-Z0-9_]{1,31}$/
 export const STICKER_HEX = /^#[0-9a-f]{6}$/
 
@@ -29,7 +32,7 @@ export function toSticker(value) {
   const code = typeof value.code === 'string' ? value.code : ''
   const hex = typeof value.hex === 'string' ? value.hex.toLowerCase() : ''
   const size = Number(value.size)
-  if (!STICKER_CODE.test(code) || !STICKER_HEX.test(hex) || !STICKER_SIZES.includes(size)) return null
+  if (!STICKER_CODE.test(code) || !STICKER_HEX.test(hex) || !validStickerSize(size)) return null
   return Object.freeze({ code, label: String(value.label || code), colour: String(value.colour || ''), hex, size,
     ink: STICKER_HEX.test(String(value.ink || '')) ? value.ink : stickerInk(hex), active: value.active !== false })
 }

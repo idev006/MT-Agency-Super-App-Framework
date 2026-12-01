@@ -4,6 +4,7 @@ import { toPhotoPolicy } from '../../domain/media/photo-policy.js'
 import { toSystemLifecycle } from '../../domain/settings/system-lifecycle.js'
 import { toRejectedDays } from '../../domain/settings/rejected-retention.js'
 import { LIFECYCLE_LIMITS_KEY, toLifecycleLimits } from '../../domain/settings/lifecycle-limits.js'
+import { STICKER_PRINT_KEY, stickerPrintPayload, toStickerPrint } from '../../domain/qr/sticker-print.js'
 
 const MAX_RESET_CALLS = 60 // 60 x ~35 s of deleting: far beyond any DEV data set
 export class SystemSettingsContractError extends Error {
@@ -39,6 +40,8 @@ function mapSettings(value) {
     rejectedRequestDays: toRejectedDays(value.rejected_request_days),
     // VC-ADR-068: the Init press limits (backend ≥0.9.89; null before that → the card is hidden)
     lifecycleLimits: toLifecycleLimits(value[LIFECYCLE_LIMITS_KEY]),
+    // VC-ADR-070: sticker sizes + print-shop profiles (backend ≥0.9.91; null before that → the card is hidden)
+    stickerPrint: value[STICKER_PRINT_KEY] ? toStickerPrint(value[STICKER_PRINT_KEY]) : null,
   })
 }
 
@@ -90,6 +93,10 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
     async updateLifecycleLimits({ limits, signal }) {
       const { demoPerDay, demoGapMinutes, productionPerDay, realUseGapMinutes } = limits
       const response = await callOperation('system.config.update', { values: { [LIFECYCLE_LIMITS_KEY]: { demoPerDay, demoGapMinutes, productionPerDay, realUseGapMinutes } } }, { signal })
+      return { settings: mapSettings(response.data), requestId: response.requestId }
+    },
+    async updateStickerPrint({ value, signal }) {
+      const response = await callOperation('system.config.update', { values: { [STICKER_PRINT_KEY]: stickerPrintPayload(value) } }, { signal })
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateRejectedDays({ days, signal }) {

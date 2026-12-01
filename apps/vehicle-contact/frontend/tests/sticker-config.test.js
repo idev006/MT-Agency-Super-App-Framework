@@ -28,7 +28,8 @@ describe('configurable person types / sticker colours', () => {
   it('a sticker from the API is validated; malformed entries are dropped', () => {
     expect(toSticker(ORANGE)).toEqual({ ...ORANGE, ink: '#111111' })
     expect(toSticker({ ...ORANGE, hex: 'orange' })).toBeNull()
-    expect(toSticker({ ...ORANGE, size: 6 })).toBeNull()
+    expect(toSticker({ ...ORANGE, size: 3 })).toBeNull() // VC-ADR-070: any whole size 4–15 cm
+    expect(toSticker({ ...ORANGE, size: 6.5 })).toBeNull()
     expect(toStickerList([ORANGE, null, { code: 'x' }])).toHaveLength(1)
     expect(stickerText(toSticker(ORANGE))).toBe('ส้ม · ข้าราชการบำนาญ · 8×8 ซม.')
     expect(stickerText(null)).toBe('ยังไม่กำหนด')

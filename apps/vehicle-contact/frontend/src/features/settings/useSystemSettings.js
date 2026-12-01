@@ -86,7 +86,17 @@ export function useSystemSettings({ repository, permissions }) {
     catch (error) { limitsFailure.value = failureOf(error); limitsPhase.value = UNCERTAIN_FAILURES.has(limitsFailure.value.code) ? 'uncertain' : 'error'; return false }
   }
 
+  // VC-ADR-070: save the sticker sizes + print-shop profiles (system admin)
+  const printPhase = ref('idle'), printFailure = ref(null)
+  async function saveStickerPrint(value) {
+    printFailure.value = null
+    if (!canManage.value || typeof source.updateStickerPrint !== 'function') { printPhase.value = 'forbidden'; return false }
+    printPhase.value = 'submitting'
+    try { settings.value = (await source.updateStickerPrint({ value })).settings; printPhase.value = 'success'; return true }
+    catch (error) { printFailure.value = failureOf(error); printPhase.value = UNCERTAIN_FAILURES.has(printFailure.value.code) ? 'uncertain' : 'error'; return false }
+  }
+
   return { phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
     logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays,
-    limitsPhase, limitsFailure, saveLifecycleLimits }
+    limitsPhase, limitsFailure, saveLifecycleLimits, printPhase, printFailure, saveStickerPrint }
 }

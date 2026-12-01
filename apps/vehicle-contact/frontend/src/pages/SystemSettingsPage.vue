@@ -14,6 +14,7 @@ import PhotoPolicySettings from '../features/settings/components/PhotoPolicySett
 import RejectedRetentionSettings from '../features/settings/components/RejectedRetentionSettings.vue'
 import SystemLifecyclePanel from '../features/settings/components/SystemLifecyclePanel.vue'
 import LifecycleLimitsSettings from '../features/settings/components/LifecycleLimitsSettings.vue'
+import StickerPrintSettings from '../features/settings/components/StickerPrintSettings.vue'
 import { useSystemSettings } from '../features/settings/useSystemSettings.js'
 import { useSessionStore } from '../stores/session.js'
 
@@ -44,6 +45,9 @@ async function saveRejectedDays(days) { await systemSettings.saveRejectedDays(da
 // VC-ADR-068: the press-limits card only for the data owner (known once the lifecycle panel's owner check answers)
 const isDataOwner = ref(false)
 async function saveLifecycleLimits(limits) { await systemSettings.saveLifecycleLimits(limits) }
+// VC-ADR-070: sticker sizes + print-shop profiles; the sizes active person types use cannot be removed
+async function saveStickerPrint(value, done) { if (await systemSettings.saveStickerPrint(value) && done) done() }
+const usedSizes = computed(() => [...new Set((systemSettings.settings.value?.stickerCategories || []).filter((c) => c.active).map((c) => c.size))].sort((a, b) => a - b))
 </script>
 
 <template>
@@ -68,7 +72,9 @@ async function saveLifecycleLimits(limits) { await systemSettings.saveLifecycleL
       </div>
       <div v-show="tab === 'media'" id="settings-panel-media" role="tabpanel" aria-labelledby="settings-tab-media">
       <StickerCategorySettings class="mt-6" :categories="systemSettings.settings.value?.stickerCategories || []" :can-manage="systemSettings.canManage.value"
-        :phase="systemSettings.stickerPhase.value" :failure-code="systemSettings.stickerFailure.value?.code || ''" @save="saveStickers" />
+        :phase="systemSettings.stickerPhase.value" :failure-code="systemSettings.stickerFailure.value?.code || ''" :sizes="systemSettings.settings.value?.stickerPrint?.sizes" @save="saveStickers" />
+      <StickerPrintSettings v-if="systemSettings.settings.value?.stickerPrint" class="mt-6" :value="systemSettings.settings.value.stickerPrint" :used-sizes="usedSizes"
+        :can-manage="systemSettings.canManage.value" :phase="systemSettings.printPhase.value" :failure-code="systemSettings.printFailure.value?.code || ''" @save="saveStickerPrint" />
       <PhotoPolicySettings v-if="systemSettings.settings.value?.photoPolicy" class="mt-6" :policy="systemSettings.settings.value.photoPolicy"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.photoPhase.value" :failure-code="systemSettings.photoFailure.value?.code || ''" @save="savePhotoPolicy" />
       </div>

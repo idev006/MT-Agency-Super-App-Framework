@@ -7,6 +7,7 @@
 import {qrReason} from '../lib/domain/policies/QrReasonPolicy.js';
 import {QR_EXPORT_MAX} from '../lib/application/use-cases/QrExportOperation.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker} from '../lib/domain/policies/StickerCategoryPolicy.js';
+import {STICKER_PRINT_KEY, readStickerPrint} from '../lib/domain/policies/StickerPrintPolicy.js';
 
 const need = (v, name, max = 200) => {
   if (typeof v !== 'string' || !v.trim() || v.length > max || /^[=+@]/.test(v.trim())) throw new Error('INVALID_' + name);
@@ -53,7 +54,8 @@ export async function qrExport(p, a, {store, now, id}) {
   const raw = p.vehicleIds;
   if (!Array.isArray(raw) || !raw.length || raw.length > QR_EXPORT_MAX) throw new Error('INVALID_VEHICLE_IDS');
   const ids = [...new Set(raw.map(v => need(v, 'VEHICLE_ID')))];
-  const rows = await store.readMany([{kind: 'one', name: 'vc_settings', filter: {key: STICKER_SETTING_KEY}},
+  // VC-ADR-070: the print-shop profiles + sizes ride on the same read round (the printer may not read the settings page)
+  const [printRow, ...rows] = await store.readMany([{kind: 'one', name: 'vc_settings', filter: {key: STICKER_PRINT_KEY}}, {kind: 'one', name: 'vc_settings', filter: {key: STICKER_SETTING_KEY}},
     ...ids.flatMap(v => [{kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: v}},
       {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: v, status: 'ACTIVE'}}])]);
   const stickers = stickerCategoriesFrom(rows[0]);
@@ -69,5 +71,5 @@ export async function qrExport(p, a, {store, now, id}) {
   });
   const ready = items.filter(x => x.status === STATUS.READY);
   if (ready.length) { const at = now(); await store.writeMany(ready.map(x => audit(id, at, a.userId, x.vehicleId, 'QR_EXPORTED'))); }
-  return {items: items.map(x => ({...x, sticker: resolveSticker(x.stickerCategory, stickers)})), exportedAt: now(), ready: ready.length};
+  return {items: items.map(x => ({...x, sticker: resolveSticker(x.stickerCategory, stickers)})), exportedAt: now(), ready: ready.length, stickerPrint: readStickerPrint(printRow)};
 }
