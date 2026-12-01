@@ -159,9 +159,15 @@ const randomId = () => randomBytes(32).toString('hex'); // 64 hex, the format of
 // passwords: the PasswordHasher port (server.mjs injects node:crypto PBKDF2); google: the Google OIDC port (none yet)
 // deriveSecret: purpose => hex HMAC-SHA256 with the auth pepper (= legacy security.deriveSecret) — registration QR tokens
 // dataOwnerUserId (P6VC_DATA_OWNER_USER_ID) + lifecycleRunner: VC-ADR-068 — the one person who may run UC-ADMIN-06/07, and the job starter
+// the cause logged behind OPERATION_FAILED: an UPPER_CASE code as thrown by our modules, else only the error class
+export const causeOf = e => {
+  const m = String(e && e.message || '');
+  return /^[A-Z][A-Z0-9_]{2,63}(:[A-Za-z0-9_.-]{1,64})?$/.test(m) ? m : 'UNCODED:' + String(e && e.name || 'Error').replace(/[^A-Za-z]/g, '').slice(0, 40);
+};
 export function createCoreFacade({store, media = null, passwords = null, google = null, resetEnabled = false, deriveSecret = null, retentionExecuteEnabled = false, health = true,
   dataOwnerUserId = '', lifecycleRunner = null, clientIp = () => '', // VC-ADR-071: the HTTP entry passes the request's client IP
-  memo = createMemo(), now = () => new Date().toISOString(), sha256 = sha256Hex, id = randomId, flows = FLOWS, useCases = USE_CASES}) {
+  memo = createMemo(), now = () => new Date().toISOString(), sha256 = sha256Hex, id = randomId, flows = FLOWS, useCases = USE_CASES,
+  errorLog = entry => console.log(JSON.stringify(entry))}) {
   const overlap = Object.keys(useCases).filter(op => Object.prototype.hasOwnProperty.call(flows, op));
   if (overlap.length) throw new Error('OPERATION_IN_FLOWS_AND_USE_CASES:' + overlap.join(','));
   let raw = null, logged = null, logs = null, mediaPort = null;
@@ -208,7 +214,11 @@ export function createCoreFacade({store, media = null, passwords = null, google 
           : await runFlowAsync(flows[op](payload, principal, {now, id, sha256, ipDigest: OPTIONAL_SESSION_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''}), {store: s, passwords, google, memo, media});
         return apiSuccess(result, requestId);
       } catch (e) {
-        return apiFailure(publicErrorCode(e), 'Request could not be completed', requestId);
+        const code = publicErrorCode(e);
+        // load test 2026-12-02: the cause behind a generic OPERATION_FAILED (e.g. BRIDGE_DRIVE_FAILED) was not logged anywhere.
+        // Only a code-shaped message is logged (never free text, which could carry data); anything else as its error class.
+        if (code === 'OPERATION_FAILED') errorLog({event: 'operation-failed', op: request.group + '.' + request.action, requestId, cause: causeOf(e)});
+        return apiFailure(code, 'Request could not be completed', requestId);
       }
     }
   });

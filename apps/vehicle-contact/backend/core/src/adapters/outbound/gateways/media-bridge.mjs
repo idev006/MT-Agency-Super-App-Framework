@@ -2,7 +2,13 @@
 // Same wire contract as backend/cloudrun/media-bridge-client.mjs, but async. Retries only read / trash / list (registry).
 import {signMediaBridge} from '../signers/hmac-media-bridge.mjs';
 
-export function createMediaBridgeGateway({http, secret, idempotent = [], now = () => new Date().toISOString()}) {
+// load test 2026-12-02: at 150 uploads in flight 29 failed with BRIDGE_DRIVE_FAILED (Drive refused under the burst). An
+// upload whose Drive write FAILED created no file, so it is tried once more after a short random wait; a timeout or any
+// other error is not (the file may exist — a second try could leave a stray file).
+export const UPLOAD_RETRY_CODE = 'BRIDGE_DRIVE_FAILED';
+const defaultSleep = ms => new Promise(r => setTimeout(r, ms));
+export function createMediaBridgeGateway({http, secret, idempotent = [], now = () => new Date().toISOString(), sleep = defaultSleep,
+  random = Math.random, log = null}) {
   if (typeof secret !== 'string' || secret.length < 32) throw new Error('MEDIA_BRIDGE_NOT_CONFIGURED');
   async function call(op, args) {
     const ts = now();
@@ -12,11 +18,24 @@ export function createMediaBridgeGateway({http, secret, idempotent = [], now = (
       ({json} = await http.request({method: 'POST', headers: {'content-type': 'text/plain;charset=utf-8'},
         body: JSON.stringify({bridge: 'media', op, ts, args, sig}), idempotent: idempotent.includes(op)}));
     } catch (e) { throw new Error(e?.code || 'UPSTREAM_UNAVAILABLE'); }
-    if (!json || json.ok !== true) throw new Error(typeof json?.error?.code === 'string' ? json.error.code : 'MEDIA_BRIDGE_FAILED');
+    if (!json || json.ok !== true) {
+      const code = typeof json?.error?.code === 'string' ? json.error.code : 'MEDIA_BRIDGE_FAILED';
+      log?.({event: 'media-bridge-error', op, code}); // load test 2026-12-02: HTTP 200 + ok:false was invisible in the logs
+      throw new Error(code);
+    }
     return json.data;
   }
   return Object.freeze({
-    upload: (base64, mime) => call('upload', {base64, mime}),
+    upload: async (base64, mime) => {
+      try { return await call('upload', {base64, mime}); }
+      catch (e) {
+        if (!e || e.message !== UPLOAD_RETRY_CODE) throw e;
+        const waitMs = 800 + Math.floor(random() * 1200);
+        log?.({event: 'media-upload-retry', code: e.message, waitMs});
+        await sleep(waitMs);
+        return call('upload', {base64, mime});
+      }
+    },
     read: storageRef => call('read', {storageRef}),
     trash: async storageRef => (await call('trash', {storageRef})).trashed === true,
     trashAll: () => call('trashAll', {}),

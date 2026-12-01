@@ -7,7 +7,7 @@ import {assertImplements} from '../../ports/index.mjs';
 
 const contract = name => JSON.parse(fs.readFileSync(new URL(`../../../../../contracts/${name}`, import.meta.url), 'utf8'));
 const GATEWAYS = {
-  'media-bridge': ({http, secrets, entry}) => createMediaBridgeGateway({http, secret: secrets.P6VC_MEDIA_BRIDGE_SECRET, idempotent: entry.idempotent})
+  'media-bridge': ({http, secrets, entry, log}) => createMediaBridgeGateway({http, secret: secrets.P6VC_MEDIA_BRIDGE_SECRET, idempotent: entry.idempotent, log})
 };
 
 // overrides: {urls: {name: 'http://127.0.0.1:port'}} — local test servers only
@@ -30,7 +30,7 @@ export function createIntegrationManager({registry = contract('outbound-integrat
     const http = createHttpClient({name, url: local || endpoints.get(entry.endpoint), timeoutMs: entry.timeoutMs,
       retry: entry.retry, breaker: entry.breaker, fetchImpl, ...(log ? {log} : {})});
     const secrets = Object.fromEntries((entry.secrets || []).map(k => [k, env[k]]));
-    const g = assertImplements(entry.port, GATEWAYS[name]({http, secrets, entry}));
+    const g = assertImplements(entry.port, GATEWAYS[name]({http, secrets, entry, log: log || (e => console.log(JSON.stringify(e)))}));
     built.set(name, g);
     return g;
   }

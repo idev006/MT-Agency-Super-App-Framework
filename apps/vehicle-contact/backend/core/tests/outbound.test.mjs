@@ -7,6 +7,8 @@ import {createHash, createHmac} from 'node:crypto';
 import {createHttpClient, createCircuitBreaker} from '../src/adapters/outbound/http-client.mjs';
 import {createIntegrationManager} from '../src/adapters/outbound/manager.mjs';
 import {createMediaBridgeServer} from '../src/lib/infrastructure/media/MediaBridgeServer.js';
+import {createMediaBridgeGateway} from '../src/adapters/outbound/gateways/media-bridge.mjs';
+import {causeOf} from '../src/facade/operations.mjs';
 
 const listen = handler => new Promise(r => { const s = http.createServer(handler); s.listen(0, '127.0.0.1', () => r(s)); });
 const base = s => `http://127.0.0.1:${s.address().port}`;
@@ -82,4 +84,41 @@ test('OUT-05 media bridge: the REAL GAS verifier accepts the core signature and 
     try { await assert.rejects(g.trash('file-1'), e => e.message === expected, `GAS secret ${gasSecret === secret ? 'same' : 'different'}`); }
     finally { s.close(); }
   }
+});
+
+// load test 2026-12-02: 150 uploads in flight → 29 BRIDGE_DRIVE_FAILED (HTTP 200, ok:false) — retried once, and logged
+const fakeHttp = answers => { const calls = []; return {calls, request: async req => { calls.push(JSON.parse(req.body).op); const a = answers.shift(); if (a instanceof Error) throw a; return {json: a}; }}; };
+const SECRET = 'x'.repeat(40);
+
+test('OUT-06 upload: a failed Drive write (BRIDGE_DRIVE_FAILED) is tried once more after a short wait, and logged', async () => {
+  const http = fakeHttp([{ok: false, error: {code: 'BRIDGE_DRIVE_FAILED'}}, {ok: true, data: {storage_ref: 'r1'}}]);
+  const logs = [], waits = [];
+  const g = createMediaBridgeGateway({http, secret: SECRET, log: e => logs.push(e), sleep: async ms => { waits.push(ms); }, random: () => 0.5});
+  assert.deepEqual(await g.upload('AAAA', 'image/png'), {storage_ref: 'r1'});
+  assert.deepEqual(http.calls, ['upload', 'upload']);
+  assert.deepEqual(waits, [1400]);
+  assert.deepEqual(logs.map(e => [e.event, e.code]), [['media-bridge-error', 'BRIDGE_DRIVE_FAILED'], ['media-upload-retry', 'BRIDGE_DRIVE_FAILED']]);
+});
+
+test('OUT-07 upload: retried at most once; other codes and timeouts are not retried (the file may exist)', async () => {
+  const twice = fakeHttp([{ok: false, error: {code: 'BRIDGE_DRIVE_FAILED'}}, {ok: false, error: {code: 'BRIDGE_DRIVE_FAILED'}}]);
+  await assert.rejects(createMediaBridgeGateway({http: twice, secret: SECRET, log: () => {}, sleep: async () => {}}).upload('A', 'image/png'), /BRIDGE_DRIVE_FAILED/);
+  assert.equal(twice.calls.length, 2);
+  const other = fakeHttp([{ok: false, error: {code: 'PHOTO_TOO_LARGE'}}]);
+  await assert.rejects(createMediaBridgeGateway({http: other, secret: SECRET, log: () => {}, sleep: async () => {}}).upload('A', 'image/png'), /PHOTO_TOO_LARGE/);
+  assert.equal(other.calls.length, 1);
+  const timeout = fakeHttp([Object.assign(new Error('t'), {code: 'UPSTREAM_TIMEOUT'})]);
+  await assert.rejects(createMediaBridgeGateway({http: timeout, secret: SECRET, log: () => {}, sleep: async () => {}}).upload('A', 'image/png'), /UPSTREAM_TIMEOUT/);
+  assert.equal(timeout.calls.length, 1);
+  const read = fakeHttp([{ok: false, error: {code: 'BRIDGE_DRIVE_FAILED'}}]);
+  await assert.rejects(createMediaBridgeGateway({http: read, secret: SECRET, log: () => {}, sleep: async () => {}}).read('r'), /BRIDGE_DRIVE_FAILED/);
+  assert.equal(read.calls.length, 1, 'only upload has this retry (reads retry in the http client)');
+});
+
+test('OUT-08 the cause behind OPERATION_FAILED is logged as a code only — never free text', () => {
+  assert.equal(causeOf(new Error('BRIDGE_DRIVE_FAILED')), 'BRIDGE_DRIVE_FAILED');
+  assert.equal(causeOf(new Error('INTEGRATION_UNKNOWN:media-bridge')), 'INTEGRATION_UNKNOWN:media-bridge');
+  assert.equal(causeOf(new TypeError("Cannot read properties of undefined (reading 'x')")), 'UNCODED:TypeError');
+  assert.equal(causeOf(new Error('สมชาย 0812345678')), 'UNCODED:Error');
+  assert.equal(causeOf(null), 'UNCODED:Error');
 });
