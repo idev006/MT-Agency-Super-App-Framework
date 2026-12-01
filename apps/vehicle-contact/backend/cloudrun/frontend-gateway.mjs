@@ -20,6 +20,7 @@ const ARRAY_MAX = {'qr.export': 100, 'qr.markPrinted': 100, 'system.config.updat
 const SHAPE = {'system.config.update': {depth: 4, keys: 24}};
 const DEFAULT_SHAPE = {depth: 3, keys: 10};
 const HEX64 = /^[0-9a-f]{64}$/i;
+export const OPTIONAL_SESSION = new Set(['campaigns.validate', 'photos.upload', 'registrations.submit']);
 
 export function allowedOrigin(origin, configured = process.env.P6VC_ALLOWED_ORIGINS) {
   if (typeof origin !== 'string' || !origin) return null;
@@ -59,7 +60,9 @@ export function invalidEnvelope(input) {
     try { validateOperationPayload(op, p); } catch { return 'INVALID_OPERATION_PAYLOAD'; }
     if (!Object.values(p).every(v => safeValue(v, ARRAY_MAX[op] || 10, 0, SHAPE[op] || DEFAULT_SHAPE))) return 'INVALID_OPERATION_PAYLOAD';
   }
-  if (PUBLIC.has(op)) { if (input.sessionToken !== undefined) return 'INVALID_PUBLIC_PAYLOAD'; }
+  // VC-ADR-071: the 3 registration-intake operations take an OPTIONAL session (staff intake sends one; the public path none)
+  if (OPTIONAL_SESSION.has(op)) { if (input.sessionToken !== undefined && !HEX64.test(input.sessionToken)) return 'INVALID_SESSION_PAYLOAD'; }
+  else if (PUBLIC.has(op)) { if (input.sessionToken !== undefined) return 'INVALID_PUBLIC_PAYLOAD'; }
   else if (!HEX64.test(input.sessionToken || '')) return 'INVALID_SESSION_PAYLOAD';
   return null;
 }

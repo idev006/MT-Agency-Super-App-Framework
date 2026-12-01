@@ -102,7 +102,8 @@ provide(systemLifecycleRepositoryKey, createCoreSystemLifecycleRepository({ call
 provide(qrGovernanceRepositoryKey, createCoreQrGovernanceRepository({ callOperation: session.callProtected }))
 provide(retentionRepositoryKey, createCoreRetentionRepository({ callOperation: session.callProtected }))
 provide(registrationReviewRepositoryKey, createCoreRegistrationReviewRepository({ callOperation: session.callProtected }))
-provide(registrationIntakeRepositoryKey, createCoreRegistrationIntakeRepository({ callPublicOperation: session.callPublic }))
+// VC-ADR-071: staff intake sends the session (the server keeps the staff rules for it; without a session = the public path)
+provide(registrationIntakeRepositoryKey, createCoreRegistrationIntakeRepository({ callPublicOperation: session.callProtected }))
 provide(auditRepositoryKey, createCoreAuditRepository({ callOperation: session.callProtected }))
 </script>
 <template><RouterView /></template>

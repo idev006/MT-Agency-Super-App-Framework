@@ -12,6 +12,7 @@ import {REJECTED_DAYS_KEY, parseRejectedDays, readRejectedDays} from '../../doma
 import {LIMITS_KEY, parseLimits, readLimits} from '../../domain/policies/LifecyclePolicy.js';
 import {STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint, stickerPrintSummary} from '../../domain/policies/StickerPrintPolicy.js';
 import {loadStickerCategories} from '../../domain/policies/StickerCategoryPolicy.js';
+import {PUBLIC_REGISTRATION_KEY, parsePublicRegistration, readPublicRegistration, publicRegistrationSummary} from '../../domain/policies/PublicRegistrationPolicy.js';
 export function createSettingsOperations({store, security, entries}) {
   const owner = new Map();
   for (const e of entries) for (const k of e.keys) {
@@ -109,5 +110,15 @@ export const stickerPrintSettings = () => ({
     const next = parseStickerPrint(values[STICKER_PRINT_KEY], used), before = readStickerPrint(store.one('vc_settings', {key: STICKER_PRINT_KEY}));
     return {rows: [[STICKER_PRINT_KEY, JSON.stringify(next)]],
       audit: {action: 'STICKER_PRINT_UPDATED', summary: `STICKER_PRINT_UPDATED ${stickerPrintSummary(before)} -> ${stickerPrintSummary(next)}`}};
+  }
+});
+
+// VC-ADR-071: the public registration path (switch, limits per IP, the notice on the form). System admin, audited before -> after.
+export const publicRegistrationSettings = () => ({
+  keys: [PUBLIC_REGISTRATION_KEY],
+  view: store => ({[PUBLIC_REGISTRATION_KEY]: readPublicRegistration(store.one('vc_settings', {key: PUBLIC_REGISTRATION_KEY}))}),
+  prepare(values, store) {
+    const next = parsePublicRegistration(values[PUBLIC_REGISTRATION_KEY]), before = readPublicRegistration(store.one('vc_settings', {key: PUBLIC_REGISTRATION_KEY}));
+    return {rows: [[PUBLIC_REGISTRATION_KEY, JSON.stringify(next)]], audit: {action: 'PUBLIC_REGISTRATION_UPDATED', summary: `PUBLIC_REGISTRATION_UPDATED ${publicRegistrationSummary(before)} -> ${publicRegistrationSummary(next)}`}};
   }
 });

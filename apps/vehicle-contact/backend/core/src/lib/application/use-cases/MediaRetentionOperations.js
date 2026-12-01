@@ -2,6 +2,7 @@ import {paginate,pageWindow,pageOf} from '../pagination/Pagination.js';
 import {runFlowSync} from '../flows/FlowRunner.js';
 import {vehiclePhotoFlow} from '../flows/VehicleReadFlows.js';
 import {photoUploadFlow} from '../flows/RegistrationFlows.js';
+import {LEGACY_ENGINE} from '../../domain/policies/PublicRegistrationPolicy.js';
 import {PHOTO_POLICY_KEY,readPhotoPolicy,checkPhotoSize} from '../../domain/policies/PhotoPolicy.js';
 import {organizeVehiclePhotosFlow} from '../flows/PhotoLayoutFlow.js';
 import {photoLinks} from '../../domain/policies/PhotoLayout.js';
@@ -13,7 +14,7 @@ export function createMediaRetentionOperations({store,security,drivePhotos,campa
   redacted_summary:action,correlation_id:id().slice(0,16),created_at:now()
  });
  // photos.upload = the shared flow (application/flows/RegistrationFlows.js, phase 3 wave 2a)
- const uploadPhoto=p=>runFlowSync(photoUploadFlow(p,{now,id,sha256:x=>security.sha256(x)}),{store,media:drivePhotos});
+ const uploadPhoto=p=>runFlowSync(photoUploadFlow(p,LEGACY_ENGINE,{now,id,sha256:x=>security.sha256(x)}),{store,media:drivePhotos});
  function photosList(p) {
   const vehicleId=need(p.vehicleId,'VEHICLE_ID');
   const vehicle=store.one('vc_vehicles',{vehicle_id:vehicleId});

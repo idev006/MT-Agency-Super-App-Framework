@@ -64,7 +64,7 @@ test('T2-04 TTL: housekeeping rows get a real timestamp expire_at; it survives a
   store.insert('vc_vehicles', {vehicle_id: 'v1', plate_normalized: 'X', province_code: '10', status: 'ACTIVE', version: 1, created_at: NOW, updated_at: NOW,
     vehicle_type: 'RY01', make: 'M', model: 'X', color: 'WHITE', plate_type: 'STANDARD', created_by: 'u1', updated_by: 'u1'});
   assert.equal(TTL_FIELD in fake.state.rawFields('vc_vehicles', 'v1'), false, 'business tables never expire');
-  assert.deepEqual(Object.keys(TTL_RULES).sort(), ['vc_idempotency', 'vc_operation_journal', 'vc_security_events', 'vc_sessions'], 'audit trails are not TTL-deleted');
+  assert.deepEqual(Object.keys(TTL_RULES).sort(), ['vc_idempotency', 'vc_operation_journal', 'vc_rate_limits', 'vc_security_events', 'vc_sessions'], 'audit trails are not TTL-deleted (vc_rate_limits: VC-ADR-071 per-IP counters)');
 });
 
 import {ensureFieldConfig, FIELD_SSOT} from '../scripts/ensure-firestore-field-config.mjs';

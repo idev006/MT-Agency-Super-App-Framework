@@ -28,6 +28,7 @@ function world() {
   const photo = h.store.list('vc_vehicle_photos', {vehicle_id: v.vehicleId})[0];
   return {h, v, vehicle, photo, qrToken: v.qrToken};
 }
+const INTAKE_OPS = new Set(['campaigns.validate', 'photos.upload', 'registrations.submit']);
 const env = (h, op, payload, actor, extra = {}) => ({apiVersion: 'v1', group: op.split('.')[0], action: op.split('.').slice(1).join('.'), payload,
   ...(actor ? {sessionToken: h.tokens[actor]} : {}), requestId: 'syntheticAcceptance', ...extra});
 
@@ -169,11 +170,15 @@ test('BOTH-04 campaigns.validate, references.registration, photos.upload: same a
   for (const [name, make] of REG_CASES) {
     const A = regWorld(), B = regWorld();
     const [op, payload, actor] = make(A);
-    const want = A.h.call(op, payload, actor || null);
+    // VC-ADR-071: the legacy engine models the registrant without an actor; on the core that is now the public path, so the
+    // comparison runs the intake as assisted staff intake (the REGISTRATION_ADMIN session) — the rules both engines share
+    const who = actor || (INTAKE_OPS.has(op) ? 'reg' : null);
+    const want = A.h.call(op, payload, who);
     const media = {read: async r => B.h.drivePhotos.read(r), upload: async (b, m) => B.h.drivePhotos.upload(b, m), trash: async r => B.h.drivePhotos.trash(r)};
     const core = createCoreFacade({store: {...asyncOf(B.h.store), count: async (t, f) => B.h.store.list(t, f).length}, media,
       now: () => B.h.security.now(), sha256: x => B.h.security.sha256(x), id: () => B.h.security.secretToken()});
-    const got = await core.dispatch(env(B.h, ...make(B)), 'POST');
+    const [opB, payloadB] = make(B);
+    const got = await core.dispatch(env(B.h, opB, payloadB, who), 'POST');
     assert.deepEqual(got, want, name);
     assert.deepEqual(B.h.store.list('vc_photo_staging'), A.h.store.list('vc_photo_staging'), name + ': staging rows');
     assert.deepEqual([...B.h.driveState.keys()], [...A.h.driveState.keys()], name + ': Drive files');
@@ -212,7 +217,7 @@ test('BOTH-05 registrations.submit: every step answered exactly like the legacy 
     outcomes[name] = [];
     for (const [i, make] of steps.entries()) {
       const want = A.h.call('registrations.submit', make(A));
-      const got = await core.dispatch({apiVersion: 'v1', group: 'registrations', action: 'submit', payload: make(B), requestId: 'syntheticAcceptance'}, 'POST');
+      const got = await core.dispatch({apiVersion: 'v1', group: 'registrations', action: 'submit', payload: make(B), sessionToken: B.h.tokens.reg, requestId: 'syntheticAcceptance'}, 'POST');
       assert.deepEqual(got, want, `${name} — step ${i + 1}`);
       outcomes[name].push(want.ok ? 'OK' : want.error.code);
     }

@@ -9,6 +9,7 @@ import {createQrExport} from './QrExportOperation.js';
 import {runFlowSync} from '../flows/FlowRunner.js';
 import {vehicleHistoryFlow,vehicleLookupFlow,vehicleDetailFlow,contactReadFlow,qrResolveFlow} from '../flows/VehicleReadFlows.js';
 import {registrationSubmitFlow} from '../flows/RegistrationSubmitFlow.js';
+import {LEGACY_ENGINE} from '../../domain/policies/PublicRegistrationPolicy.js';
 import {organizeVehiclePhotosFlow} from '../flows/PhotoLayoutFlow.js';
 import {photoLinks} from '../../domain/policies/PhotoLayout.js';
 import {PHOTO_POLICY_KEY,readPhotoPolicy} from '../../domain/policies/PhotoPolicy.js';
@@ -114,7 +115,7 @@ export function createVehicleOperations({store,security,campaigns,references,dri
  const changeReview=createChangeReview({store,need,now,id,readAll,writeAll});
  // registrations.submit = the shared flow (application/flows/RegistrationSubmitFlow.js, phase 3 wave 2b); the reference rows
  // come from the same process memo as references.registration
- const registrationSubmit=p=>runFlowSync(registrationSubmitFlow(p,deps),{store,memo:references&&references.memo||null});
+ const registrationSubmit=p=>runFlowSync(registrationSubmitFlow(p,LEGACY_ENGINE,deps),{store,memo:references&&references.memo||null});
  function registrationPending(p){
   const items=store.list('vc_registration_requests',{status:'PENDING_APPROVAL'})
    .map(r=>({requestId:r.request_id,vehicleId:r.vehicle_id,submittedAt:r.submitted_at,status:r.status}));

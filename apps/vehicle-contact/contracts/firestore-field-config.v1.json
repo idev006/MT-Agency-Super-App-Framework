@@ -41,6 +41,11 @@
       "collection": "vc_change_requests",
       "field": "expire_at",
       "purpose": "VC-ADR-065: a REJECTED request expires reviewed_at + rejected_request_days (set by the system admin)"
+    },
+    {
+      "collection": "vc_rate_limits",
+      "field": "expire_at",
+      "purpose": "VC-ADR-071 per-IP counters of the public registration path, 2 days"
     }
   ],
   "indexExemptions": [

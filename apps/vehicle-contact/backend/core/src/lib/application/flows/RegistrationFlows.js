@@ -6,6 +6,9 @@
 import {STICKER_SETTING_KEY, DEFAULT_STICKER_CATEGORIES, parseStickerCategories, stickerInk} from '../../domain/policies/StickerCategoryPolicy.js';
 import {PHOTO_SLOTS} from '../../domain/policies/VehicleLifecycle.js'; // the ONE list of photo slots
 import {photoPolicyRead, readPhotoPolicy, checkPhotoSize} from '../../domain/policies/PhotoPolicy.js';
+import {publicRegistrationRead, readPublicRegistration, assertPublicOpen, rateBuckets, rateReads, rateCheck} from '../../domain/policies/PublicRegistrationPolicy.js';
+// VC-ADR-071: a = the principal. A staff session (vehicle.registration.approve) keeps the rules below as they were; no session =
+// the PUBLIC path: the system switch + the campaign's public_intake flag, a limit per client IP (deps.ipDigest), no disclosure.
 
 const stickerRead = {kind: 'one', name: 'vc_settings', filter: {key: STICKER_SETTING_KEY}};
 const stickerList = row => (row && row.value ? parseStickerCategories(row.value) : DEFAULT_STICKER_CATEGORIES);
@@ -26,13 +29,19 @@ export function* getCampaignFlow(token, options, deps) {
   const [row] = yield {reads: [campaignRead(token, deps)]};
   return checkCampaign(row, deps, options);
 }
-// campaigns.validate: valid + the ACTIVE person types the public form offers
-export function* campaignValidateFlow(p, deps) {
-  const [row, stickerRow, policyRow] = yield {reads: [campaignRead(p.campaignToken, deps), stickerRead, photoPolicyRead]};
+// campaigns.validate: valid + the ACTIVE person types the form offers; on the public path also the campaign name, the notice
+// and the reference lists (the public form has no session for references.registration)
+export function* campaignValidateFlow(p, a, deps) {
+  const [row, stickerRow, policyRow, publicRow] = yield {reads: [campaignRead(p.campaignToken, deps), stickerRead, photoPolicyRead, publicRegistrationRead]};
   const campaign = checkCampaign(row, deps);
-  return {valid: true, campaignId: campaign.campaign_id,
+  const base = {valid: true, campaignId: campaign.campaign_id,
     stickerCategories: withInk(stickerList(stickerRow)).filter(c => c.active).map(({code, label}) => ({code, label})),
     photoPolicy: readPhotoPolicy(policyRow)}; // VC-ADR-049: the device resizes every photo to this before uploading
+  if (a) return {...base, publicIntake: campaign.public_intake === true || campaign.public_intake === 'true'};
+  const setting = readPublicRegistration(publicRow);
+  assertPublicOpen(setting, campaign);
+  const {refs} = yield* referencesFlow(deps);
+  return {...base, publicIntake: true, campaignName: campaign.campaign_name || '', endsAt: campaign.ends_at, noticeText: setting.noticeText, references: refs};
 }
 
 // ---- reference lists (TUNEUP R2: the 645 reference rows change only through the seed installer → a process memo; the
@@ -112,9 +121,17 @@ export function assertRegistrationAgainst(result, payload) {
 }
 
 // ---- photos.upload (public): the file goes to Drive first (slow), then the staging row; a failure trashes the file ----
-export function* photoUploadFlow(p, deps) {
-  const [first, policyRow] = yield {reads: [campaignRead(p.campaignToken, deps), photoPolicyRead]};
+export function* photoUploadFlow(p, a, deps) {
+  const [first, policyRow, publicRow] = yield {reads: [campaignRead(p.campaignToken, deps), photoPolicyRead, publicRegistrationRead]};
   const campaign = checkCampaign(first, deps);
+  // VC-ADR-071 finding 2: the public path is limited per IP on uploads too (Drive must not fill up with junk)
+  let rateWrites = [];
+  if (!a) {
+    const setting = readPublicRegistration(publicRow);
+    assertPublicOpen(setting, campaign);
+    const buckets = rateBuckets('u', deps.ipDigest, deps.now(), setting);
+    rateWrites = rateCheck(buckets, yield {reads: rateReads(buckets)}, deps.now());
+  }
   if (!PHOTO_SLOTS.includes(p.slot)) throw new Error('INVALID_SLOT');
   checkPhotoSize(p.base64Image, readPhotoPolicy(policyRow)); // VC-ADR-049: too big → PHOTO_TOO_LARGE before any Drive write
   const photoId = deps.id();
@@ -127,6 +144,7 @@ export function* photoUploadFlow(p, deps) {
     if (staged >= maxUploads) throw new Error('PHOTO_UPLOAD_LIMIT');
     yield {insert: {table: 'vc_photo_staging', row: {photo_id: photoId, campaign_id: current.campaign_id, slot: p.slot, storage_ref: item.storage_ref,
       mime_type: item.mime_type, size_bytes: item.size_bytes, status: 'STAGED', created_at: deps.now(), used_at: ''}}};
+    if (rateWrites.length) yield {writeMany: rateWrites};
     return {photoId, slot: p.slot};
   } catch (e) {
     try { yield {mediaTrash: {ref: item.storage_ref}}; } catch { /* orphan needs operational reconciliation (housekeeping trashes it) */ }

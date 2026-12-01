@@ -1,6 +1,6 @@
 sequenceDiagram
   autonumber
-  actor Registrant
+  actor Registrant as Registrant (no account, VC-ADR-071)
   actor Admin as REGISTRATION_ADMIN (assisted intake)
   participant FE as Web app (Vue)
   participant Core as p6vc-core /api/frontend
@@ -14,18 +14,27 @@ sequenceDiagram
     Core-->>FE: Mode, version, lists, person types
   end
   Registrant->>FE: Submit vehicle, contact, five photo ids, idempotencyKey
-  FE->>Core: registrations.submit(payload)
+  alt Staff intake (the request carries the admin's session)
+    FE->>Core: registrations.submit(payload, session)
+    Core->>Core: Session check, require vehicle.registration.approve
+  else Public path (no session)
+    FE->>Core: registrations.submit(payload)
+    Core->>Core: public_registration switch ON and campaign public_intake, else CAMPAIGN_INVALID
+  end
   Core->>Reg: registrationSubmitFlow
-  Reg->>DB: One parallel round: campaign, idempotency row, reference lists, vehicles with this plate + province, staged photos
+  Reg->>DB: One parallel round: campaign, idempotency row, reference lists, vehicles with this plate + province, staged photos, per-IP counters (public)
   alt Same idempotency key already committed
     Core-->>FE: The same requestId (replay)
+  else Public path over the per-IP limit
+    Core-->>FE: RATE_LIMITED (nothing written)
   else New valid submission
-    Reg->>DB: ONE commit: PENDING_APPROVAL request, five photos CLAIMED, quota +1 (campaign version guard), idempotency result, APPLIED journal
-    Core-->>FE: requestId, PENDING_APPROVAL
+    Reg->>DB: ONE commit: PENDING_APPROVAL request (source, receipt, possible_duplicate), five photos CLAIMED, quota +1 (campaign version guard), idempotency result, APPLIED journal, per-IP counters +1
+    Core-->>FE: requestId, PENDING_APPROVAL, receiptCode
   else Campaign changed meanwhile
     Reg->>DB: Re-read and retry (at most 4 times)
     Core-->>FE: CAMPAIGN_BUSY if it stays busy
-  else Invalid campaign, values not in the lists or an ACTIVE duplicate vehicle
+  else Invalid campaign, values not in the lists, or (staff intake only) an ACTIVE duplicate vehicle
     Core-->>FE: CAMPAIGN_INVALID / INVALID_REFERENCE_VALUE / DUPLICATE_VEHICLE / IDEMPOTENCY_CONFLICT
   end
+  Note over Reg,DB: The public path never tells that a plate exists: a duplicate is accepted with possible_duplicate for the reviewer
   Note over Reg,DB: All or nothing: a submit is never partly written. An orphan from an older engine is reconciled on retry

@@ -60,7 +60,7 @@ export async function seedDemoSet(deps) {
     // the five photos of a vehicle go up together (each upload is a Drive write through the bridge, ~2-3 s; one by one the
     // 115 uploads took most of the ~10-minute run — owner 2026-12-01 "ทำไมมันนานจัง")
     const staged = await Promise.all(SLOTS.map(async slot => {
-      const up = await ok('photos.upload', {campaignToken: camp.campaignToken, slot, base64Image: photos[slot], mimeType: 'image/jpeg'}, null, 'UPLOAD');
+      const up = await ok('photos.upload', {campaignToken: camp.campaignToken, slot, base64Image: photos[slot], mimeType: 'image/jpeg'}, approver, 'UPLOAD'); // VC-ADR-071: staff intake (the approver's session), not the public path
       counts.photos++;
       return {slot, photoId: up.photoId};
     }));
@@ -69,7 +69,7 @@ export async function seedDemoSet(deps) {
       plateType: L.plateTypes[0].code, vehicleType: pick(L.vehicleTypes, i).code, brand: brand.code, model: models[0]?.code || models[0]?.label || 'สาธิต',
       color: pick(L.colors, i * 3).code, organizationId: pick(orgIds, i), relationship: pick(L.relationships, i).code,
       contactName: `ผู้ประสานงานสาธิต ${i + 1}`, contactPhone: '+6689' + String(5550000 + i), photos: staged,
-      idempotencyKey: 'demo-' + String(runId).slice(0, 16) + '-' + i, ...(refs.version ? {referenceVersion: refs.version} : {})}, null, 'SUBMIT');
+      idempotencyKey: 'demo-' + String(runId).slice(0, 16) + '-' + i, ...(refs.version ? {referenceVersion: refs.version} : {})}, approver, 'SUBMIT');
     requests.push(sub.requestId); counts.registrations++;
   }
   // approve all but the last DEMO_SET.pendingRegistrations (they wait in the review queue for the presentation)

@@ -1,6 +1,7 @@
 import {paginate} from '../pagination/Pagination.js';
 import {listFilter} from '../pagination/ListFilter.js';
 import {getCampaignFlow,campaignValidateFlow} from '../flows/RegistrationFlows.js';
+import {LEGACY_ENGINE} from '../../domain/policies/PublicRegistrationPolicy.js';
 import {runFlowSync} from '../flows/FlowRunner.js';
 export function createAdministrationOperations({store,security}) {
  const flowDeps=Object.freeze({now:()=>security.now(),id:()=>security.secretToken(),sha256:x=>security.sha256(x)});
@@ -89,7 +90,7 @@ export function createAdministrationOperations({store,security}) {
   })).filter(x=>(!f.state||(f.state==='CURRENT'?['OPEN','UPCOMING'].includes(x.state):x.state===f.state))&&f.text(x.name)).reverse(); // R6 (E2E P3): newest first — a new campaign was landing on the last page.
   return paginate(items,p,{defaultLimit:50,maxLegacyLimit:100});
  }
- const validateCampaign=p=>runFlowSync(campaignValidateFlow(p,flowDeps),{store}); // incl. the active person types
+ const validateCampaign=p=>runFlowSync(campaignValidateFlow(p,LEGACY_ENGINE,flowDeps),{store}); // incl. the active person types
  function revokeCampaign(p,a){
   const id=required(p.campaignId,'CAMPAIGN_ID');
   store.withLock(()=>{store.update('vc_campaigns',{campaign_id:id},{status:'REVOKED',revoked_at:security.now()});audit(a,'CAMPAIGN_REVOKED',id)});

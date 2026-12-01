@@ -230,12 +230,13 @@ export async function campaignsCreate(p, a, deps) {
     throw new Error('INVALID_CAMPAIGN');
   const name = p.name === undefined ? '' : String(p.name).trim();
   if (name.length > 120) throw new Error('INVALID_CAMPAIGN');
-  const campaignId = id(), token = id();
+  if (p.publicIntake !== undefined && typeof p.publicIntake !== 'boolean') throw new Error('INVALID_CAMPAIGN');
+  const campaignId = id(), token = id(), publicIntake = p.publicIntake === true; // VC-ADR-071: open to people without a session
   await store.writeMany([{op: 'insert', table: 'vc_campaigns', data: {campaign_id: campaignId, token_digest: sha256(token),
     starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString(), max_submissions: max, submitted_count: 0, revoked_at: '',
-    status: 'ACTIVE', created_by: a.userId, created_at: now(), campaign_name: name, campaign_token: token}},
-  adminAudit(deps, a, 'CAMPAIGN_CREATED', campaignId)]);
-  return {campaignId, campaignToken: token, name};
+    status: 'ACTIVE', created_by: a.userId, created_at: now(), campaign_name: name, campaign_token: token, public_intake: publicIntake}},
+  adminAudit(deps, a, publicIntake ? 'CAMPAIGN_CREATED_PUBLIC' : 'CAMPAIGN_CREATED', campaignId)]);
+  return {campaignId, campaignToken: token, name, publicIntake};
 }
 // D2: state = OPEN | UPCOMING | ENDED | REVOKED (server clock); CURRENT = OPEN + UPCOMING
 function campaignStateOf(x, nowMs) {
@@ -248,7 +249,8 @@ export async function campaignsList(p, _a, {store, now}) {
   const f = listFilter(p, {extra: {state: ['CURRENT', 'OPEN', 'UPCOMING', 'ENDED', 'REVOKED']}}), nowMs = Date.parse(now());
   const items = (await store.list('vc_campaigns')).map(x => ({state: campaignStateOf(x, nowMs), campaignId: x.campaign_id, startsAt: x.starts_at,
     endsAt: x.ends_at, maxSubmissions: Number(x.max_submissions), submittedCount: Number(x.submitted_count), status: x.status,
-    name: x.campaign_name || '', campaignToken: x.campaign_token || '', createdAt: x.created_at || '', revokedAt: x.revoked_at || ''}))
+    name: x.campaign_name || '', campaignToken: x.campaign_token || '', createdAt: x.created_at || '', revokedAt: x.revoked_at || '',
+    publicIntake: x.public_intake === true || x.public_intake === 'true'}))
     .filter(x => (!f.state || (f.state === 'CURRENT' ? ['OPEN', 'UPCOMING'].includes(x.state) : x.state === f.state)) && f.text(x.name))
     .reverse(); // R6: newest first
   return paginate(items, p, {defaultLimit: 50, maxLegacyLimit: 100});
