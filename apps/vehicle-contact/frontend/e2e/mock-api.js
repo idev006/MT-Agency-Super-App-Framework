@@ -198,16 +198,18 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     'retention.listDue': (p) => page([], p),
   }
 
+  const state = { sessionExpired: false }
   async function handle(route) {
     const body = JSON.parse(route.request().postData() || '{}')
     const op = `${body.group}.${body.action}`
     calls.push({ op, payload: body.payload || {}, hasSession: Boolean(body.sessionToken) })
     const fn = handlers[op]
-    const out = fn ? fn(body.payload || {}) : { error: 'E2E_UNMOCKED' }
+    // F12: from here on the server refuses every session (idle expiry)
+    const out = state.sessionExpired && body.sessionToken ? { error: 'SESSION_IDLE_EXPIRED' } : fn ? fn(body.payload || {}) : { error: 'E2E_UNMOCKED' }
     const ok = !(out && typeof out === 'object' && 'error' in out && Object.keys(out).length === 1) // null = ok with no data
     const envelope = ok ? { ok: true, data: out, error: null, requestId: body.requestId || 'e2e' }
       : { ok: false, data: null, error: { code: out.error, message: 'e2e' }, requestId: body.requestId || 'e2e' }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(envelope) })
   }
-  return { handle, calls, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
+  return { handle, calls, state, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
 }

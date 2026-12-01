@@ -165,3 +165,8 @@ Firestore (read-only scripts: counts, statuses, audit / security / lookup rows w
 | F9 | the staff menu has a link to "หน่วยงาน" — **intended**: STAFF holds organizations.read (UC catalog: "every role with organizations.read: SYSTEM_ADMIN, REGISTRATION_ADMIN, STAFF (read)"); read-only | none |
 | F10 | the plate-province list has 77 names; **เบตง** (the 78th plate name) is missing | reference data |
 | F11 | the demo seed takes ~10 minutes (115 photo uploads one by one) | performance |
+| F12 | (consistency check, same day) after an idle session expiry the pages stayed signed in and showed "นับรายการไม่สำเร็จ (SESSION_IDLE_EXPIRED)"; the sign-in URL bounced back to the dashboard | fixed FE 0.9.37: any refused session clears it and opens sign-in with a plain notice |
+
+### UI ↔ Firestore consistency check (2026-12-01, read-only, systemadmin)
+
+List pages + counters (dashboard queues 2/1, users 8 with organization/roles/status, organizations 5 with parent, campaign 24/28 + period, registry 21, print 21), three vehicles field by field (สธ1001, สธ1003, สธ1021: province, types, brand, model, colour, sticker, contact + phone, organization; the 5 photos = the same Drive file ids as vc_vehicle_photos), and the 4 settings tabs against vc_settings: **all match**. Not covered: the other 18 vehicles in detail, QR history vs audit row by row.

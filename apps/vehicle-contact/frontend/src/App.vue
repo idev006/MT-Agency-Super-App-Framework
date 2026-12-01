@@ -1,6 +1,6 @@
 <script setup>
 import { provide, watch } from 'vue'
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import { accountSecurityRepositoryKey } from './application/auth/account-security-port.js'
 import { auditRepositoryKey } from './application/audit/audit-port.js'
 import { campaignAdministrationRepositoryKey } from './application/campaigns/campaign-administration-port.js'
@@ -49,6 +49,13 @@ import { useRegistrationReferenceStore } from './stores/registration-reference.j
 import { useUiStore } from './stores/ui.js'
 useUiStore()
 const session = useSessionStore()
+// F12: the server refused the session while in use → back to sign-in (the reload path does the same in the router guard)
+const router = useRouter()
+const route = useRoute()
+watch(() => session.sessionExpiredAt, (at) => {
+  if (!at || route.name === 'sign-in' || !route.matched.some((r) => r.meta?.requiresAuth)) return
+  router.replace({ name: 'sign-in', query: { reason: 'session-expired', redirect: route.fullPath } })
+})
 const referenceData = useRegistrationReferenceStore()
 const registrationReferenceRepository = createCoreRegistrationReferenceRepository({ callOperation: session.callProtected })
 referenceData.configure(registrationReferenceRepository)

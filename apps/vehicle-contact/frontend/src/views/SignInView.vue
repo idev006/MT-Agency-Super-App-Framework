@@ -1,12 +1,17 @@
 <script setup>
 import ThemePicker from '../components/common/ThemePicker.vue'
 import SignInForm from '../components/auth/SignInForm.vue'
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { modeLabels } from '../domain/settings/system-mode.js'
 import { useSessionStore } from '../stores/session.js'
 const auth = useSessionStore()
 const { systemMode } = storeToRefs(auth)
+// F12: sent here because the session ended (idle / expired) — say so plainly instead of a red error code
+const route = useRoute()
+const expired = computed(() => route.query.reason === 'session-expired')
+if (expired.value && ['UNAUTHENTICATED', 'SESSION_EXPIRED', 'SESSION_IDLE_EXPIRED'].includes(auth.error?.code)) auth.error = null
 onMounted(() => auth.loadSystemMode())
 </script>
 <template>
@@ -25,11 +30,12 @@ onMounted(() => auth.loadSystemMode())
         <p class="relative z-10 text-sm opacity-75">ใช้งานเฉพาะเจ้าหน้าที่และผู้ที่ได้รับอนุญาตเท่านั้น</p>
       </section>
       <section class="flex flex-col p-5 sm:p-8 lg:p-10">
-        <div class="mb-8 flex items-center justify-between"><div class="flex items-center gap-3 lg:hidden"><span class="grid size-10 place-items-center rounded-xl bg-primary font-black text-primary-content">P6</span><strong>Vehicle Contact</strong></div><ThemePicker class="ml-auto" /></div>
+        <div class="mb-8 flex items-center justify-between"><div class="flex items-center gap-3 lg:hidden"><span class="grid size-10 place-items-center rounded-xl bg-primary text-xl font-black text-primary-content">P6</span><strong>Vehicle Contact</strong></div><ThemePicker class="ml-auto" /></div>
         <div class="mx-auto my-auto w-full max-w-md">
           <span class="badge mb-3" :class="modeLabels(systemMode).badgeClass" data-signin-mode>{{ systemMode ? modeLabels(systemMode).footer : 'ระบบทดสอบ · ข้อมูลสมมติเท่านั้น' }}</span>
           <h2 class="text-3xl font-black">เข้าสู่ระบบ</h2>
           <p class="mt-2 mb-7 leading-7 text-base-content/80">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากผู้ดูแลระบบ</p>
+          <div v-if="expired" class="alert alert-info mb-5 text-sm" role="status" data-session-expired><span>เซสชันหมดอายุ (ไม่ได้ใช้งานนานเกินกำหนด) กรุณาเข้าสู่ระบบใหม่</span></div>
           <SignInForm />
           <p class="mt-4 text-sm text-base-content/80">เพื่อความปลอดภัย การเข้าสู่ระบบแยกตามแท็บ เปิดแท็บใหม่ต้องเข้าสู่ระบบอีกครั้ง</p>
         </div>

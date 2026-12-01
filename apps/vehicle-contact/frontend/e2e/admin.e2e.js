@@ -167,3 +167,15 @@ test('photo rules (VC-ADR-055): the admin picks landscape / portrait / both and 
   await expect(card.locator('[data-photo-orientation="LANDSCAPE"]')).toBeChecked()
   await page.screenshot({ path: 'e2e-results/photo-rules-settings.png', fullPage: false })
 })
+
+
+test('F12 the session ends while in use (idle): the next page goes to sign-in with a plain notice (no red error code)', async ({ page, api }) => {
+  await signIn(page, '/#/app/admin/users')
+  await expect(page.getByRole('heading', { name: 'ผู้ใช้และสิทธิ์' })).toBeVisible()
+  api.state.sessionExpired = true
+  await page.goto('/#/app/admin/organizations')
+  await expect(page).toHaveURL(/#\/signin\?reason=session-expired/)
+  await expect(page.locator('[data-session-expired]')).toContainText('เซสชันหมดอายุ')
+  await expect(page.locator('form [role=alert]')).toHaveCount(0) // no red error code
+  await expectNoSeriousA11y(page)
+})

@@ -41,6 +41,9 @@ export const useSessionStore = defineStore('session', () => {
   const session = ref(previewEnabled ? previewSession : (sessionToken.value ? loadSessionSummary(browserSessionStorage()) : null))
   const sessionVerified = ref(previewEnabled)
   const lastResult = ref(null)
+  // F12 (consistency check 2026-12-01): set when the server refuses the session during use (idle / expired / revoked);
+  // the composition root (App.vue) sends the user to sign-in instead of leaving every page on an error code
+  const sessionExpiredAt = ref(0)
   const error = ref(null)
   const backendRelease = ref(null)
   // VC-ADR-068 B5: DEVELOPMENT | PREPARED | DEMO | PRODUCTION ('' = not known yet / older backend → the old test-system words)
@@ -193,10 +196,15 @@ export const useSessionStore = defineStore('session', () => {
     if (!sessionToken.value) {
       throw new CoreApiError('เซสชันหมดอายุ', { code: 'UNAUTHENTICATED' })
     }
-    return client().call(operation, payload, {
-      ...options,
-      sessionToken: sessionToken.value,
-    })
+    try {
+      return await client().call(operation, payload, {
+        ...options,
+        sessionToken: sessionToken.value,
+      })
+    } catch (caught) {
+      if (caught instanceof CoreApiError && SESSION_REJECTION_CODES.has(caught.code)) { clearSession(); sessionExpiredAt.value = Date.now() }
+      throw caught
+    }
   }
 
   function callPublic(operation, payload = {}, options = {}) {
@@ -205,7 +213,7 @@ export const useSessionStore = defineStore('session', () => {
 
   return {
     transport, endpoint, endpointValid,
-    phase, session, sessionVerified, lastResult, error, backendRelease, systemMode, authenticated, busy, roles, permissions, menuItems,
+    phase, session, sessionVerified, lastResult, error, backendRelease, systemMode, authenticated, busy, roles, permissions, menuItems, sessionExpiredAt,
     checkConnection, loadReleaseInfo, loadSystemMode, signIn, restoreSession, signOut, callProtected, callPublic,
   }
 })
