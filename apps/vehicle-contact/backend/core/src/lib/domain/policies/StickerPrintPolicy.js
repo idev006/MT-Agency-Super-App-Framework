@@ -1,52 +1,79 @@
 // VC-ADR-070 (owner 2026-12-01: the print shop prints on a 120 cm roll and die-cuts by a magenta line; "เรื่องเหล่านี้ คุณและ
 // ทีมงานควรออกแบบ ให้ systemadmin ตั้งค่าได้"): how stickers are laid out for a print shop is a SETTING, not code.
 // vc_settings key 'sticker_print' (JSON), set by a system admin, audited:
-//   sizes            the sticker sizes offered (cm, whole numbers 4–15, 1–4 of them; every ACTIVE person type's size must be one)
-//   profiles         1–10 print-shop profiles (one per shop / material): roll width, length per file, gap, bleed, corners,
-//                    cut line (plain 100% magenta, or a named spot colour such as CutContour), solid / dashed, line width,
-//                    registration marks, price per m² (optional)
+//   sizes            the sticker sizes offered (cm = the CUT size, whole numbers 4–15, 1–4 of them; every ACTIVE person type's
+//                    size must be one)
+//   profiles         1–10 print-shop profiles (one per shop / material)
 //   defaultProfileId the profile the print page opens with
-// Pure: no store, no clock. An unreadable stored value reads as the defaults.
+// Profile v2 (owner 2026-12-01, the shop's sample: "สติกเกอร์ต้องมีขอบสีดำหนาประมาณ 1 มม. ... แต่ละดวงจะอยู่ในเส้นกรอบ (frame)
+// ... margin (3 มม.), padding (2 มม.)", brief approved "อนุมัติตามที่เสนอ"):
+//   roll       rollWidthMm, maxLengthMm (length per file)
+//   sticker    corner SQUARE | ROUND + cornerRadiusMm (of the artwork); borderMm = a printed border OUTSIDE the artwork in
+//              borderHex (0 = none) — the shop die-cuts along it (owner: "เส้นที่จะไดคัท คือ เส้นขอบสีดำยื่นเกินออกมาประมาณ 1 มม.";
+//              the pink line in the shop's sample is only Illustrator's path view); bleedMm (colour past the artwork, only
+//              without a border)
+//   cut line   optional: cutLine NONE (default: the shop traces the black border) | MAGENTA | SPOT (+ spotName, e.g.
+//              CutContour); lineStyle SOLID | DASHED; lineWidthPt; cutPosition OUTER | CENTER of the black border
+//   frame      a CSS-like box round each sticker (owner: "เฟรมก็มี border size border color padding margin border radius"):
+//              frame on/off; frameBorderMm (counts in the box), frameHex, frameRadiusMm; paddingMm (frame's inner edge → the
+//              sticker's black border); marginMm (frame → frame); frameCut (the cutter also follows the frame)
+//   other      registrationMarks; pricePerSqm (optional)
+// Pure: no store, no clock. A stored v1 row (gapMm, no border / frame) is upgraded on read; an unreadable one reads as the defaults.
 export const STICKER_PRINT_KEY = 'sticker_print';
 export const SIZE_RANGE = Object.freeze([4, 15]); // cm; 4 cm still leaves the QR ≈ 2 cm (scannable)
 export const SIZES_MAX = 4, PROFILES_MAX = 10;
-export const CUT_LINES = Object.freeze(['MAGENTA', 'SPOT']);
+// NONE = no cut path in the file: the shop cuts along the printed black border (owner 2026-12-01: "เส้นที่จะไดคัท คือ เส้นขอบสีดำ")
+export const CUT_LINES = Object.freeze(['NONE', 'MAGENTA', 'SPOT']);
 export const LINE_STYLES = Object.freeze(['SOLID', 'DASHED']);
 export const CORNERS = Object.freeze(['SQUARE', 'ROUND']);
+// where an (optional) cut path runs on the black border, which lies OUTSIDE the artwork
+export const CUT_POSITIONS = Object.freeze(['OUTER', 'CENTER']);
 // [min, max, step] — mm unless named otherwise
 export const PROFILE_RANGES = Object.freeze({
-  rollWidthMm: [300, 1600, 1], maxLengthMm: [200, 5000, 1], gapMm: [1, 20, 0.5], bleedMm: [0, 5, 0.5],
-  cornerRadiusMm: [0, 10, 0.5], lineWidthPt: [0.1, 2, 0.05], pricePerSqm: [0, 100000, 0.01]
+  rollWidthMm: [300, 1600, 1], maxLengthMm: [200, 5000, 1], marginMm: [0, 20, 0.5], paddingMm: [0, 10, 0.5], bleedMm: [0, 5, 0.5],
+  cornerRadiusMm: [0, 10, 0.5], lineWidthPt: [0.1, 2, 0.05], borderMm: [0, 3, 0.25], frameBorderMm: [0, 3, 0.05], frameRadiusMm: [0, 20, 0.5],
+  pricePerSqm: [0, 100000, 0.01]
 });
-const ID = /^[a-z0-9][a-z0-9-]{0,23}$/;
-const SPOT = /^[A-Za-z][A-Za-z0-9_ -]{0,31}$/;
-const DEFAULT_PROFILE = Object.freeze({id: 'roll-120', name: 'ม้วน 120 ซม.', rollWidthMm: 1200, maxLengthMm: 1000, gapMm: 3, bleedMm: 2,
-  corner: 'ROUND', cornerRadiusMm: 3, cutLine: 'MAGENTA', spotName: 'CutContour', lineStyle: 'SOLID', lineWidthPt: 0.25,
+const DEFAULT_PROFILE = Object.freeze({id: 'roll-120', name: 'ม้วน 120 ซม.', rollWidthMm: 1200, maxLengthMm: 1000,
+  marginMm: 3, paddingMm: 2, bleedMm: 0, corner: 'ROUND', cornerRadiusMm: 3,
+  borderMm: 1, borderHex: '#000000', cutPosition: 'OUTER',
+  cutLine: 'NONE', spotName: 'CutContour', lineStyle: 'SOLID', lineWidthPt: 0.25,
+  frame: true, frameBorderMm: 0.25, frameHex: '#b0b8c4', frameRadiusMm: 5, frameCut: false,
   registrationMarks: false, pricePerSqm: null});
 export const STICKER_PRINT_DEFAULTS = Object.freeze({sizes: Object.freeze([5, 8, 10]), profiles: Object.freeze([DEFAULT_PROFILE]), defaultProfileId: DEFAULT_PROFILE.id});
+export const PROFILE_KEYS = Object.freeze(Object.keys(DEFAULT_PROFILE));
 
+const ID = /^[a-z0-9][a-z0-9-]{0,23}$/;
+const SPOT = /^[A-Za-z][A-Za-z0-9_ -]{0,31}$/;
+const HEX = /^#[0-9a-f]{6}$/;
 const bad = () => { throw new Error('INVALID_SETTING_VALUE'); };
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const exactKeys = (o, keys) => { if (!isObj(o) || Object.keys(o).length !== keys.length || keys.some(k => !Object.prototype.hasOwnProperty.call(o, k))) bad(); };
 const onStep = (n, step) => Math.abs(Math.round(n / step) * step - n) < 1e-9;
 const num = (v, [lo, hi, step]) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi && onStep(v, step) ? v : bad());
 const oneOf = (v, list) => (list.includes(v) ? v : bad());
+const bool = v => (typeof v === 'boolean' ? v : bad());
+const hex = v => (typeof v === 'string' && HEX.test(v.trim().toLowerCase()) ? v.trim().toLowerCase() : bad());
 const text = (v, max) => { const s = typeof v === 'string' ? v.trim() : ''; return s && s.length <= max && !/^[=+@-]/.test(s) ? s : bad(); };
 
-const PROFILE_KEYS = Object.keys(DEFAULT_PROFILE);
 function parseProfile(p) {
   exactKeys(p, PROFILE_KEYS);
   const r = PROFILE_RANGES;
   const out = {
     id: typeof p.id === 'string' && ID.test(p.id) ? p.id : bad(), name: text(p.name, 40),
-    rollWidthMm: num(p.rollWidthMm, r.rollWidthMm), maxLengthMm: num(p.maxLengthMm, r.maxLengthMm), gapMm: num(p.gapMm, r.gapMm),
-    bleedMm: num(p.bleedMm, r.bleedMm), corner: oneOf(p.corner, CORNERS), cornerRadiusMm: num(p.cornerRadiusMm, r.cornerRadiusMm),
+    rollWidthMm: num(p.rollWidthMm, r.rollWidthMm), maxLengthMm: num(p.maxLengthMm, r.maxLengthMm),
+    marginMm: num(p.marginMm, r.marginMm), paddingMm: num(p.paddingMm, r.paddingMm), bleedMm: num(p.bleedMm, r.bleedMm),
+    corner: oneOf(p.corner, CORNERS), cornerRadiusMm: num(p.cornerRadiusMm, r.cornerRadiusMm),
+    borderMm: num(p.borderMm, r.borderMm), borderHex: hex(p.borderHex), cutPosition: oneOf(p.cutPosition, CUT_POSITIONS),
     cutLine: oneOf(p.cutLine, CUT_LINES), spotName: typeof p.spotName === 'string' && SPOT.test(p.spotName.trim()) ? p.spotName.trim() : bad(),
     lineStyle: oneOf(p.lineStyle, LINE_STYLES), lineWidthPt: num(p.lineWidthPt, r.lineWidthPt),
-    registrationMarks: typeof p.registrationMarks === 'boolean' ? p.registrationMarks : bad(),
+    frame: bool(p.frame), frameBorderMm: num(p.frameBorderMm, r.frameBorderMm), frameHex: hex(p.frameHex), frameRadiusMm: num(p.frameRadiusMm, r.frameRadiusMm),
+    frameCut: bool(p.frameCut),
+    registrationMarks: bool(p.registrationMarks),
     pricePerSqm: p.pricePerSqm === null ? null : num(p.pricePerSqm, r.pricePerSqm)
   };
   if (out.corner === 'SQUARE' && out.cornerRadiusMm !== 0) bad(); // a square corner has no radius
+  if (out.frameCut && !out.frame) bad(); // the cutter cannot follow a frame that is not there
   return Object.freeze(out);
 }
 
@@ -65,9 +92,23 @@ export function parseStickerPrint(value, usedSizes = []) {
   if (!profiles.some(p => p.id === v.defaultProfileId)) bad();
   return Object.freeze({sizes: Object.freeze([...v.sizes].sort((a, b) => a - b)), profiles: Object.freeze(profiles), defaultProfileId: v.defaultProfileId});
 }
-// stored row → the setting; missing or unreadable → the defaults
-export function readStickerPrint(row) { try { return row && row.value ? parseStickerPrint(row.value) : STICKER_PRINT_DEFAULTS; } catch { return STICKER_PRINT_DEFAULTS; } }
+// a v1 profile (gapMm; no border, frame or padding) → v2: the same cut spacing, no border, no frame — prints as before
+export function upgradeProfile(p) {
+  if (!isObj(p) || !Object.prototype.hasOwnProperty.call(p, 'gapMm')) return p;
+  const {gapMm, ...rest} = p;
+  return {...DEFAULT_PROFILE, ...rest, marginMm: gapMm, paddingMm: 0, borderMm: 0, frame: false, frameCut: false};
+}
+// stored row → the setting; a v1 row is upgraded; missing or unreadable → the defaults
+export function readStickerPrint(row) {
+  try {
+    if (!row || !row.value) return STICKER_PRINT_DEFAULTS;
+    const v = JSON.parse(row.value);
+    return parseStickerPrint(isObj(v) && Array.isArray(v.profiles) ? {...v, profiles: v.profiles.map(upgradeProfile)} : v);
+  } catch { return STICKER_PRINT_DEFAULTS; }
+}
 // one line for the audit row (no personal data in a print setting)
 export const stickerPrintSummary = s => `sizes=${s.sizes.join('/')};default=${s.defaultProfileId};` + s.profiles.map(p =>
-  `${p.id}:${p.rollWidthMm}x${p.maxLengthMm},gap=${p.gapMm},bleed=${p.bleedMm},${p.corner === 'ROUND' ? 'r=' + p.cornerRadiusMm : 'square'},`
-  + `${p.cutLine === 'SPOT' ? 'spot=' + p.spotName : 'magenta'},${p.lineStyle.toLowerCase()} ${p.lineWidthPt}pt${p.registrationMarks ? ',marks' : ''}`).join(';');
+  `${p.id}:${p.rollWidthMm}x${p.maxLengthMm},margin=${p.marginMm},pad=${p.paddingMm},${p.corner === 'ROUND' ? 'r=' + p.cornerRadiusMm : 'square'},`
+  + `border=${p.borderMm}${p.borderMm ? p.borderHex : ''},`
+  + (p.cutLine === 'NONE' ? 'cutpath=none' : `cut=${p.cutPosition.toLowerCase()},${p.cutLine === 'SPOT' ? 'spot=' + p.spotName : 'magenta'},${p.lineStyle.toLowerCase()} ${p.lineWidthPt}pt`)
+  + `${p.frame ? `,frame=${p.frameBorderMm}/r${p.frameRadiusMm}` + (p.frameCut ? '+cut' : '') : ''}${p.bleedMm ? ',bleed=' + p.bleedMm : ''}${p.registrationMarks ? ',marks' : ''}`).join(';');

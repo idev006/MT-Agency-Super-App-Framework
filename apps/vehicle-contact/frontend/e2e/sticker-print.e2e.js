@@ -11,22 +11,26 @@ async function rollSheet(page, { signedIn = false } = {}) {
   await page.getByRole('combobox', { name: 'รูปแบบ' }).selectOption('roll')
 }
 
-test('SP-E2E-01 roll mode: the 120 cm profile by default, a vector magenta die-cut line per sticker, vector QR, area + use shown', async ({ page }) => {
+test('SP-E2E-01 roll mode: the 120 cm profile by default, a 1 mm black border outside each sticker (the die-cut guide), a frame, no cut path, vector QR, area + use shown', async ({ page }) => {
   await rollSheet(page)
   const roll = page.locator('.qr-print-area [data-qr-roll]')
   await expect(roll).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'ชุดค่าของร้าน' })).toHaveValue('roll-120')
-  const cut = roll.locator('[data-cut-line]')
-  await expect(cut).toHaveCount(1)
-  await expect(cut).toHaveAttribute('stroke', '#ff00ff')
-  await expect(cut).toHaveAttribute('rx', '3')
+  await expect(roll.locator('[data-cut-line]')).toHaveCount(0) // owner: the shop cuts along the black border
   await expect(roll.locator('[data-qr-vector]')).toHaveCount(1)
-  await expect(page.locator('[data-sheet-layout]')).toContainText('ม้วนกว้าง 120 ซม. · 1 ไฟล์ · ยาวรวม 9 ซม.')
-  await expect(page.locator('[data-roll-steps]')).toContainText('เส้นทึบ 0.25 pt')
-  // the sizes setting drives the size menu: 10 cm is offered
+  await expect(page.locator('[data-sheet-layout]')).toContainText('ม้วนกว้าง 120 ซม. · 1 ไฟล์ · ยาวรวม 9.7 ซม.')
+  // profile v2 (the shop's sample): a 1 mm black border ring outside the artwork, a frame 2 mm further out
+  await expect(roll.locator('[data-border]')).toHaveAttribute('stroke', '#000000')
+  await expect(roll.locator('[data-border]')).toHaveAttribute('stroke-width', '1')
+  await expect(roll.locator('[data-frame]')).toHaveCount(1)
+  await expect(roll.locator('[data-frame]')).toHaveAttribute('width', '86.25')
+  await expect(roll.locator('[data-frame]')).toHaveAttribute('rx', '4.875')
+  await expect(roll.locator('[data-frame]')).toHaveAttribute('stroke-width', '0.25')
+  await expect(page.locator('[data-roll-steps]')).toContainText('ขอบดำ 1 มม. อยู่นอกลายของทุกดวง = แนวที่ร้านไดคัท')
+    // the sizes setting drives the size menu: 10 cm is offered
   await page.getByRole('combobox', { name: 'ขนาด' }).selectOption('10')
   await expect(roll.locator('[data-sticker="v1"]')).toHaveAttribute('data-size', '10')
-  await expect(page.locator('[data-sheet-layout]')).toContainText('ยาวรวม 11 ซม.')
+  await expect(page.locator('[data-sheet-layout]')).toContainText('ยาวรวม 11.7 ซม.')
   await expectNoSeriousA11y(page)
 })
 
@@ -35,7 +39,7 @@ test('SP-E2E-02 roll → PDF: one page per file, the roll width × the content l
   await rollSheet(page)
   const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1')
   const boxes = [...pdf.matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/g)].map((m) => [Math.round(+m[1] / 72 * 25.4), Math.round(+m[2] / 72 * 25.4)])
-  expect(boxes).toEqual([[1200, 90]]) // 8 cm sticker: 5 mm edge + 80 + 5 mm edge
+  expect(boxes).toEqual([[1200, 97]]) // 8 cm sticker in its frame: 5 edge + 0.25 frame + 2 padding + 1 border + 80 + … = 96.5 → 97
 })
 
 test('SP-E2E-03 a system admin adds a print shop (spot CutContour, dashed, square) → the print page offers it and says the spot colour needs the app PDF', async ({ page, api }) => {
@@ -54,11 +58,13 @@ test('SP-E2E-03 a system admin adds a print shop (spot CutContour, dashed, squar
   await form.locator('[data-profile-field="lineStyle"]').selectOption('DASHED')
   await form.locator('[data-profile-field="corner"]').selectOption('SQUARE')
   await form.locator('[data-profile-field="pricePerSqm"]').fill('180')
+  await form.locator('[data-profile-field="frameCut"]').check()
+  await expect(form.locator('[data-profile-preview]')).toContainText('เส้นกรอบถูกตัดด้วย')
   await expectNoSeriousA11y(page)
   await form.locator('[data-print-profile-save]').click()
   await expect(card.locator('[data-sticker-print-saved]')).toBeVisible()
   const sent = api.calls.filter((c) => c.op === 'system.config.update').at(-1).payload.values.sticker_print
-  expect(sent.profiles.at(-1)).toMatchObject({ name: 'ร้าน B แผ่น A3', rollWidthMm: 330, cutLine: 'SPOT', spotName: 'CutContour', lineStyle: 'DASHED', corner: 'SQUARE', cornerRadiusMm: 0, pricePerSqm: 180 })
+  expect(sent.profiles.at(-1)).toMatchObject({ name: 'ร้าน B แผ่น A3', rollWidthMm: 330, cutLine: 'SPOT', spotName: 'CutContour', lineStyle: 'DASHED', corner: 'SQUARE', cornerRadiusMm: 0, pricePerSqm: 180, borderMm: 1, frame: true, frameCut: true, paddingMm: 2, marginMm: 3 })
   await expect(card.locator('[data-print-profile="shop-2"]')).toContainText('สีพิเศษ CutContour')
   // a size an active person type uses (8 cm) has no remove button; 10 cm (unused) does
   await expect(card.getByRole('button', { name: 'เอาขนาด 8 ซม. ออก' })).toHaveCount(0)
@@ -68,6 +74,7 @@ test('SP-E2E-03 a system admin adds a print shop (spot CutContour, dashed, squar
   await page.getByRole('combobox', { name: 'ชุดค่าของร้าน' }).selectOption('shop-2')
   await expect(page.locator('[data-sheet-layout]')).toContainText('ม้วนกว้าง 33 ซม.')
   await expect(page.locator('[data-sheet-layout]')).toContainText('ค่าพิมพ์ประมาณ')
-  await expect(page.locator('.qr-print-area [data-cut-line]')).toHaveAttribute('stroke-dasharray', '2 1')
+  await expect(page.locator('.qr-print-area [data-cut-line="sticker"]')).toHaveAttribute('stroke-dasharray', '2 1')
+  await expect(page.locator('.qr-print-area [data-cut-line="frame"]')).toHaveAttribute('stroke', '#ff00ff') // the cutter follows the frame too
   await expect(page.locator('[data-roll-steps]')).toContainText('CutContour')
 })

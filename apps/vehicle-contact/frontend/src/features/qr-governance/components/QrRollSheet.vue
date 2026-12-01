@@ -3,9 +3,11 @@ import { computed, inject, onBeforeUnmount, watchEffect } from 'vue'
 import { assertQrImageRenderer, qrImageKey } from '../../../application/qr/qr-image-port.js'
 import { stickerShortCode, vehicleQrLink } from '../../../domain/qr/vehicle-qr-link.js'
 import { provinceLabel } from '../../../domain/reference/provinces.js'
-import { MARK_MM, cutRect, dashOf, effectiveBleed, layoutRoll, ptToMm } from '../../../domain/qr/roll-layout.js'
+import { MARK_MM, borderRing, cutRect, dashOf, frameRect, grownRect, layoutRoll, outsetOf, ptToMm } from '../../../domain/qr/roll-layout.js'
 
 // VC-ADR-070: stickers for a print shop that prints on a roll and die-cuts — one page per file, the roll width wide.
+// Layers (profile v2, the shop's sample): colour (the artwork, or + the bleed) → the face → the printed black border OUTSIDE
+// the artwork (the shop die-cuts along it) → the frame → an optional cut path on top.
 // Each sticker: colour to the bleed, the face at its real size (proportional to the 8 cm design), a vector QR, and a
 // vector die-cut line on the trim (100% magenta; a named spot colour needs the app-built PDF, PR 3). Positions come
 // from layoutRoll — the page shows the same numbers. No name, phone or personal data is printed.
@@ -19,12 +21,15 @@ const props = defineProps({
 const qr = assertQrImageRenderer(inject(qrImageKey))
 const byKey = computed(() => new Map(props.items.map((x) => [x.vehicleId, x])))
 const layout = computed(() => layoutRoll(props.profile, props.items.map((x) => ({ key: x.vehicleId, size: x.size }))))
-const bleed = computed(() => effectiveBleed(props.profile))
+const ring = computed(() => borderRing(props.profile))
+const outset = computed(() => outsetOf(props.profile))
+const rect = (c, by) => { const g = grownRect(props.profile, c.size, by); return { x: c.x + g.x, y: c.y + g.y, width: g.width, height: g.height, rx: g.rx } }
+const at = (c, g) => ({ x: c.x + g.x, y: c.y + g.y, width: g.width, height: g.height, rx: g.rx })
 const line = computed(() => ({ width: ptToMm(props.profile.lineWidthPt), dash: dashOf(props.profile) }))
 const face = (x) => {
   const f = x.size / 8
   return { qr: typeof qr.svgPath === 'function' ? qr.svgPath(vehicleQrLink(x.token), { margin: 2 }) : null, img: qr.dataUrl(vehicleQrLink(x.token), { cellSize: 10, margin: 2 }),
-    style: { '--band': x.sticker.hex, '--ink': x.sticker.ink, width: `${x.size * 10}mm`, height: `${x.size * 10}mm`, padding: `${3.5 * f}mm`,
+    style: { '--band': x.sticker.hex, '--ink': x.sticker.ink, width: `${x.size * 10}mm`, height: `${x.size * 10}mm`, padding: `${3.5 * f + Math.max(0, ring.value?.inset || 0)}mm`, borderRadius: `${props.profile.corner === 'ROUND' ? props.profile.cornerRadiusMm : 0}mm`,
       '--plate': `${9.5 * f}mm`, '--prov': `${4.2 * f}mm`, '--tile': `${1.5 * f}mm`, '--qr': `${44 * f}mm`, '--code': `${3 * f}mm`, '--foot': `${4 * f}mm` },
     provinceName: provinceLabel(x.province) || x.province, shortCode: stickerShortCode(x.qrId) }
 }
@@ -50,7 +55,10 @@ defineExpose({ layout })
   <div class="qr-roll" data-qr-roll :data-cut-kind="profile.cutLine" :data-line-style="profile.lineStyle">
     <div v-for="(f, i) in layout.files" :key="i" class="qr-roll-frame" :data-roll-file="`${pageId}-${i}`" :style="{ width: `${f.widthMm * scale}mm`, height: `${f.lengthMm * scale}mm` }">
       <div class="qr-roll-file" :data-file="i + 1" :style="{ width: `${f.widthMm}mm`, height: `${f.lengthMm}mm`, transform: scale === 1 ? '' : `scale(${scale})` }">
-        <div v-for="c in f.cells" :key="c.key" class="qr-roll-cell" :style="{ left: `${c.x - bleed}mm`, top: `${c.y - bleed}mm`, padding: `${bleed}mm`, background: byKey.get(c.key).sticker.hex }">
+        <svg class="qr-roll-layer" :viewBox="`0 0 ${f.widthMm} ${f.lengthMm}`" :style="{ width: `${f.widthMm}mm`, height: `${f.lengthMm}mm` }" aria-hidden="true" data-colour-layer>
+          <rect v-for="c in f.cells" :key="c.key" v-bind="rect(c, outset)" :fill="byKey.get(c.key).sticker.hex" />
+        </svg>
+        <div v-for="c in f.cells" :key="c.key" class="qr-roll-cell" :style="{ left: `${c.x}mm`, top: `${c.y}mm` }">
           <article class="qr-face" :style="face(byKey.get(c.key)).style" :data-sticker="c.key" :data-size="c.size">
             <div class="qr-face__head"><strong class="qr-face__plate">{{ byKey.get(c.key).plate }}</strong><span class="qr-face__prov">{{ face(byKey.get(c.key)).provinceName }}</span></div>
             <div class="qr-face__tile">
@@ -62,7 +70,9 @@ defineExpose({ layout })
           </article>
         </div>
         <svg class="qr-roll-cut" :viewBox="`0 0 ${f.widthMm} ${f.lengthMm}`" :style="{ width: `${f.widthMm}mm`, height: `${f.lengthMm}mm` }" aria-hidden="true" data-cut-layer>
-          <rect v-for="c in f.cells" :key="c.key" :x="c.x" :y="c.y" v-bind="cutRect(profile, c.size)" fill="none" stroke="#ff00ff" :stroke-width="line.width" :stroke-dasharray="line.dash || null" data-cut-line />
+          <template v-if="ring"><rect v-for="c in f.cells" :key="'b' + c.key" v-bind="rect(c, ring.offset)" fill="none" :stroke="profile.borderHex" :stroke-width="ring.width" data-border /></template>
+          <template v-if="profile.frame && (profile.frameBorderMm > 0 || profile.frameCut)"><rect v-for="c in f.cells" :key="'f' + c.key" v-bind="at(c, frameRect(profile, c.size))" fill="none" :stroke="profile.frameCut ? '#ff00ff' : profile.frameHex" :stroke-width="profile.frameCut ? line.width : profile.frameBorderMm" :stroke-dasharray="profile.frameCut ? line.dash || null : null" data-frame :data-cut-line="profile.frameCut ? 'frame' : null" /></template>
+          <rect v-for="c in (cutRect(profile, 5) ? f.cells : [])" :key="c.key" v-bind="at(c, cutRect(profile, c.size))" fill="none" stroke="#ff00ff" :stroke-width="line.width" :stroke-dasharray="line.dash || null" data-cut-line="sticker" />
           <path v-if="profile.registrationMarks" :d="marks(f)" fill="#000" data-reg-marks />
         </svg>
       </div>
@@ -75,7 +85,7 @@ defineExpose({ layout })
 .qr-roll-frame { position: relative; overflow: hidden; outline: 1px solid #d1d5db; background: #fff; }
 .qr-roll-file { position: relative; transform-origin: 0 0; background: #fff; }
 .qr-roll-cell { position: absolute; box-sizing: content-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.qr-roll-cut { position: absolute; inset: 0; pointer-events: none; }
+.qr-roll-cut, .qr-roll-layer { position: absolute; inset: 0; pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .qr-face { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; background: var(--band); color: var(--ink); overflow: hidden; line-height: 1.1; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .qr-face__head { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
 .qr-face__plate { font-size: var(--plate); font-weight: 800; letter-spacing: 0.1mm; white-space: nowrap; }

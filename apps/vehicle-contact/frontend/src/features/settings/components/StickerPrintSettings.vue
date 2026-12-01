@@ -1,8 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import FormDialog from '../../../components/common/FormDialog.vue'
-import { CORNERS, CUT_LINES, LINE_STYLES, PROFILES_MAX, PROFILE_RANGES, SIZE_RANGE, SIZES_MAX, newProfileId, profileProblems, validSizes } from '../../../domain/qr/sticker-print.js'
-import { perRow } from '../../../domain/qr/roll-layout.js'
+import { CORNERS, CUT_LINES, CUT_POSITIONS, LINE_STYLES, PROFILES_MAX, PROFILE_RANGES, SIZE_RANGE, SIZES_MAX, newProfileId, profileProblems, validSizes } from '../../../domain/qr/sticker-print.js'
+import { borderRing, cutRect, frameRect, grownRect, outsetOf, perRow } from '../../../domain/qr/roll-layout.js'
 
 // VC-ADR-070 (owner 2026-12-01 "เรื่องเหล่านี้ คุณและทีมงานควรออกแบบ ให้ systemadmin ตั้งค่าได้"): the sticker sizes offered and
 // one profile per print shop (roll width, cut line, gap, corners, bleed, marks, length per file, price). The print page
@@ -16,13 +16,17 @@ const props = defineProps({
 })
 const emit = defineEmits(['save'])
 const busy = computed(() => props.phase === 'submitting')
-const CUT_TEXT = Object.freeze({ MAGENTA: 'เส้นสีบานเย็น 100% (ธรรมดา)', SPOT: 'สีพิเศษ (spot colour) ตั้งชื่อได้' })
+const CUT_TEXT = Object.freeze({ NONE: 'ไม่ใส่เส้นตัด (ร้านตัดตามขอบดำ)', MAGENTA: 'เส้นสีบานเย็น 100% (ธรรมดา)', SPOT: 'สีพิเศษ (spot colour) ตั้งชื่อได้' })
 const STYLE_TEXT = Object.freeze({ SOLID: 'เส้นทึบ', DASHED: 'เส้นประ' })
 const CORNER_TEXT = Object.freeze({ SQUARE: 'มุมเหลี่ยม', ROUND: 'มุมมน' })
+const CUT_POS_TEXT = Object.freeze({ OUTER: 'ขอบนอกของขอบดำ', CENTER: 'กลางขอบดำ' })
 const range = (k, unit) => `${PROFILE_RANGES[k][0]}–${PROFILE_RANGES[k][1].toLocaleString('th-TH')} ${unit}`
 const FIELDS = Object.freeze([
-  ['rollWidthMm', 'หน้ากว้างม้วน / แผ่น', 'มม.'], ['maxLengthMm', 'ความยาวสูงสุดต่อไฟล์', 'มม.'], ['gapMm', 'ระยะห่างระหว่างเส้นตัด', 'มม.'],
-  ['bleedMm', 'สีเลยเส้นตัด (bleed)', 'มม.'], ['lineWidthPt', 'ความหนาเส้นตัด', 'pt'],
+  ['rollWidthMm', 'หน้ากว้างม้วน / แผ่น', 'มม.'], ['maxLengthMm', 'ความยาวสูงสุดต่อไฟล์', 'มม.'],
+  ['marginMm', 'กรอบ: margin (กรอบถึงกรอบ)', 'มม.'], ['paddingMm', 'กรอบ: padding (ขอบในกรอบถึงขอบดำ)', 'มม.'],
+  ['borderMm', 'ขอบดำนอกลาย = แนวไดคัท (0 = ไม่มี)', 'มม.'], ['lineWidthPt', 'ความหนาเส้นตัด', 'pt'],
+  ['frameBorderMm', 'กรอบ: ความหนาขอบ (border size)', 'มม.'], ['frameRadiusMm', 'กรอบ: มุมโค้ง (border radius)', 'มม.'],
+  ['bleedMm', 'สีเลยลาย (ใช้เมื่อไม่มีขอบดำ)', 'มม.'],
 ])
 const errorText = computed(() => (props.failureCode === 'INVALID_SETTING_VALUE' || props.failureCode === 'INVALID_REQUEST'
   ? 'ค่าไม่ถูกต้อง หรือเอาขนาดที่ประเภทบุคคลยังใช้อยู่ออก (เปลี่ยนขนาดของประเภทนั้นก่อน)' : `บันทึกไม่สำเร็จ${props.failureCode ? ` (${props.failureCode})` : ''}`))
@@ -44,7 +48,9 @@ const problems = computed(() => (form.value ? profileProblems(normal(form.value)
 function normal(f) {
   const num = (v) => (v === '' || v === null ? NaN : Number(v))
   return { ...f, name: String(f.name || '').trim(), spotName: String(f.spotName || '').trim(), rollWidthMm: num(f.rollWidthMm), maxLengthMm: num(f.maxLengthMm),
-    gapMm: num(f.gapMm), bleedMm: num(f.bleedMm), cornerRadiusMm: f.corner === 'SQUARE' ? 0 : num(f.cornerRadiusMm), lineWidthPt: num(f.lineWidthPt),
+    marginMm: num(f.marginMm), paddingMm: num(f.paddingMm), bleedMm: num(f.bleedMm), borderMm: num(f.borderMm), frameBorderMm: num(f.frameBorderMm), frameRadiusMm: num(f.frameRadiusMm),
+    borderHex: String(f.borderHex || '').toLowerCase(), frameHex: String(f.frameHex || '').toLowerCase(), frameCut: Boolean(f.frame && f.frameCut),
+    cornerRadiusMm: f.corner === 'SQUARE' ? 0 : num(f.cornerRadiusMm), lineWidthPt: num(f.lineWidthPt),
     pricePerSqm: f.pricePerSqm === '' || f.pricePerSqm === null ? null : num(f.pricePerSqm) }
 }
 const openEdit = (index) => { editing.value = { index, form: { ...props.value.profiles[index], pricePerSqm: props.value.profiles[index].pricePerSqm ?? '' } } }
@@ -64,6 +70,16 @@ function removeProfile(id) {
   const profiles = props.value.profiles.filter((p) => p.id !== id)
   emit('save', { ...props.value, profiles, defaultProfileId: props.value.defaultProfileId === id ? profiles[0].id : props.value.defaultProfileId })
 }
+// one 5 cm sticker drawn with the form's values (colour, border, frame, cut line), to see the change before saving
+const preview = computed(() => {
+  if (!form.value) return null
+  const p = normal(form.value)
+  if (profileProblems(p).length) return null
+  const ring = borderRing(p), fr = frameRect(p, 5)
+  return { view: `${fr.x - 1} ${fr.y - 1} ${fr.width + 2} ${fr.height + 2}`, colour: grownRect(p, 5, outsetOf(p)),
+    ring: ring && { ...grownRect(p, 5, ring.offset), w: ring.width }, frame: p.frame ? fr : null, cut: cutRect(p, 5),
+    frameCut: p.frameCut, dash: p.lineStyle === 'DASHED' ? '2 1' : null, p }
+})
 const fits = (p) => props.value.sizes.map((s) => `${s} ซม. ${perRow(p, s)} ดวง/แถว`).join(' · ')
 const bad = (k) => problems.value.includes(k)
 </script>
@@ -108,8 +124,8 @@ const bad = (k) => problems.value.includes(k)
           </div>
           <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
             <dt class="text-base-content/70">ม้วน / ไฟล์</dt><dd>กว้าง {{ p.rollWidthMm / 10 }} ซม. · ยาวไม่เกิน {{ p.maxLengthMm / 10 }} ซม. ต่อไฟล์</dd>
-            <dt class="text-base-content/70">เส้นตัด</dt><dd>{{ p.cutLine === 'SPOT' ? `สีพิเศษ ${p.spotName}` : 'สีบานเย็น 100%' }} · {{ STYLE_TEXT[p.lineStyle] }} {{ p.lineWidthPt }} pt</dd>
-            <dt class="text-base-content/70">ระยะ / มุม</dt><dd>ห่าง {{ p.gapMm }} มม. · bleed {{ p.bleedMm }} มม. · {{ p.corner === 'ROUND' ? `มุมมน ${p.cornerRadiusMm} มม.` : 'มุมเหลี่ยม' }}</dd>
+            <dt class="text-base-content/70">เส้นตัด</dt><dd>{{ p.cutLine === 'NONE' ? 'ไม่ใส่ในไฟล์ (ร้านตัดตามขอบดำ)' : `${p.cutLine === 'SPOT' ? `สีพิเศษ ${p.spotName}` : 'สีบานเย็น 100%'} · ${STYLE_TEXT[p.lineStyle]} ${p.lineWidthPt} pt` }}</dd>
+            <dt class="text-base-content/70">ขอบ / กรอบ</dt><dd>{{ p.borderMm ? `ขอบดำ ${p.borderMm} มม. นอกลาย` : `ไม่มีขอบ · bleed ${p.bleedMm} มม.` }} · {{ p.frame ? `มีกรอบ${p.frameCut ? ' (ตัดตามกรอบด้วย)' : ''}` : 'ไม่มีกรอบ' }} {{ p.frame ? ` ขอบกรอบ ${p.frameBorderMm} มม. มุม ${p.frameRadiusMm} มม.` : '' }} · padding {{ p.paddingMm }} · margin {{ p.marginMm }} มม. · {{ p.corner === 'ROUND' ? `มุมมน ${p.cornerRadiusMm} มม.` : 'มุมเหลี่ยม' }}</dd>
             <dt class="text-base-content/70">อื่น ๆ</dt><dd>{{ p.registrationMarks ? 'ใส่มาร์กสี่มุม' : 'ไม่ใส่มาร์กสี่มุม' }} · {{ p.pricePerSqm === null ? 'ไม่ระบุราคา' : `${p.pricePerSqm.toLocaleString('th-TH')} บาท/ตร.ม.` }}</dd>
             <dt class="text-base-content/70">ต่อแถว</dt><dd>{{ fits(p) }}</dd>
           </dl>
@@ -130,8 +146,23 @@ const bad = (k) => problems.value.includes(k)
           <label class="field-stack"><span class="label-text font-semibold">ลักษณะเส้น</span><select v-model="form.lineStyle" class="select select-bordered w-full" data-profile-field="lineStyle"><option v-for="c in LINE_STYLES" :key="c" :value="c">{{ STYLE_TEXT[c] }}</option></select></label>
           <label class="field-stack"><span class="label-text font-semibold">มุมสติกเกอร์</span><select v-model="form.corner" class="select select-bordered w-full" data-profile-field="corner"><option v-for="c in CORNERS" :key="c" :value="c">{{ CORNER_TEXT[c] }}</option></select></label>
           <label v-if="form.corner === 'ROUND'" class="field-stack"><span class="label-text font-semibold">รัศมีมุม ({{ range('cornerRadiusMm', 'มม.') }})</span><input v-model.number="form.cornerRadiusMm" class="input input-bordered w-full" :class="bad('cornerRadiusMm') ? 'input-error' : ''" type="number" step="0.5" min="0" max="10" data-profile-field="cornerRadiusMm" /></label>
+          <label class="field-stack"><span class="label-text font-semibold">ตำแหน่งเส้นตัด (ถ้าใส่) บนขอบดำ</span><select v-model="form.cutPosition" class="select select-bordered w-full" :disabled="!(Number(form.borderMm) > 0) || form.cutLine === 'NONE'" data-profile-field="cutPosition"><option v-for="c in CUT_POSITIONS" :key="c" :value="c">{{ CUT_POS_TEXT[c] }}</option></select></label>
+          <div class="field-stack"><span id="border-hex-label" class="label-text font-semibold">สีขอบ</span><div class="flex items-center gap-2"><input v-model="form.borderHex" type="color" class="h-11 w-14 cursor-pointer rounded border border-base-300" aria-labelledby="border-hex-label" data-profile-field="borderHex" /><code class="text-sm">{{ form.borderHex }}</code></div></div>
+          <div class="field-stack"><span id="frame-hex-label" class="label-text font-semibold">สีเส้นกรอบ</span><div class="flex items-center gap-2"><input v-model="form.frameHex" type="color" class="h-11 w-14 cursor-pointer rounded border border-base-300" aria-labelledby="frame-hex-label" data-profile-field="frameHex" /><code class="text-sm">{{ form.frameHex }}</code></div></div>
           <label class="field-stack"><span class="label-text font-semibold">ราคาต่อ ตร.ม. (บาท, เว้นว่างได้)</span><input v-model="form.pricePerSqm" class="input input-bordered w-full" :class="bad('pricePerSqm') ? 'input-error' : ''" type="number" step="0.01" min="0" data-profile-field="pricePerSqm" /></label>
         </fieldset>
+        <label class="flex min-h-11 cursor-pointer items-start gap-3 whitespace-normal"><input v-model="form.frame" type="checkbox" class="checkbox mt-0.5" data-profile-field="frame" /><span>มีกรอบรอบแต่ละดวง <small class="block text-base-content/70">กล่องรอบดวง มีขอบ สี มุมโค้ง padding และ margin ของตัวเอง</small></span></label>
+        <label v-if="form.frame" class="flex min-h-11 cursor-pointer items-start gap-3 whitespace-normal"><input v-model="form.frameCut" type="checkbox" class="checkbox mt-0.5" data-profile-field="frameCut" /><span>ให้เครื่องตัดตามกรอบด้วย <small class="block text-base-content/70">กรอบจะเป็นเส้นตัดเส้นที่สอง (ตัดแยกชิ้น) ถามร้านก่อนเปิด</small></span></label>
+        <figure v-if="preview" class="flex items-center gap-4 rounded-box bg-base-200 p-3" data-profile-preview>
+          <svg :viewBox="preview.view" class="h-28 w-28 shrink-0 bg-white" role="img" aria-label="ตัวอย่างสติกเกอร์ 1 ดวงตามค่าที่กรอก">
+            <rect v-bind="preview.colour" fill="#1f3f99" />
+            <rect x="15" y="15" width="20" height="20" fill="#ffffff" />
+            <rect v-if="preview.ring" v-bind="preview.ring" fill="none" :stroke="preview.p.borderHex" :stroke-width="preview.ring.w" />
+            <rect v-if="preview.frame" v-bind="preview.frame" fill="none" :stroke="preview.frameCut ? '#ff00ff' : preview.p.frameHex" :stroke-width="preview.frameCut ? 0.3 : Math.max(preview.p.frameBorderMm, 0.1)" :stroke-dasharray="preview.frameCut ? preview.dash : null" />
+            <rect v-if="preview.cut" v-bind="preview.cut" fill="none" stroke="#ff00ff" stroke-width="0.3" :stroke-dasharray="preview.dash" />
+          </svg>
+          <figcaption class="text-sm">ตัวอย่างดวง 5 ซม. · {{ preview.p.borderMm ? `ขอบดำ ${preview.p.borderMm} มม. อยู่นอกลาย ร้านตัดตามขอบนี้` : 'ไม่มีขอบ' }} · {{ preview.cut ? 'เส้นบานเย็น = เส้นตัดในไฟล์ (ไม่พิมพ์)' : 'ไม่มีเส้นตัดในไฟล์' }} · เส้นกรอบ{{ preview.frameCut ? 'ถูกตัดด้วย' : 'พิมพ์เป็นเส้นบาง' }}</figcaption>
+        </figure>
         <label class="flex min-h-11 cursor-pointer items-start gap-3 whitespace-normal"><input v-model="form.registrationMarks" type="checkbox" class="checkbox mt-0.5" data-profile-field="registrationMarks" /><span>ใส่มาร์กสี่มุมให้เครื่องตัด <small class="block text-base-content/70">ส่วนใหญ่โปรแกรมของร้านใส่ให้เอง ถามร้านก่อนเปิด</small></span></label>
         <p v-if="problems.length" class="text-sm font-medium text-error" role="alert">มีช่องที่ค่าอยู่นอกช่วง กรุณาแก้ช่องที่มีกรอบแดง</p>
         <div class="flex justify-end gap-2">

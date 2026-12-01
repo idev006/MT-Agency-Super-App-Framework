@@ -253,7 +253,7 @@ onBeforeUnmount(() => { results.value = [] }) // codes never outlive the page
       </div>
       <ol v-if="mode === 'roll'" class="mb-3 list-decimal space-y-1 pl-5 text-sm print:hidden" data-roll-steps>
         <li>กด <strong>พิมพ์ / บันทึกเป็น PDF</strong> เลือกปลายทาง <strong>"บันทึกเป็น PDF"</strong> มาตราส่วน <strong>100%</strong> เปิด <strong>"กราฟิกพื้นหลัง"</strong> (ขนาดหน้าตั้งให้ตามม้วนแล้ว 1 หน้า = 1 ไฟล์ของร้าน)</li>
-        <li>เส้นไดคัทเป็นเส้นเวกเตอร์สีบานเย็น 100% ({{ profile.lineStyle === 'DASHED' ? 'เส้นประ' : 'เส้นทึบ' }} {{ profile.lineWidthPt }} pt) อยู่บนแนวตัดของทุกดวง สีพื้นเลยเส้นตัด {{ Math.min(profile.bleedMm, profile.gapMm / 2) }} มม.</li>
+        <li>{{ profile.borderMm ? `ขอบดำ ${profile.borderMm} มม. อยู่นอกลายของทุกดวง = แนวที่ร้านไดคัท` : `ไม่มีขอบดำ สีพื้นเลยลาย ${profile.bleedMm} มม.` }} · {{ profile.cutLine === 'NONE' ? 'ไม่มีเส้นตัดในไฟล์' : `เส้นตัดในไฟล์เป็นเวกเตอร์สีบานเย็น 100% (${profile.lineStyle === 'DASHED' ? 'เส้นประ' : 'เส้นทึบ'} ${profile.lineWidthPt} pt)${profile.borderMm ? (profile.cutPosition === 'CENTER' ? ' กลางขอบดำ' : ' ที่ขอบนอกของขอบดำ') : ''}` }} · {{ profile.frame ? `กรอบห่างขอบดำ ${profile.paddingMm} มม. กรอบห่างกัน ${profile.marginMm} มม.${profile.frameCut ? ' (ตัดตามกรอบด้วย)' : ''}` : `ดวงห่างกัน ${profile.marginMm} มม.` }}</li>
         <li v-if="profile.cutLine === 'SPOT'" class="text-warning-content"><span class="badge badge-warning badge-sm">ยังไม่พร้อม</span> ร้านนี้ตั้งเป็นสีพิเศษ <code>{{ profile.spotName }}</code> ไฟล์จากเบราว์เซอร์ตั้งชื่อสีพิเศษไม่ได้ ระบบจะสร้าง PDF เองในรุ่นถัดไป ระหว่างนี้ให้ร้านเลือกเส้นสีบานเย็นเป็นเส้นตัด</li>
         <li>พิมพ์เสร็จ: กด <strong>ยืนยันว่าพิมพ์แล้ว</strong></li>
       </ol>
