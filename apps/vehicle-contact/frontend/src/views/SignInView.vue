@@ -60,5 +60,6 @@ onMounted(() => auth.loadSystemMode())
 .signin-official :deep(.join-item.btn) { border-radius: 0 0.5rem 0.5rem 0; }
 .signin-official :deep(form .btn-primary) { border-color: #13284b; border-radius: 0.5rem; background: #13284b; color: #ffffff; }
 .signin-official :deep(form .btn-primary:hover) { border-color: #1d3a6b; background: #1d3a6b; }
+.signin-official :deep(.link-primary) { color: #1d3a6b; }
 .signin-official :deep(.checkbox-primary:checked) { border-color: #13284b; background-color: #13284b; color: #ffffff; }
 </style>
