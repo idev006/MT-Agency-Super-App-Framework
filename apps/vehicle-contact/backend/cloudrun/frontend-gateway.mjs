@@ -15,6 +15,10 @@ const ENVELOPE_FIELDS = new Set(['apiVersion', 'group', 'action', 'payload', 're
 const MAX_MEDIA_BODY = 8 * 1024 * 1024, MAX_BODY = 32768, MAX_MEDIA_PAYLOAD = 7_500_000;
 // arrays are small except where the API takes a list (backend QR_EXPORT_MAX 100, STICKER_CATEGORY_MAX 20)
 const ARRAY_MAX = {'qr.export': 100, 'qr.markPrinted': 100, 'system.config.update': 20};
+// nesting / keys per object: 3 levels and 10 keys by default; the settings update (system admin only, every value checked by
+// its settings entry) carries the print-shop profiles — values.sticker_print.profiles[i].field = 4 levels, 14 keys (VC-ADR-070)
+const SHAPE = {'system.config.update': {depth: 4, keys: 16}};
+const DEFAULT_SHAPE = {depth: 3, keys: 10};
 const HEX64 = /^[0-9a-f]{64}$/i;
 
 export function allowedOrigin(origin, configured = process.env.P6VC_ALLOWED_ORIGINS) {
@@ -29,14 +33,14 @@ export const corsHeaders = origin => ({
   'access-control-allow-headers': 'content-type', 'access-control-max-age': '600', vary: 'Origin'
 });
 
-function safeValue(value, max, depth = 0) {
-  if (depth > 3) return false;
+function safeValue(value, max, depth = 0, shape = DEFAULT_SHAPE) {
+  if (depth > shape.depth) return false;
   if (value === null || typeof value === 'boolean') return true;
   if (typeof value === 'number') return Number.isFinite(value);
   if (typeof value === 'string') return value.length <= 4096 || depth === 0; // top-level strings are bounded by the DTO
-  if (Array.isArray(value)) return value.length <= max && value.every(x => safeValue(x, max, depth + 1));
-  if (typeof value === 'object') return Object.keys(value).length <= 10 && Object.entries(value).every(([k, x]) =>
-    /^[A-Za-z0-9_]{1,80}$/.test(k) && !['__proto__', 'constructor', 'prototype'].includes(k) && safeValue(x, max, depth + 1));
+  if (Array.isArray(value)) return value.length <= max && value.every(x => safeValue(x, max, depth + 1, shape));
+  if (typeof value === 'object') return Object.keys(value).length <= shape.keys && Object.entries(value).every(([k, x]) =>
+    /^[A-Za-z0-9_]{1,80}$/.test(k) && !['__proto__', 'constructor', 'prototype'].includes(k) && safeValue(x, max, depth + 1, shape));
   return false;
 }
 
@@ -53,7 +57,7 @@ export function invalidEnvelope(input) {
   if (ROUTER_OPERATIONS.includes(op)) { if (Object.keys(p).length) return 'INVALID_OPERATION_PAYLOAD'; }
   else {
     try { validateOperationPayload(op, p); } catch { return 'INVALID_OPERATION_PAYLOAD'; }
-    if (!Object.values(p).every(v => safeValue(v, ARRAY_MAX[op] || 10))) return 'INVALID_OPERATION_PAYLOAD';
+    if (!Object.values(p).every(v => safeValue(v, ARRAY_MAX[op] || 10, 0, SHAPE[op] || DEFAULT_SHAPE))) return 'INVALID_OPERATION_PAYLOAD';
   }
   if (PUBLIC.has(op)) { if (input.sessionToken !== undefined) return 'INVALID_PUBLIC_PAYLOAD'; }
   else if (!HEX64.test(input.sessionToken || '')) return 'INVALID_SESSION_PAYLOAD';
