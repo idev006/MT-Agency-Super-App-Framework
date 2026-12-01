@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError, PHOTO_SLOTS} from './support/core-harness.mjs';
 import {PUBLIC_DEFAULTS, PUBLIC_REGISTRATION_KEY, RECEIPT} from '../src/lib/domain/policies/PublicRegistrationPolicy.js';
+import {thaiDay} from '../src/use-cases/registration-status.mjs';
 
 const anon = (h, op, payload) => h.call(op, payload, null, {anonymous: true});
 const open = {enabled: true, perIpPerHour: 3, perIpPerDay: 10, noticeText: 'ข้อความแจ้งผู้ยื่น (สมมติ)'};
@@ -115,6 +116,13 @@ test('ST-03 lookups are limited per IP (the submit limits × 5) and counted even
   for (let i = 0; i < 5; i++) assertError(assert, await anon(w.h, 'registrations.status', {receiptCode: 'P6-AAAA-AA', phoneLast4: '1234'}), 'RECEIPT_NOT_FOUND', 'try ' + (i + 1));
   assertError(assert, await anon(w.h, 'registrations.status', {receiptCode: 'P6-AAAA-AA', phoneLast4: '1234'}), 'RATE_LIMITED', '6th lookup this hour');
   assert.ok(w.h.read('vc_rate_limits').some(r => r.key.startsWith('q:h:') && r.count === 5));
+});
+
+test('ST-04 live proof 2026-12-02: the dates are the day in Thailand (UTC+7), not the UTC day', () => {
+  assert.equal(thaiDay('2026-12-01T22:41:31.173Z'), '2026-12-02', '05:41 Bangkok is 2 Dec');
+  assert.equal(thaiDay('2026-12-01T16:59:59.999Z'), '2026-12-01', '23:59 Bangkok is still 1 Dec');
+  assert.equal(thaiDay('2026-12-01T17:00:00.000Z'), '2026-12-02', 'midnight Bangkok');
+  for (const none of ['', null, undefined, 'not a date']) assert.equal(thaiDay(none), '', String(none));
 });
 
 test('PR-06 live proof 2026-12-01: the 5 photos go up TOGETHER — no DUPLICATE_KEY on the per-IP counter; then the submit works', async () => {
