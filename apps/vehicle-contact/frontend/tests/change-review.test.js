@@ -16,7 +16,7 @@ describe('change review repository contract', () => {
     const repository = createCoreChangeReviewRepository({ callOperation })
     const result = await repository.listPending({ page: 1, pageSize: 10 })
     expect(callOperation).toHaveBeenCalledWith('changes.listPending', { page: 1, pageSize: 10 }, undefined)
-    expect(result.changes[0]).toEqual({ requestId: 'c-1', vehicleId: 'v-1', submittedAt: '2026-11-20T00:00:00.000Z', proposedDelta: { brand: 'Honda', contactName: 'ใหม่' } })
+    expect(result.changes[0]).toEqual({ requestId: 'c-1', vehicleId: 'v-1', submittedAt: '2026-11-20T00:00:00.000Z', proposedDelta: { brand: 'Honda', contactName: 'ใหม่' }, plate: '', provinceCode: '' })
     expect(JSON.stringify(result)).not.toContain('drop')
   })
 

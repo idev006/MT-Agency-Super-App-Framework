@@ -29,13 +29,17 @@ test('N2-02 retention.execute is OFF unless the composition root enables it — 
   assert.notEqual(r.error.code, 'NOT_FOUND', 'answered by the core, not forwarded');
 });
 
-test('N2-03 audit.query: both trails (newest window) + both COUNTs in ONE round, merged newest first', async () => {
+test('N2-03 audit.query: both trails (newest window) + both COUNTs in ONE round, merged newest first; actor names in a second', async () => {
   const rounds = [];
-  const store = {readMany: async reqs => { rounds.push(reqs); return [
+  const store = {readMany: async reqs => { rounds.push(reqs);
+    if (reqs[0].name === 'vc_users') return [{user_id: 'a', display_name: 'ผู้ตรวจ'}]; // UAT F2: the actors of the page
+    return [
     [{audit_id: 'l1', actor_id: 'a', vehicle_id: 'v1', lookup_source: 'QR', created_at: '2026-11-28T01:00:00Z'}],
     [{audit_id: 'c1', actor_id: 'a', entity_id: 'v1', action: 'VEHICLE_UPDATED', created_at: '2026-11-28T02:00:00Z'}], 4, 6]; }};
   const page = await auditQuery({vehicleId: 'v1', page: 1, pageSize: 10}, null, {store});
-  assert.equal(rounds.length, 1);
+  assert.equal(rounds.length, 2);
+  assert.deepEqual(rounds[1].map(r => [r.kind, r.name, JSON.stringify(r.filter)]), [['one', 'vc_users', '{"user_id":"a"}']]);
+  assert.deepEqual(page.items.map(x => x.actorName), ['ผู้ตรวจ', 'ผู้ตรวจ']);
   assert.deepEqual(rounds[0].map(r => [r.kind, r.name, JSON.stringify(r.filter)]), [
     ['newest', 'vc_lookup_audit', '{"vehicle_id":"v1"}'], ['newest', 'vc_change_audit', '{"entity_id":"v1"}'],
     ['count', 'vc_lookup_audit', '{"vehicle_id":"v1"}'], ['count', 'vc_change_audit', '{"entity_id":"v1"}']]);

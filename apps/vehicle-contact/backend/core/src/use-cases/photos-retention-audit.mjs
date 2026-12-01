@@ -127,8 +127,13 @@ export async function auditQuery(p, _a, {store}) {
   const [l, c, ln, cn] = await store.readMany([{kind: 'newest', name: 'vc_lookup_audit', filter: lf, limit: w.n},
     {kind: 'newest', name: 'vc_change_audit', filter: cf, limit: w.n},
     {kind: 'count', name: 'vc_lookup_audit', filter: lf}, {kind: 'count', name: 'vc_change_audit', filter: cf}]);
-  const lookup = (l || []).map(x => ({type: 'LOOKUP', eventId: x.audit_id, actorId: x.actor_id, vehicleId: x.vehicle_id, action: x.lookup_source, at: x.created_at, ip: x.client_ip || ''}));
-  const changes = (c || []).map(x => ({type: 'CHANGE', eventId: x.audit_id, actorId: x.actor_id, entityId: x.entity_id, action: x.action, at: x.created_at, ip: x.client_ip || ''}));
+  // UAT F2: the actor's display name (the users of this page in ONE read round; '' for a system / public actor)
+  const actorIds = [...new Set([...(l || []), ...(c || [])].map(x => String(x.actor_id || '')).filter(x => x && !/^[A-Z_]+$/.test(x)))];
+  const users = actorIds.length ? await store.readMany(actorIds.map(user_id => ({kind: 'one', name: 'vc_users', filter: {user_id}}))) : [];
+  const names = new Map((users || []).filter(Boolean).map(u => [String(u.user_id), String(u.display_name || u.username_normalized || '')]));
+  const actorName = x => names.get(String(x.actor_id)) || '';
+  const lookup = (l || []).map(x => ({type: 'LOOKUP', eventId: x.audit_id, actorId: x.actor_id, actorName: actorName(x), vehicleId: x.vehicle_id, action: x.lookup_source, at: x.created_at, ip: x.client_ip || ''}));
+  const changes = (c || []).map(x => ({type: 'CHANGE', eventId: x.audit_id, actorId: x.actor_id, actorName: actorName(x), entityId: x.entity_id, action: x.action, at: x.created_at, ip: x.client_ip || ''}));
   const items = [...lookup, ...changes].sort((a, b) => String(b.at).localeCompare(String(a.at)));
   return pageOf(items.slice(0, w.n), Number(ln) + Number(cn), w);
 }

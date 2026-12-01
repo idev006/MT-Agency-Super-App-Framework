@@ -159,9 +159,9 @@ Firestore (read-only scripts: counts, statuses, audit / security / lookup rows w
 | F3 | the remembered username on the sign-in page made two sign-ins go to the wrong account while switching roles | UX |
 | F4 | a registration can be rejected without a reason | UX / rule |
 | F5 | the review queues show only the request id, not the plate | UX |
-| F6 | the vehicle registry panel has no "แก้ไขข้อมูล" link (only the search detail has it) | UX |
+| F6 | ~~the vehicle registry panel has no "แก้ไขข้อมูล" link~~ — **not a defect**: the panel has it (VehicleDetailPanel, an `<a>` link); the UAT check listed `<button>` elements only | none |
 | F7 | replacing a photo shows no success message | UX |
 | F8 | the colour shows as a code (WHITE) on the change review and on "my vehicles" | UX |
-| F9 | the staff menu has a link to "หน่วยงาน" — check it is intended | permissions check |
+| F9 | the staff menu has a link to "หน่วยงาน" — **intended**: STAFF holds organizations.read (UC catalog: "every role with organizations.read: SYSTEM_ADMIN, REGISTRATION_ADMIN, STAFF (read)"); read-only | none |
 | F10 | the plate-province list has 77 names; **เบตง** (the 78th plate name) is missing | reference data |
 | F11 | the demo seed takes ~10 minutes (115 photo uploads one by one) | performance |

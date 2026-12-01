@@ -23,6 +23,9 @@ function mapPending(value) {
     vehicleId: requiredString(value.vehicleId),
     submittedAt: typeof value.submittedAt === 'string' ? value.submittedAt : '',
     status: requiredString(value.status),
+    // UAT F5: plate + province code for the queue (backend >= 0.9.90; '' before)
+    plate: typeof value.plate === 'string' ? value.plate : '',
+    provinceCode: typeof value.provinceCode === 'string' ? value.provinceCode : '',
   })
 }
 
@@ -92,11 +95,12 @@ export function createCoreRegistrationReviewRepository({ callOperation }) {
         requestId: response.requestId,
       }
     },
-    async review({ requestId, decision, platePhotoVerified = false, stickerCategory = '' }) {
+    async review({ requestId, decision, platePhotoVerified = false, stickerCategory = '', reason = '' }) {
       const response = await callOperation('registrations.review', {
         requestId,
         decision,
         ...(decision === 'APPROVE' ? { platePhotoVerified, ...(stickerCategory ? { stickerCategory } : {}) } : {}),
+        ...(decision === 'REJECT' && reason ? { reason } : {}),
       })
       if (!response.data || response.data.requestId !== requestId || !['APPROVED', 'REJECTED'].includes(response.data.status)) {
         throw new RegistrationReviewContractError()

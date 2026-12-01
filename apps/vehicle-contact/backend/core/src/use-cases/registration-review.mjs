@@ -14,6 +14,7 @@ import {PHOTO_POLICY_KEY, readPhotoPolicy} from '../lib/domain/policies/PhotoPol
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker, stickerCategory, stickerInk}
   from '../lib/domain/policies/StickerCategoryPolicy.js';
 import {REJECTED_DAYS_KEY, readRejectedDays, rejectedExpireAt} from '../lib/domain/policies/RejectedRetentionPolicy.js';
+import {parseRejectReason} from '../lib/domain/policies/RejectReasons.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const REVIEW = 'registrations.review';
@@ -34,7 +35,9 @@ export async function registrationsListPending(p, _actor, {store}) {
     {kind: 'list', name: 'vc_registration_requests', filter, limit: window.n},
     {kind: 'count', name: 'vc_registration_requests', filter}
   ]);
-  const items = (rows || []).map(r => ({requestId: r.request_id, vehicleId: r.vehicle_id, submittedAt: r.submitted_at, status: r.status}));
+  // UAT F5: the queue shows the plate + province code (from the application the row already holds; no extra read)
+  const plateOf = r => { try { const a = JSON.parse(r.application_json); return {plate: String(a.plate_normalized || ''), provinceCode: String(a.province_code || '')}; } catch { return {plate: '', provinceCode: ''}; } };
+  const items = (rows || []).map(r => ({requestId: r.request_id, vehicleId: r.vehicle_id, submittedAt: r.submitted_at, status: r.status, ...plateOf(r)}));
   return pageOf(items, Number(total), window);
 }
 
@@ -133,7 +136,7 @@ async function reviewOnce(p, requestId, actor, deps) {
   const eventId = id(); // drawn before the detail ids, in the legacy order
   const detail = {operation: REVIEW, requestId, vehicleId: r.vehicle_id, decision, actorId: actor.userId,
     contactId: id(), qrId: decision === 'APPROVE' ? id() : '', auditId: id(), correlationId: id().slice(0, 16),
-    stickerCategory: p.stickerCategory || app.sticker_category || ''};
+    stickerCategory: p.stickerCategory || app.sticker_category || '', reason: decision === 'REJECT' ? parseRejectReason(p.reason) : ''};
   return commitReview(eventId, detail, r, app, versioned.version, deps);
 }
 
@@ -169,11 +172,12 @@ async function commitReview(eventId, detail, request, app, requestVersion, deps)
   // VC-ADR-065: a rejected request (names, phones) expires after the days the system admin set; Firestore TTL deletes it
   const expiry = approve ? '' : rejectedExpireAt(at, readRejectedDays(await store.one('vc_settings', {key: REJECTED_DAYS_KEY})));
   writes.push({op: 'update', table: 'vc_registration_requests', key: {request_id: request.request_id},
-    fields: {status: reviewStatus(detail.decision), reviewed_by: detail.actorId, reviewed_at: at, ...(expiry ? {expire_at: expiry} : {})}, ...(requestVersion ? {ifVersion: requestVersion} : {})});
+    fields: {status: reviewStatus(detail.decision), reviewed_by: detail.actorId, reviewed_at: at, ...(expiry ? {expire_at: expiry} : {}),
+      ...(detail.reason ? {review_reason: detail.reason} : {})}, ...(requestVersion ? {ifVersion: requestVersion} : {})});
   if (approve) writes.push({op: 'insert', table: 'vc_change_audit', data: {audit_id: detail.auditId + '-v', actor_id: detail.actorId, entity_type: 'vehicle',
     entity_id: request.vehicle_id, action: 'REGISTRATION_APPROVED', redacted_summary: 'REGISTRATION_APPROVED', correlation_id: detail.correlationId, created_at: at}});
   writes.push({op: 'insert', table: 'vc_change_audit', data: {audit_id: detail.auditId, actor_id: detail.actorId, entity_type: 'registration',
-    entity_id: request.request_id, action: reviewAction(detail.decision), redacted_summary: reviewAction(detail.decision),
+    entity_id: request.request_id, action: reviewAction(detail.decision), redacted_summary: reviewAction(detail.decision) + (detail.reason ? ' reason=' + detail.reason : ''),
     correlation_id: detail.correlationId, created_at: at}});
   // a create collision = a concurrent review of this request committed first: re-read (WRITE_CONFLICT)
   try { await store.writeMany(writes); } catch (error) { if (error && error.message === 'DUPLICATE_KEY') throw new Error('WRITE_CONFLICT'); throw error; }

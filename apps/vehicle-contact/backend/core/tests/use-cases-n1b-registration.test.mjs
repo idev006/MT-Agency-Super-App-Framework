@@ -63,7 +63,8 @@ test('N1B-07 listPending reads one bounded window + COUNT in one round', async (
   const page = await registrationsListPending({page: 1, pageSize: 10}, null, {store});
   assert.equal(rounds.length, 1);
   assert.deepEqual(rounds[0].map(r => [r.kind, r.filter.status, r.limit]), [['list', 'PENDING_APPROVAL', 10], ['count', 'PENDING_APPROVAL', undefined]]);
-  assert.deepEqual(page, {items: [{requestId: 'r1', vehicleId: 'v1', submittedAt: 't1', status: 'PENDING_APPROVAL'}], total: 7, page: 1, pageSize: 10, totalPages: 1});
+  // UAT F5: the plate + province code come from the row's application (none in this row → '')
+  assert.deepEqual(page, {items: [{requestId: 'r1', vehicleId: 'v1', submittedAt: 't1', status: 'PENDING_APPROVAL', plate: '', provinceCode: ''}], total: 7, page: 1, pageSize: 10, totalPages: 1});
 });
 
 test('N1B-08 deriveSecret is byte-identical to the legacy engine on Cloud Run (same pepper → same registration QR token)', () => {

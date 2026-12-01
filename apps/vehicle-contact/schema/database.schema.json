@@ -1113,6 +1113,14 @@
           "notes": "Versioned forward-only extension; deployment approval separate"
         },
         {
+          "name": "review_reason",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "UAT 2026-12-01 F4: a rejection reason CODE from RejectReasons.js (never free text); empty when approved or not given"
+        },
+        {
           "name": "application_json",
           "type": "string",
           "required": false,
@@ -1196,6 +1204,14 @@
           "key": null,
           "classification": "internal",
           "notes": "Versioned forward-only extension; deployment approval separate"
+        },
+        {
+          "name": "review_reason",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "UAT 2026-12-01 F4: a rejection reason CODE from RejectReasons.js (never free text); empty when approved or not given"
         }
       ]
     },

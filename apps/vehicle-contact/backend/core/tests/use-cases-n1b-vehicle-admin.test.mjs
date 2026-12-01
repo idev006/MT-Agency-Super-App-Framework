@@ -56,12 +56,15 @@ test('N1B-13 contacts.update = contact + audit in one commit; two primary contac
 test('N1B-14 the change lists read one window + COUNT in one round (pending by status, mine by the session user)', async () => {
   const rounds = [];
   const store = {readMany: async reqs => { rounds.push(reqs);
+    if (reqs[0].name === 'vc_vehicles') return [{vehicle_id: 'v1', plate_normalized: 'กข1234', province_code: '10'}];
     return [[{change_id: 'c1', vehicle_id: 'v1', submitted_at: 't', status: 'PENDING', reviewed_at: '', proposed_delta: '{"color":"Red"}'}], 3]; }};
   const pending = await changesListPending({page: 1, pageSize: 10}, null, {store});
   const mine = await changesListMine({limit: 5, submittedBy: 'spoofed'}, {userId: 'u-owner'}, {store});
   assert.deepEqual(rounds.map(r => r.map(x => [x.kind, JSON.stringify(x.filter), x.limit])), [
     [['list', '{"status":"PENDING"}', 10], ['count', '{"status":"PENDING"}', undefined]],
+    [['one', '{"vehicle_id":"v1"}', undefined]], // UAT F5: the plates of the page in one more round
     [['list', '{"submitted_by":"u-owner"}', 5], ['count', '{"submitted_by":"u-owner"}', undefined]]]);
+  assert.equal(pending.items[0].plate, 'กข1234'); assert.equal(pending.items[0].provinceCode, '10');
   assert.equal(pending.total, 3);
   assert.deepEqual(pending.items[0].proposedDelta, {color: 'Red'});
   assert.equal(mine[0].requestId, 'c1');

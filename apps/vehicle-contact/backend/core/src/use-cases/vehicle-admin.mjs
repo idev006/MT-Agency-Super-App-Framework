@@ -11,6 +11,7 @@ import {QR_SYSTEM_REASONS} from '../lib/domain/policies/QrReasonPolicy.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, stickerCategory, stickerCode}
   from '../lib/domain/policies/StickerCategoryPolicy.js';
 import {REJECTED_DAYS_KEY, REJECTED_STATUS, readRejectedDays, rejectedExpireAt} from '../lib/domain/policies/RejectedRetentionPolicy.js';
+import {parseRejectReason} from '../lib/domain/policies/RejectReasons.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const need = (v, name, max = 200) => {
@@ -130,8 +131,17 @@ async function changePage(store, filter, p, map) {
     {kind: 'count', name: 'vc_change_requests', filter}]);
   return pageOf((rows || []).map(map), Number(total), window);
 }
-export const changesListPending = (p, _a, {store}) => changePage(store, {status: 'PENDING'}, p,
-  r => ({requestId: r.change_id, vehicleId: r.vehicle_id, submittedAt: r.submitted_at, proposedDelta: JSON.parse(r.proposed_delta)}));
+export async function changesListPending(p, _a, {store}) {
+  const page = await changePage(store, {status: 'PENDING'}, p,
+    r => ({requestId: r.change_id, vehicleId: r.vehicle_id, submittedAt: r.submitted_at, proposedDelta: JSON.parse(r.proposed_delta)}));
+  // UAT F5: the queue shows the plate + province code — the vehicles of this page in ONE read round
+  const list = Array.isArray(page) ? page : page.items; // the legacy window answers a plain array
+  const ids = [...new Set(list.map(i => String(i.vehicleId)))];
+  const vehicles = ids.length ? await store.readMany(ids.map(vehicle_id => ({kind: 'one', name: 'vc_vehicles', filter: {vehicle_id}}))) : [];
+  const byId = new Map((vehicles || []).filter(Boolean).map(v => [String(v.vehicle_id), v]));
+  const withPlate = list.map(i => { const v = byId.get(String(i.vehicleId)); return {...i, plate: v ? String(v.plate_normalized || '') : '', provinceCode: v ? String(v.province_code || '') : ''}; });
+  return Array.isArray(page) ? withPlate : {...page, items: withPlate};
+}
 export const changesListMine = (p, a, {store}) => changePage(store, {submitted_by: String(a.userId)}, p,
   r => ({requestId: r.change_id, vehicleId: r.vehicle_id, status: r.status, submittedAt: r.submitted_at,
     reviewedAt: r.reviewed_at, proposedDelta: JSON.parse(r.proposed_delta)}));
@@ -140,7 +150,7 @@ export const changesListMine = (p, a, {store}) => changePage(store, {submitted_b
 export async function changesReview(p, a, {store, now, id}) {
   const requestId = need(p.requestId, 'REQUEST_ID');
   if (!['APPROVE', 'REJECT'].includes(p.decision)) throw new Error('INVALID_DECISION');
-  const target = p.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+  const target = p.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED', reason = p.decision === 'REJECT' ? parseRejectReason(p.reason) : '';
   return retrying(4, async () => {
     const [request] = await store.readMany([{kind: 'versioned', name: 'vc_change_requests', filter: {change_id: requestId}}]);
     const r = request && request.row;
@@ -168,7 +178,7 @@ export async function changesReview(p, a, {store, now, id}) {
     // VC-ADR-065: a rejected change (it may hold a new phone number) expires after the days the system admin set
     const expiry = target === REJECTED_STATUS ? rejectedExpireAt(at, readRejectedDays(await store.one('vc_settings', {key: REJECTED_DAYS_KEY}))) : '';
     writes.push({op: 'update', table: 'vc_change_requests', key: {change_id: requestId},
-      fields: {status: target, reviewed_by: a.userId, reviewed_at: at, ...(expiry ? {expire_at: expiry} : {})}, ...versionGuard(request)});
+      fields: {status: target, reviewed_by: a.userId, reviewed_at: at, ...(expiry ? {expire_at: expiry} : {}), ...(reason ? {review_reason: reason} : {})}, ...versionGuard(request)});
     writes.push(auditRow({id, at}, a, 'change', requestId, 'CHANGE_' + p.decision));
     await store.writeMany(writes);
     return {requestId, status: p.decision};

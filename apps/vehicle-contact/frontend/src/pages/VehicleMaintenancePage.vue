@@ -40,6 +40,7 @@ const mTabs = [['vehicle', 'ข้อมูลรถ'], ['contact', 'ผู้�
 const { lists } = storeToRefs(useRegistrationReferenceStore())
 const listFor = (key) => (key === 'provinces' ? PROVINCES : (lists.value?.[key] || []))
 const lastSaved = ref('')
+const replacedSlot = ref('') // UAT F7: shown next to the slot just replaced
 const phoneError = ref('')
 function withCurrent(key, current) {
   const options = listFor(key)
@@ -94,7 +95,7 @@ async function replaceSlot(slot) {
   if (!file) return
   lastSaved.value = ''
   const ok = await work.replacePhoto({ slot, file })
-  if (ok) { photoFiles.value = { ...photoFiles.value, [slot]: null }; lastSaved.value = `แทนที่รูป${slotLabels[slot]}แล้ว` }
+  if (ok) { photoFiles.value = { ...photoFiles.value, [slot]: null }; lastSaved.value = `แทนที่รูป${slotLabels[slot]}แล้ว`; replacedSlot.value = slot }
 }
 async function confirmCancel() {
   confirmingCancel.value = false
@@ -164,6 +165,7 @@ async function confirmCancel() {
               <input class="file-input file-input-bordered mt-2 w-full" type="file" accept="image/jpeg,image/png,image/webp" :aria-label="`เลือกรูป${slotLabels[slot]}`" @change="onPhotoFile(slot, $event)" />
               <p v-if="photoProblems[slot]" class="mt-2 text-sm font-medium" role="alert">⚠ {{ photoProblems[slot] }}</p>
               <button class="btn btn-sm mt-2" type="button" :disabled="!photoFiles[slot] || work.actionPhase.value === 'submitting'" @click="replaceSlot(slot)">แทนที่รูป</button>
+              <p v-if="replacedSlot === slot && work.actionPhase.value === 'success'" class="mt-1 text-sm font-medium text-success" role="status" data-photo-replaced>✓ แทนที่รูปแล้ว</p>
             </li>
           </ul>
         </fieldset>
