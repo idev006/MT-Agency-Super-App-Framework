@@ -105,7 +105,7 @@ test('LC-06 five wrong codes end the code; a code for one kind never works for t
   assertError(assert, await w2.h.as('sys', 'system.lifecycle.start', {kind: 'PRODUCTION', planDigest: prod.planDigest, confirmation: prod.phrase, code: d.code}), 'LIFECYCLE_CODE_INVALID');
 });
 
-test('LC-07 press limits in code: DEMO 3 a day 10 minutes apart; PRODUCTION 1 a day; 24 hours apart in real use', () => {
+test('LC-07 press limits in code: DEMO 3 a day 10 minutes apart; PRODUCTION 1 a day; 1 hour apart in real use', () => {
   const t = iso => Date.parse(iso), at = '2026-12-01T10:00:00.000Z';
   const h = (kind, iso) => ({kind, at: iso, result: 'STARTED'});
   assert.equal(pressAllowed({history: [], kind: 'DEMO', mode: 'PREPARED', nowMs: t(at)}).allowed, true);
@@ -113,7 +113,9 @@ test('LC-07 press limits in code: DEMO 3 a day 10 minutes apart; PRODUCTION 1 a 
   const three = [h('DEMO', '2026-12-01T06:00:00.000Z'), h('DEMO', '2026-12-01T07:00:00.000Z'), h('DEMO', '2026-12-01T08:00:00.000Z')];
   assert.equal(pressAllowed({history: three, kind: 'DEMO', mode: 'DEMO', nowMs: t(at)}).nextAllowedAt, '2026-12-02T06:00:00.000Z');
   assert.equal(pressAllowed({history: [h('PRODUCTION', '2026-12-01T01:00:00.000Z')], kind: 'PRODUCTION', mode: 'PREPARED', nowMs: t(at)}).allowed, false);
-  assert.equal(pressAllowed({history: [h('DEMO', '2026-12-01T01:00:00.000Z')], kind: 'PRODUCTION', mode: 'PRODUCTION', nowMs: t(at)}).nextAllowedAt, '2026-12-02T01:00:00.000Z');
+  assert.equal(pressAllowed({history: [h('DEMO', '2026-12-01T01:00:00.000Z')], kind: 'PRODUCTION', mode: 'PRODUCTION', nowMs: t('2026-12-01T01:30:00.000Z')}).nextAllowedAt, '2026-12-01T02:00:00.000Z');
+  assert.equal(pressAllowed({history: [h('DEMO', '2026-12-01T01:00:00.000Z')], kind: 'PRODUCTION', mode: 'PRODUCTION', nowMs: t(at)}).allowed, true);
+  assert.equal(LIMITS.productionModeGapMs, 3600000);
   assert.equal(LIMITS.DEMO.perDay, 3); assert.equal(phraseFor('DEMO', 'PRODUCTION'), 'ลบข้อมูลจริงทั้งหมด');
 });
 

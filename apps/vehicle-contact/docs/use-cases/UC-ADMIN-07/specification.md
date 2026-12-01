@@ -9,7 +9,7 @@
 - Diagram source: [sequence.mmd](sequence.mmd).
 
 ## 2. Preconditions
-As UC-ADMIN-06 (data owner, press limits: 1 a day, 24 hours apart in PRODUCTION, phrase, password, e-mail code); organizations kept and deleted are listed by name in the preview.
+As UC-ADMIN-06 (data owner, press limits: 1 a day, 1 hour apart in PRODUCTION, phrase, password, e-mail code); organizations kept and deleted are listed by name in the preview.
 
 ## 3. Successful outcome / postconditions
 Usage, demo and test data are deleted (organizations named "(สาธิต)" or created after the latest DEMO run count as demo); master tables, systemadmin, its organization chain and real organizations remain; audit and logs kept when the system was already in PRODUCTION; a backup export first when in PRODUCTION; system_mode = PRODUCTION (labels on every page say so); one lifecycle history row kept for good; e-mails: code, started, done.
@@ -57,7 +57,7 @@ sequenceDiagram
   participant GCS as Cloud Storage backup (90 days)
   Admin->>Core: system.lifecycle.preview {kind: PRODUCTION}
   Core->>Core: session user == P6VC_DATA_OWNER_USER_ID (else FORBIDDEN)
-  Core->>DB: Read system_mode, lock, history (1 a day; 24 hours apart in PRODUCTION), COUNTs, organizations by name, live sessions
+  Core->>DB: Read system_mode, lock, history (1 a day; 1 hour apart in PRODUCTION), COUNTs, organizations by name, live sessions
   alt Press limit reached
     Core-->>Admin: LIFECYCLE_RATE_LIMIT with the time it may be pressed again
   else Plan ready

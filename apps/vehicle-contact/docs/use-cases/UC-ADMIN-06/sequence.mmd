@@ -10,7 +10,7 @@ sequenceDiagram
   Admin->>Core: system.lifecycle.preview {kind: DEMO}
   Core->>Core: session user == P6VC_DATA_OWNER_USER_ID (else FORBIDDEN)
   Core->>DB: Read system_mode, lock, history (press limits), COUNTs, users and organizations, live sessions
-  alt Press limit reached (3 a day, 10 minutes apart; 24 hours apart in PRODUCTION)
+  alt Press limit reached (3 a day, 10 minutes apart; 1 hour apart in PRODUCTION)
     Core-->>Admin: LIFECYCLE_RATE_LIMIT with the time it may be pressed again
   else Plan ready
     Core-->>Admin: Plan (delete / keep / demo set), planDigest, phrase, mode, users online now
