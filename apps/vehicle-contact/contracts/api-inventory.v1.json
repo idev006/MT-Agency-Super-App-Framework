@@ -1024,6 +1024,20 @@
       "implementationVerified": false,
       "integrationVerified": false,
       "liveVerified": false
+    },
+    {
+      "id": "VC-REGISTRATIONS-006",
+      "group": "registrations",
+      "action": "status",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": false,
+      "requestSchemaRef": "#/definitions/requests/registrations.status",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
     }
   ],
   "definitions": {
@@ -1036,6 +1050,25 @@
         "error"
       ]
     },
-    "requests": {}
+    "requests": {
+      "registrations.status": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "receiptCode",
+          "phoneLast4"
+        ],
+        "properties": {
+          "receiptCode": {
+            "type": "string",
+            "pattern": "^P6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{2}$"
+          },
+          "phoneLast4": {
+            "type": "string",
+            "pattern": "^[0-9]{4}$"
+          }
+        }
+      }
+    }
   }
 }

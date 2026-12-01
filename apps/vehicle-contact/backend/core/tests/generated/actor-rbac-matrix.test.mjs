@@ -29,7 +29,7 @@ test('MATRIX-00 inventory = DTOs + router ops (health), no duplicates, public en
  assert.equal(declared.length,DTO_OPERATIONS.length+ROUTER_OPS.length);
  assert.deepEqual(DTO_OPERATIONS.slice().sort(),declared.filter(x=>x!=='system.health').sort());
  // VC-ADR-068: system.mode is public on purpose (the sign-in page shows the system's mode before anyone signs in)
- assert.deepEqual([...publicOps].sort(),['auth.login','auth.googleLogin','campaigns.validate','photos.upload','registrations.submit','system.mode'].sort());
+ assert.deepEqual([...publicOps].sort(),['auth.login','auth.googleLogin','campaigns.validate','photos.upload','registrations.submit','system.mode','registrations.status'].sort());
  assert.deepEqual(Object.keys(OPERATION_PERMISSIONS).sort(),declared.filter(op=>op!=='system.health'&&!publicOps.has(op)).sort());
 });
 test('MATRIX-01 every protected route rejects missing session using a valid DTO, before doing business work',async ()=>{

@@ -5,6 +5,7 @@
 // back: remove it (the legacy engine answers again).
 import {createHash, randomBytes} from 'node:crypto';
 import {routeFailure, requestIdOf} from '../lib/api/routes/Router.js';
+import {registrationsStatus} from '../use-cases/registration-status.mjs';
 // VC-ADR-071: the registration-intake operations take an optional session; the public path is limited per client IP, kept only
 // as an HMAC digest with the auth pepper (never the address itself; no pepper in a test = SHA-256)
 export const OPTIONAL_SESSION_OPS = new Set(['campaigns.validate', 'photos.upload', 'registrations.submit']);
@@ -92,6 +93,8 @@ export const USE_CASES = Object.freeze({
   'vehicles.listMine': vehiclesListMine,
   // N1b PR 3: registration review (bounded pending page; approval duplicate check by plate + province)
   'registrations.listPending': registrationsListPending,
+  // VC-ADR-071 PR 3 (UC-REG-04): the submitter checks his request (public, per-IP limited, status only)
+  'registrations.status': registrationsStatus,
   'registrations.detail': registrationsDetail,
   'registrations.review': registrationsReview,
   'registrations.photo': registrationsPhoto,
@@ -200,7 +203,8 @@ export function createCoreFacade({store, media = null, passwords = null, google 
           : await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: OPERATION_PERMISSIONS[op], ...authOptionsFor(op)}, {sha256, now}), {store: s});
         const media = MEDIA_OPERATIONS.has(op) && (op !== 'system.reset.execute' || resetEnabled) ? mediaOf() : null;
         const result = own(useCases) ? await useCases[op](payload, principal, {store: s, now, id, sha256, media, logs,
-            passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, dataOwnerUserId, lifecycleRunner, refreshLogPolicy: () => { policy.at = -Infinity; }})
+            passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, dataOwnerUserId, lifecycleRunner, refreshLogPolicy: () => { policy.at = -Infinity; },
+            ipDigest: op === 'registrations.status' ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''})
           : await runFlowAsync(flows[op](payload, principal, {now, id, sha256, ipDigest: OPTIONAL_SESSION_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''}), {store: s, passwords, google, memo, media});
         return apiSuccess(result, requestId);
       } catch (e) {

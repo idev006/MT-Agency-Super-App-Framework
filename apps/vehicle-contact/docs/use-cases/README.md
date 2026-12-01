@@ -33,6 +33,7 @@
 | [UC-PHOTO-01](UC-PHOTO-01/specification.md) | Upload five staged vehicle photos | 1 | [sequence](./UC-PHOTO-01/sequence.mmd) | Live API; device/browser media UAT open |
 | [UC-REG-01](UC-REG-01/specification.md) | Vehicle application submission with five photos | 2 | [sequence](./UC-REG-01/sequence.mmd) | Live API; B2 retry reconciliation delivered; quota/ambiguous recovery manual |
 | [UC-REG-02](UC-REG-02/specification.md) | Administrator review, approval or rejection of vehicle registration | 4 | [sequence](./UC-REG-02/sequence.mmd) | Live API; human review UAT + residual B2b approval journaling open |
+| [UC-REG-04](UC-REG-04/specification.md) | Submitter checks the status of his registration request (public, VC-ADR-071) | 1 | [sequence](./UC-REG-04/sequence.mmd) | Built, offline verified; live proof open |
 | [UC-VEH-01](UC-VEH-01/specification.md) | Authorized vehicle registry, plate search, details and disclosure | 7 | [sequence](./UC-VEH-01/sequence.mmd) | Live API; C2/C6 FE wired; browser/business UAT open |
 | [UC-VEH-02](UC-VEH-02/specification.md) | Direct authorized vehicle or primary contact correction | 2 | [sequence](./UC-VEH-02/sequence.mmd) | Live API; C3 maintenance delivered; browser/business UAT open |
 | [UC-OWNER-01](UC-OWNER-01/specification.md) | Owner proposes a change; Registration Admin approves | 5 | [sequence](./UC-OWNER-01/sequence.mmd) | Live API; C1/C4 FE wired incl. own lists + approver proposedDelta |
