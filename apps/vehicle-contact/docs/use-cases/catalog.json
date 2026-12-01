@@ -425,7 +425,7 @@
     {
       "id": "UC-REG-01",
       "title": "Vehicle application submission with five photos",
-      "actor": "Registrant or assisted REGISTRATION_ADMIN with valid campaign",
+      "actor": "Registrant (no account — the public path, VC-ADR-071) or assisted REGISTRATION_ADMIN with valid campaign",
       "ops": [
         "references.registration",
         "registrations.submit"
@@ -437,11 +437,17 @@
         "EDGE-04",
         "EDGE-09",
         "GAS-FLOW.REGISTRATION_SUBMIT",
-        "REF-CATALOG-01"
+        "REF-CATALOG-01",
+        "PR-01",
+        "PR-02",
+        "PR-03",
+        "PR-04",
+        "PR-05",
+        "GW-03c"
       ],
       "pre": "Campaign active with available quota; organization active; all mandatory vehicle/contact fields present; exactly five staged photo IDs. Assisted intake may load canonical references with vehicle.registration.approve.",
       "success": "Store PENDING_APPROVAL registration, claim media, increment quota once, persist idempotency response and operation journal.",
-      "failure": "Duplicate plate+province, invalid campaign, staged photo mismatch, quota exhaustion or idempotency conflict denied; B2 retry reconciles state-driven orphan/photo writes, while ambiguous campaign quota and failed reconciliation remain manual RECOVERY_REQUIRED cases.",
+      "failure": "Duplicate plate+province, invalid campaign, staged photo mismatch, quota exhaustion or idempotency conflict denied; B2 retry reconciles state-driven orphan/photo writes, while ambiguous campaign quota and failed reconciliation remain manual RECOVERY_REQUIRED cases. Public path (VC-ADR-071, no session): CAMPAIGN_INVALID unless public_registration is ON and the campaign is public_intake; RATE_LIMITED per client IP (digest only); a duplicate plate is accepted with possible_duplicate (never disclosed); a receipt code is returned.",
       "tables": [
         "vc_campaigns",
         "vc_organizations",
@@ -450,7 +456,9 @@
         "vc_registration_requests",
         "vc_idempotency",
         "vc_operation_journal",
-        "vc_vehicles"
+        "vc_vehicles",
+        "vc_rate_limits",
+        "vc_settings"
       ],
       "notes": "Exactly one primary contact is created only during approval. Sheets compensation is not atomic rollback. B2 automatic state-driven submit reconciliation runs on retry; manual quota/ambiguous recovery remains governed by the recovery runbook.",
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
@@ -461,7 +469,8 @@
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
-        "backend/gas/tests/reference-data.test.mjs"
+        "backend/gas/tests/reference-data.test.mjs",
+        "backend/core/tests/public-registration.test.mjs"
       ],
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)"
     },

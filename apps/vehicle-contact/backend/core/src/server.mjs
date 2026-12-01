@@ -32,7 +32,8 @@ export function createCoreHandler({integrations = createIntegrationManager(), le
     retentionExecuteEnabled: process.env.VEHICLE_RETENTION_EXECUTE_ENABLED === 'true',
     resetEnabled: process.env.P6VC_SYSTEM_RESET === 'ENABLED',
     // VC-ADR-068: the data owner (a user id, not a secret) and the lifecycle job starter (B4 sets P6VC_LIFECYCLE_JOB)
-    dataOwnerUserId: process.env.P6VC_DATA_OWNER_USER_ID || '', lifecycleRunner: lifecycleRunnerFromEnv(process.env)})} = {}) {
+    dataOwnerUserId: process.env.P6VC_DATA_OWNER_USER_ID || '', lifecycleRunner: lifecycleRunnerFromEnv(process.env),
+    clientIp: currentClientIp})} = {}) { // VC-ADR-071: the public registration path is limited per client IP
   const router = createRouter({legacy, core});
   // x-p6vc-answered-by: which engine answered this operation (evidence for each ported group; no data in it)
   // (no envelope = GET / = health)

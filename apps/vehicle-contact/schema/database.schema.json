@@ -1050,6 +1050,14 @@
           "key": null,
           "classification": "internal",
           "notes": "VC-ADR-031 (owner 2026-11-25: campaign code is not a secret): the shareable registration code, readable by campaign admins at any time; lookup still uses token_digest. Empty for campaigns created before 0.9.20 (unrecoverable)"
+        },
+        {
+          "name": "public_intake",
+          "type": "boolean",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-071: true = people without a session may submit through this campaign (the system switch public_registration must be on too)"
         }
       ]
     },
@@ -1135,6 +1143,30 @@
           "key": null,
           "classification": "internal",
           "notes": "Versioned forward-only extension; deployment approval separate"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-071: STAFF (staff intake with a session) | PUBLIC (the submitter himself, no session)"
+        },
+        {
+          "name": "receipt_code",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-071: random receipt shown to the submitter (P6-XXXX-XX); the status lookup key (UC-REG-04)"
+        },
+        {
+          "name": "possible_duplicate",
+          "type": "boolean",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-071: public path only — an ACTIVE vehicle or a pending request has this plate + province; never told to the submitter"
         }
       ]
     },
@@ -1671,6 +1703,51 @@
           "key": null,
           "classification": "internal",
           "notes": "VC-ADR-064: the signed-in user on a SUCCESS row only (a FAILED row keeps the username digest, never whether the user exists)"
+        }
+      ]
+    },
+    "vc_rate_limits": {
+      "description": "VC-ADR-071: per-client-IP counters of the public registration path (IP as an HMAC digest, never the address); one row per window; Firestore TTL deletes it (expire_at)",
+      "columns": [
+        {
+          "name": "key",
+          "type": "string",
+          "required": true,
+          "key": "primary",
+          "classification": "internal",
+          "notes": "kind:window:bucket:ipDigest"
+        },
+        {
+          "name": "count",
+          "type": "integer",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "requests in the window"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime-iso8601",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "first request of the window"
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime-iso8601",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "last request"
+        },
+        {
+          "name": "expire_at",
+          "type": "datetime-iso8601",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "TTL: created_at + 2 days (TTL_RULES)"
         }
       ]
     }

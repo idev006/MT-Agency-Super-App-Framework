@@ -62,6 +62,16 @@ test('GW-03b VC-ADR-070 (live 403 2026-12-01): the settings update carries the p
   assert.equal(invalidEnvelope(env('vehicles.update', {vehicleId: 'v1', expectedVersion: 1, x: {a: {b: {c: 1}}}}, {sessionToken: TOKEN})), 'INVALID_OPERATION_PAYLOAD', 'other ops: 3 levels');
 });
 
+test('GW-03c VC-ADR-071: the 3 registration-intake ops take an OPTIONAL session (staff intake); other public ops still refuse one', () => {
+  const t = 'a'.repeat(64);
+  for (const [op, payload] of [['campaigns.validate', {campaignToken: t}], ['photos.upload', {campaignToken: t, slot: 'FRONT', base64Image: 'AAAA', mimeType: 'image/png'}]]) {
+    assert.equal(invalidEnvelope(env(op, payload)), null, op + ' without a session (public path)');
+    assert.equal(invalidEnvelope(env(op, payload, {sessionToken: TOKEN})), null, op + ' with a session (staff intake)');
+    assert.equal(invalidEnvelope(env(op, payload, {sessionToken: 'short'})), 'INVALID_SESSION_PAYLOAD', op + ' with a malformed session');
+  }
+  assert.equal(invalidEnvelope(env('auth.login', {username: 'u', password: 'p'}, {sessionToken: TOKEN})), 'INVALID_PUBLIC_PAYLOAD', 'auth.login still refuses one');
+});
+
 test('GW-04 allowed origins: GitHub Pages and the local dev server; configurable list; nothing else', () => {
   assert.equal(allowedOrigin('https://idev006.github.io', undefined), 'https://idev006.github.io');
   assert.equal(allowedOrigin('http://localhost:5173', undefined), 'http://localhost:5173');

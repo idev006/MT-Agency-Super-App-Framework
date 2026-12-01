@@ -13,7 +13,8 @@ export const TTL_RULES = Object.freeze({
   vc_sessions: Object.freeze({from: 'expires_at', days: 1}),
   vc_idempotency: Object.freeze({from: 'created_at', days: 30}),
   vc_security_events: Object.freeze({from: 'created_at', days: 90}),
-  vc_operation_journal: Object.freeze({from: 'created_at', days: 180})
+  vc_operation_journal: Object.freeze({from: 'created_at', days: 180}),
+  vc_rate_limits: Object.freeze({from: 'created_at', days: 2}) // VC-ADR-071: per-IP counters of the public path
 });
 export const MAX_LIMIT = 5000;
 // VC-ADR-064 (Computer-Related Crime Act s.26): every row of these history tables carries the request's source IP.

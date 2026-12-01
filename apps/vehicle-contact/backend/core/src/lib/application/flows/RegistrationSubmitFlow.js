@@ -8,6 +8,8 @@
 import {stickerCategory, STICKER_SETTING_KEY, DEFAULT_STICKER_CATEGORIES, parseStickerCategories} from '../../domain/policies/StickerCategoryPolicy.js';
 import {vehicleBusinessKey, validateFivePhotos} from '../../domain/policies/VehicleLifecycle.js';
 import {referencesFlow, assertRegistrationAgainst, campaignRead, checkCampaign} from './RegistrationFlows.js';
+import {publicRegistrationRead, readPublicRegistration, assertPublicOpen, rateBuckets, rateReads, rateCheck, receiptCode, SOURCES}
+  from '../../domain/policies/PublicRegistrationPolicy.js';
 
 const SUBMIT = 'registrations.submit';
 const stickerRead = {kind: 'one', name: 'vc_settings', filter: {key: STICKER_SETTING_KEY}};
@@ -64,7 +66,7 @@ function* reconcileSubmitTimeout(idemKey) {
 
 // W1 (VC-ADR-028): independent rows in ONE parallel round, every business write in ONE commit (all-or-nothing with
 // preconditions: never a partial submit to compensate). C5: the quota is written only if the campaign's version is unchanged.
-function* submitOnce(q, payload, digest, idemKey, deps) {
+function* submitOnce(q, payload, digest, idemKey, deps, pub) {
   const key = payload.plate_normalized + '|' + payload.province_code;
   const fivePhotos = validateFivePhotos(q.photos);
   const photoReads = fivePhotos ? q.photos.map(x => ({kind: 'one', name: 'vc_photo_staging', filter: {photo_id: needText(x.photoId, 'PHOTO_ID')}})) : [];
@@ -75,7 +77,9 @@ function* submitOnce(q, payload, digest, idemKey, deps) {
     {kind: 'one', name: 'vc_organizations', filter: {organization_id: payload.organization_id}},
     {kind: 'list', name: 'vc_vehicles', filter: {plate_normalized: payload.plate_normalized, province_code: payload.province_code}},
     {kind: 'list', name: 'vc_registration_requests', filter: {status: 'PENDING_APPROVAL'}},
+    ...(pub ? rateReads(pub.buckets) : []),
     ...photoReads]};
+  const rateRows = pub ? staged.splice(0, pub.buckets.length) : [];
   if (old) {
     if (old.request_digest !== digest || old.status !== 'COMPLETED') throw new Error('IDEMPOTENCY_CONFLICT');
     const result = JSON.parse(old.result_json);
@@ -108,8 +112,10 @@ function* submitOnce(q, payload, digest, idemKey, deps) {
     throw new Error(code);
   }
   const live = pending.filter(r => !removedIds.includes(r.request_id)); // reconciled orphans no longer count
-  if (duplicate || live.some(r => { const x = JSON.parse(r.application_json); return x.plate_normalized + '|' + x.province_code === key; }))
-    return yield* replayOrThrow('DUPLICATE_VEHICLE');
+  const possibleDuplicate = duplicate || live.some(r => { const x = JSON.parse(r.application_json); return x.plate_normalized + '|' + x.province_code === key; });
+  // VC-ADR-071 finding 1: the public path never tells that a plate exists — the request is accepted, flagged for the reviewer
+  if (possibleDuplicate && !pub) return yield* replayOrThrow('DUPLICATE_VEHICLE');
+  const rateWrites = pub ? rateCheck(pub.buckets, rateRows, deps.now()) : [];
   if (!fivePhotos) throw new Error('FIVE_PHOTOS_REQUIRED');
   if (q.photos.some((x, i) => { const f = staged[i]; return !f || f.campaign_id !== campaign.campaign_id || f.status !== 'STAGED' || f.slot !== x.slot; }))
     return yield* replayOrThrow('PHOTO_NOT_STAGED');
@@ -117,13 +123,16 @@ function* submitOnce(q, payload, digest, idemKey, deps) {
   const requestId = deps.id(), vehicleId = deps.id(), eventId = deps.id(), at = deps.now();
   const snapshot = {...payload, photos: media.map(f => ({photoId: f.photo_id, slot: f.slot, storageRef: f.storage_ref, mimeType: f.mime_type, sizeBytes: f.size_bytes}))};
   const journal = {operation: SUBMIT, requestId, vehicleId, campaignId: campaign.campaign_id, idempotencyKey: idemKey, requestDigest: digest};
-  const result = {requestId, vehicleId, status: 'PENDING_APPROVAL'};
+  const receipt = receiptCode(deps.id());
+  const result = {requestId, vehicleId, status: 'PENDING_APPROVAL', receiptCode: receipt};
   try {
     yield {writeMany: [
       {op: 'insert', table: 'vc_operation_journal', data: {event_id: eventId, operation: SUBMIT, entity_id: requestId, actor_id: 'PUBLIC_CAMPAIGN',
         status: 'APPLIED', detail_json: JSON.stringify(journal), created_at: at}},
       {op: 'insert', table: 'vc_registration_requests', data: {request_id: requestId, vehicle_id: vehicleId, campaign_id: campaign.campaign_id,
-        status: 'PENDING_APPROVAL', submitted_at: at, reviewed_by: '', reviewed_at: '', application_json: JSON.stringify(snapshot), idempotency_key: idemKey}},
+        status: 'PENDING_APPROVAL', submitted_at: at, reviewed_by: '', reviewed_at: '', application_json: JSON.stringify(snapshot), idempotency_key: idemKey,
+        source: pub ? SOURCES.PUBLIC : SOURCES.STAFF, receipt_code: receipt, possible_duplicate: Boolean(pub && possibleDuplicate)}},
+      ...rateWrites,
       ...media.map(file => ({op: 'update', table: 'vc_photo_staging', key: {photo_id: file.photo_id}, fields: {status: 'CLAIMED', used_at: at}})),
       {op: 'update', table: 'vc_campaigns', key: {campaign_id: campaign.campaign_id}, fields: {submitted_count: Number(campaign.submitted_count) + 1},
         ...(versioned.version ? {ifVersion: versioned.version} : {})},
@@ -144,12 +153,13 @@ function* submitOnce(q, payload, digest, idemKey, deps) {
   return result;
 }
 
-export function* registrationSubmitFlow(p, deps) {
+export function* registrationSubmitFlow(p, a, deps) {
   // checks in the legacy order (person type → form → idempotency key → reference lists → campaign); the rows they need are
   // read in ONE round first (reads have no effect, so the order of the errors is unchanged)
   const withSticker = !(p.stickerCategory === '' || p.stickerCategory === undefined);
   const tokenOk = typeof p.campaignToken === 'string' && /^[a-f0-9]{64}$/i.test(p.campaignToken);
-  const {refs, extra} = yield* referencesFlow(deps, [...(withSticker ? [stickerRead] : []), ...(tokenOk ? [campaignRead(p.campaignToken, deps)] : [])]);
+  const {refs, extra} = yield* referencesFlow(deps, [...(withSticker ? [stickerRead] : []), ...(tokenOk ? [campaignRead(p.campaignToken, deps)] : []), publicRegistrationRead]);
+  const publicRow = extra[extra.length - 1];
   const q = {...p};
   if (withSticker) q.stickerCategory = stickerCategory(q.stickerCategory, stickerList(extra[0])); else delete q.stickerCategory;
   const payload = registrationBody(q);
@@ -158,9 +168,12 @@ export function* registrationSubmitFlow(p, deps) {
   assertRegistrationAgainst(refs, q);
   if (!tokenOk) throw new Error('CAMPAIGN_INVALID');
   const campaign = checkCampaign(extra[withSticker ? 1 : 0], deps, {requireCapacity: false});
+  // VC-ADR-071: no session = the public path (switch + campaign flag, a limit per IP checked in the same read round as the submit)
+  let pub = null;
+  if (!a) { const setting = readPublicRegistration(publicRow); assertPublicOpen(setting, campaign); pub = {buckets: rateBuckets('s', deps.ipDigest, deps.now(), setting)}; }
   const idemKey = deps.sha256('registration:' + campaign.campaign_id + ':' + idem);
   for (let attempt = 1; ; attempt++) {
-    try { return yield* submitOnce(q, payload, digest, idemKey, deps); }
+    try { return yield* submitOnce(q, payload, digest, idemKey, deps, pub); }
     catch (error) {
       if (error && error.message === 'WRITE_CONFLICT' && attempt < 4) continue; // the campaign changed under us: re-read, retry
       if (error && error.message === 'WRITE_CONFLICT') throw new Error('CAMPAIGN_BUSY');

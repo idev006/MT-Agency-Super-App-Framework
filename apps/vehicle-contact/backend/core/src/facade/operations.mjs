@@ -5,6 +5,10 @@
 // back: remove it (the legacy engine answers again).
 import {createHash, randomBytes} from 'node:crypto';
 import {routeFailure, requestIdOf} from '../lib/api/routes/Router.js';
+// VC-ADR-071: the registration-intake operations take an optional session; the public path is limited per client IP, kept only
+// as an HMAC digest with the auth pepper (never the address itself; no pepper in a test = SHA-256)
+export const OPTIONAL_SESSION_OPS = new Set(['campaigns.validate', 'photos.upload', 'registrations.submit']);
+const ipDigestOf = (ip, deriveSecret, sha256) => { const key = 'ratelimit:' + (ip || 'unknown'); return (deriveSecret ? deriveSecret(key) : sha256(key)).slice(0, 32); };
 import {validateOperationPayload} from '../lib/api/dto/OperationPayloadValidator.js';
 import {OPERATION_PERMISSIONS, PUBLIC_OPERATIONS, authOptionsFor, publicErrorCode} from '../lib/api/controllers/OperationController.js';
 import {apiSuccess, apiFailure} from '../lib/api/responses/ResponseFactory.js';
@@ -56,11 +60,11 @@ export const FLOWS = Object.freeze({
   'auth.session': (p, a) => sessionInfoFlow(p, a),
   'auth.linkGoogle': (p, a, d) => linkGoogleFlow(p, a, d),
   // phase 3 wave 2a: the public registration path (photos through the bridge; reference rows in a process memo)
-  'campaigns.validate': (p, a, d) => campaignValidateFlow(p, d),
+  'campaigns.validate': (p, a, d) => campaignValidateFlow(p, a, d),
   'references.registration': (p, a, d) => referencesRegistrationFlow(p, d),
-  'photos.upload': (p, a, d) => photoUploadFlow(p, d),
+  'photos.upload': (p, a, d) => photoUploadFlow(p, a, d),
   // wave 2b: the submit (idempotent, quota with optimistic concurrency, one atomic commit)
-  'registrations.submit': (p, a, d) => registrationSubmitFlow(p, d)
+  'registrations.submit': (p, a, d) => registrationSubmitFlow(p, a, d)
 });
 // operation → async (payload, principal, {store, now, id, sha256, media}) => result   — VC-ADR-051: native async use cases
 export const USE_CASES = Object.freeze({
@@ -153,7 +157,7 @@ const randomId = () => randomBytes(32).toString('hex'); // 64 hex, the format of
 // deriveSecret: purpose => hex HMAC-SHA256 with the auth pepper (= legacy security.deriveSecret) — registration QR tokens
 // dataOwnerUserId (P6VC_DATA_OWNER_USER_ID) + lifecycleRunner: VC-ADR-068 — the one person who may run UC-ADMIN-06/07, and the job starter
 export function createCoreFacade({store, media = null, passwords = null, google = null, resetEnabled = false, deriveSecret = null, retentionExecuteEnabled = false, health = true,
-  dataOwnerUserId = '', lifecycleRunner = null,
+  dataOwnerUserId = '', lifecycleRunner = null, clientIp = () => '', // VC-ADR-071: the HTTP entry passes the request's client IP
   memo = createMemo(), now = () => new Date().toISOString(), sha256 = sha256Hex, id = randomId, flows = FLOWS, useCases = USE_CASES}) {
   const overlap = Object.keys(useCases).filter(op => Object.prototype.hasOwnProperty.call(flows, op));
   if (overlap.length) throw new Error('OPERATION_IN_FLOWS_AND_USE_CASES:' + overlap.join(','));
@@ -189,12 +193,15 @@ export function createCoreFacade({store, media = null, passwords = null, google 
         validateOperationPayload(op, payload);
         const s = storeOf();
         await refreshPolicy(raw);
-        const principal = PUBLIC_OPERATIONS.includes(op) ? null
+        // VC-ADR-071: a registration-intake op with a session = staff intake (vehicle.registration.approve); without = the public path
+        const staffIntake = OPTIONAL_SESSION_OPS.has(op) && typeof request.sessionToken === 'string' && request.sessionToken !== '';
+        const principal = PUBLIC_OPERATIONS.includes(op) && !staffIntake ? null
+          : staffIntake ? await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: 'vehicle.registration.approve', ...authOptionsFor(op)}, {sha256, now}), {store: s})
           : await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: OPERATION_PERMISSIONS[op], ...authOptionsFor(op)}, {sha256, now}), {store: s});
         const media = MEDIA_OPERATIONS.has(op) && (op !== 'system.reset.execute' || resetEnabled) ? mediaOf() : null;
         const result = own(useCases) ? await useCases[op](payload, principal, {store: s, now, id, sha256, media, logs,
             passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, dataOwnerUserId, lifecycleRunner, refreshLogPolicy: () => { policy.at = -Infinity; }})
-          : await runFlowAsync(flows[op](payload, principal, {now, id, sha256}), {store: s, passwords, google, memo, media});
+          : await runFlowAsync(flows[op](payload, principal, {now, id, sha256, ipDigest: OPTIONAL_SESSION_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''}), {store: s, passwords, google, memo, media});
         return apiSuccess(result, requestId);
       } catch (e) {
         return apiFailure(publicErrorCode(e), 'Request could not be completed', requestId);

@@ -28,7 +28,7 @@ test('L1-01 local dev server: sign in, core-answered list, reference rows, open 
     const session = login.body.data.sessionToken;
     const list = await call('vehicles', 'list', {page: 1, pageSize: 10}, session);
     assert.equal(list.body.ok, true); assert.equal(list.engine, 'core');
-    const valid = await call('campaigns', 'validate', {campaignToken: token});
+    const valid = await call('campaigns', 'validate', {campaignToken: token}, session); // VC-ADR-071: staff intake (with a session)
     assert.equal(valid.body.data.valid, true);
     const refs = await call('references', 'registration', {}, session);
     assert.equal(refs.body.ok, true, JSON.stringify(refs.body.error));

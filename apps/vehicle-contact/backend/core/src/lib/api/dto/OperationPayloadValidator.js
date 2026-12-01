@@ -32,7 +32,7 @@ const SCHEMAS={
  'organizations.update':[{organizationId:'s'},{name:'s',parentId:'s'}],
  'organizations.disable':[{organizationId:'s'},{}],
  'organizations.enable':[{organizationId:'s'},{}],
- 'campaigns.create':[{startsAt:'s',endsAt:'s',maxSubmissions:'n'},{name:'s'}],
+ 'campaigns.create':[{startsAt:'s',endsAt:'s',maxSubmissions:'n'},{name:'s',publicIntake:'b'}],
  'campaigns.list':[{}, {limit:'n',page:'n',pageSize:'n',state:'s',q:'s'}],
  'campaigns.validate':[{campaignToken:'s'},{}],
  'campaigns.revoke':[{campaignId:'s'},{}],

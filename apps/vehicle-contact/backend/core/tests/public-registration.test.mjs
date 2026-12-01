@@ -1,0 +1,89 @@
+// VC-ADR-071 (UC-REG-03): a vehicle owner who is not staff submits the request himself through the campaign link. The public
+// path (no session): closed unless the system switch AND the campaign's flag are on; limited per client IP (as a digest);
+// never tells that a plate exists; gives a receipt. Staff intake (with a session) keeps its rules.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createAcceptanceHarness, assertOk, assertError, PHOTO_SLOTS} from './support/core-harness.mjs';
+import {PUBLIC_DEFAULTS, PUBLIC_REGISTRATION_KEY, RECEIPT} from '../src/lib/domain/policies/PublicRegistrationPolicy.js';
+
+const anon = (h, op, payload) => h.call(op, payload, null, {anonymous: true});
+const open = {enabled: true, perIpPerHour: 3, perIpPerDay: 10, noticeText: 'ข้อความแจ้งผู้ยื่น (สมมติ)'};
+async function world({setting = open, publicIntake = true} = {}) {
+  const h = createAcceptanceHarness();
+  const org = await h.createOrganization();
+  const c = assertOk(assert, await h.as('sys', 'campaigns.create', {name: 'เปิดรับประชาชน', startsAt: '2026-11-17T00:00:00.000Z', endsAt: '2026-11-20T00:00:00.000Z',
+    maxSubmissions: 20, publicIntake}), 'campaign');
+  if (setting) assertOk(assert, await h.as('sys', 'system.config.update', {values: {[PUBLIC_REGISTRATION_KEY]: setting}}), 'setting');
+  const stage = async () => {
+    const photos = [];
+    for (const slot of PHOTO_SLOTS) photos.push({slot, photoId: assertOk(assert, await anon(h, 'photos.upload', {campaignToken: c.campaignToken, slot, base64Image: 'AAAA-binary-fake', mimeType: 'image/png'}), 'upload').photoId});
+    return photos;
+  };
+  const payload = (photos, extra) => h.registrationPayload(c.campaignToken, org, photos, extra);
+  return {h, org, c, stage, payload};
+}
+const requests = h => h.read('vc_registration_requests');
+
+test('PR-01 closed by default: the system switch is off; a campaign not marked public stays staff-only even with the switch on', async () => {
+  const off = await world({setting: null});
+  assert.deepEqual(assertOk(assert, await off.h.as('sys', 'system.config.get', {}), 'get')[PUBLIC_REGISTRATION_KEY], PUBLIC_DEFAULTS);
+  assertError(assert, await anon(off.h, 'campaigns.validate', {campaignToken: off.c.campaignToken}), 'CAMPAIGN_INVALID', 'switch off');
+  assertError(assert, await anon(off.h, 'photos.upload', {campaignToken: off.c.campaignToken, slot: 'FRONT', base64Image: 'AAAA-binary-fake', mimeType: 'image/png'}), 'CAMPAIGN_INVALID', 'upload, switch off');
+  const staffOnly = await world({publicIntake: false});
+  assertError(assert, await anon(staffOnly.h, 'campaigns.validate', {campaignToken: staffOnly.c.campaignToken}), 'CAMPAIGN_INVALID', 'campaign not public');
+  // the same campaign through staff intake (a REGISTRATION_ADMIN session) still works, and says it is not public
+  assert.equal(assertOk(assert, await staffOnly.h.as('reg', 'campaigns.validate', {campaignToken: staffOnly.c.campaignToken}), 'staff').publicIntake, false);
+  assertError(assert, await staffOnly.h.as('staff', 'campaigns.validate', {campaignToken: staffOnly.c.campaignToken}), 'FORBIDDEN', 'a session without vehicle.registration.approve');
+});
+
+test('PR-02 open: validate gives the name, notice and reference lists; upload + submit → a receipt; the request is marked PUBLIC', async () => {
+  const w = await world();
+  const v = assertOk(assert, await anon(w.h, 'campaigns.validate', {campaignToken: w.c.campaignToken}), 'validate');
+  assert.equal(v.publicIntake, true); assert.equal(v.campaignName, 'เปิดรับประชาชน'); assert.equal(v.noticeText, open.noticeText);
+  assert.ok(Array.isArray(v.references.lists.provinces) && v.references.organizations.length > 0 && v.references.version, 'the form gets the lists without a session');
+  const out = assertOk(assert, await anon(w.h, 'registrations.submit', w.payload(await w.stage(), {idempotencyKey: 'pub-1'})), 'submit');
+  assert.match(out.receiptCode, RECEIPT);
+  const row = requests(w.h).find(r => r.request_id === out.requestId);
+  assert.deepEqual([row.source, row.receipt_code, row.possible_duplicate, row.status], ['PUBLIC', out.receiptCode, false, 'PENDING_APPROVAL']);
+  assert.ok(w.h.read('vc_change_audit').some(a => a.action === 'CAMPAIGN_CREATED_PUBLIC'));
+  // the counters keep a digest, never an address
+  const keys = w.h.read('vc_rate_limits').map(r => r.key);
+  assert.ok(keys.length >= 4 && keys.every(k => /^[su]:[hd]:\d+:[0-9a-f]{32}$/.test(k)), keys.join(','));
+});
+
+test('PR-03 finding 1: the public path never tells that a plate exists — accepted with possible_duplicate for the reviewer; staff intake still refuses', async () => {
+  const w = await world({setting: {...open, perIpPerHour: 10, perIpPerDay: 20}});
+  assertOk(assert, await anon(w.h, 'registrations.submit', w.payload(await w.stage(), {idempotencyKey: 'pub-a'})), 'first');
+  const photosB = await w.stage();
+  const second = assertOk(assert, await anon(w.h, 'registrations.submit', w.payload(photosB, {idempotencyKey: 'pub-b'})), 'same plate, public');
+  assert.match(second.receiptCode, RECEIPT);
+  assert.equal(requests(w.h).find(r => r.request_id === second.requestId).possible_duplicate, true);
+  const staffPhotos = await w.h.stagePhotos(w.c.campaignToken); // staff intake (the harness uses the REGISTRATION_ADMIN session)
+  assertError(assert, await w.h.call('registrations.submit', w.payload(staffPhotos, {idempotencyKey: 'staff-c'})), 'DUPLICATE_VEHICLE', 'staff intake');
+  // a same-key replay on the public path returns the same answer (idempotent), no new request
+  const again = assertOk(assert, await anon(w.h, 'registrations.submit', w.payload(photosB, {idempotencyKey: 'pub-b'})), 'replay');
+  assert.equal(again.requestId, second.requestId);
+});
+
+test('PR-04 finding 2: per-IP limits on submits AND photo uploads (× 6); staff intake is not limited', async () => {
+  const w = await world({setting: {...open, perIpPerHour: 1, perIpPerDay: 5}});
+  const photos = await w.stage(); // 5 uploads of the 6 allowed this hour
+  assertOk(assert, await anon(w.h, 'photos.upload', {campaignToken: w.c.campaignToken, slot: 'FRONT', base64Image: 'AAAA-binary-fake', mimeType: 'image/png'}), '6th upload');
+  assertError(assert, await anon(w.h, 'photos.upload', {campaignToken: w.c.campaignToken, slot: 'FRONT', base64Image: 'AAAA-binary-fake', mimeType: 'image/png'}), 'RATE_LIMITED', '7th upload');
+  assertOk(assert, await anon(w.h, 'registrations.submit', w.payload(photos, {idempotencyKey: 'pub-x'})), 'first submit');
+  const before = requests(w.h).length;
+  assertError(assert, await anon(w.h, 'registrations.submit', w.payload(photos, {idempotencyKey: 'pub-y', plate: 'ขข9999'})), 'RATE_LIMITED', 'second submit this hour');
+  assert.equal(requests(w.h).length, before, 'nothing written');
+  for (let i = 0; i < 3; i++) await w.h.stagePhotos(w.c.campaignToken); // staff uploads are not counted
+});
+
+test('PR-05 the setting: a system admin changes it inside safe ranges, audited; a non-admin is refused', async () => {
+  const w = await world({setting: null});
+  const next = {enabled: true, perIpPerHour: 5, perIpPerDay: 50, noticeText: 'ข้อความใหม่'};
+  assert.deepEqual(assertOk(assert, await w.h.as('sys', 'system.config.update', {values: {[PUBLIC_REGISTRATION_KEY]: next}}), 'save')[PUBLIC_REGISTRATION_KEY], next);
+  assert.match(w.h.read('vc_change_audit').find(a => a.action === 'PUBLIC_REGISTRATION_UPDATED').redacted_summary, /enabled=false.*-> enabled=true,perIpPerHour=5/);
+  for (const bad of [{...next, perIpPerHour: 0}, {...next, perIpPerDay: 1001}, {...next, perIpPerDay: 2}, {...next, enabled: 'yes'}, {...next, noticeText: '=cmd'},
+    {...next, noticeText: ''}, {...next, extra: 1}, {enabled: true}])
+    assertError(assert, await w.h.as('sys', 'system.config.update', {values: {[PUBLIC_REGISTRATION_KEY]: bad}}), 'INVALID_REQUEST', JSON.stringify(bad));
+  assertError(assert, await w.h.as('reg', 'system.config.update', {values: {[PUBLIC_REGISTRATION_KEY]: next}}), 'FORBIDDEN');
+});

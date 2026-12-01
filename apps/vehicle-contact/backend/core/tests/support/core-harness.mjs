@@ -49,10 +49,25 @@ export function createAcceptanceHarness(options = {}) {
     now: () => s.now(), sha256: x => s.sha256(x), id: () => s.secretToken(), deriveSecret: purpose => s.deriveSecret(purpose), retentionExecuteEnabled: true, resetEnabled: options.allowSystemReset === true,
     dataOwnerUserId: options.dataOwnerUserId || '', lifecycleRunner: options.lifecycleRunner || null});
   const router = createRouter({legacy: {dispatch: async (e, m) => h.dispatch(e, m)}, core});
-  const call = (operation, payload = {}, actor = null, opts = {}) => {
+  // VC-ADR-071: the legacy suites model the registrant WITHOUT an actor; the core now answers that as the PUBLIC path (switch,
+  // campaign flag, per-IP limit, no duplicate disclosure). Those suites keep the rules they specify by running the registration
+  // intake as assisted staff intake (the REGISTRATION_ADMIN session) — the legacy rules unchanged. The public path itself is
+  // tested in tests/public-registration.test.mjs with {anonymous: true}.
+  const INTAKE = new Set(['campaigns.validate', 'photos.upload', 'registrations.submit']);
+  const send = (operation, payload, token, opts) => {
     const [group, ...actions] = operation.split('.');
     return router.dispatch({apiVersion: opts.version || 'v1', group, action: actions.join('.'), payload,
-      ...(actor ? {sessionToken: h.tokens[actor]} : {}), requestId: 'syntheticAcceptance'}, opts.method || 'POST');
+      ...(token ? {sessionToken: token} : {}), requestId: 'syntheticAcceptance'}, opts.method || 'POST');
+  };
+  const EXPIRED = new Set(['SESSION_EXPIRED', 'SESSION_IDLE_EXPIRED', 'UNAUTHENTICATED']);
+  const call = async (operation, payload = {}, actor = null, opts = {}) => {
+    const intake = options.intakeActor || 'reg';
+    if (actor || opts.anonymous || !INTAKE.has(operation) || !h.tokens[intake]) return send(operation, payload, actor ? h.tokens[actor] : null, opts);
+    // assisted intake: a suite that moves the clock past the session's life gets a fresh REGISTRATION_ADMIN session
+    const first = await send(operation, payload, h.tokens[intake], opts);
+    if (first.ok || !EXPIRED.has(first.error && first.error.code)) return first;
+    h.tokens[intake] = h.sessions.issue(h.store.one('vc_users', {user_id: 'u-' + intake})).sessionToken;
+    return send(operation, payload, h.tokens[intake], opts);
   };
   const as = (actor, operation, payload) => call(operation, payload, actor);
   async function stagePhotos(campaignToken) {
