@@ -142,10 +142,10 @@ export function* photoUploadFlow(p, a, deps) {
     checkCampaign(current, deps);
     const maxUploads = Math.min(5000, Math.max(20, Number(current.max_submissions) * 10));
     if (staged >= maxUploads) throw new Error('PHOTO_UPLOAD_LIMIT');
-    yield {insert: {table: 'vc_photo_staging', row: {photo_id: photoId, campaign_id: current.campaign_id, slot: p.slot, storage_ref: item.storage_ref,
-      mime_type: item.mime_type, size_bytes: item.size_bytes, status: 'STAGED', created_at: deps.now(), used_at: ''}}};
     // the photos of one request go up TOGETHER (live proof 2026-12-01): two uploads may both create the counter row →
-    // DUPLICATE_KEY for the second; re-read the counters and add one again (a soft limit: a lost +1 under a race is fine)
+    // DUPLICATE_KEY for the second; re-read the counters and add one again (a soft limit: a lost +1 under a race is fine).
+    // The counter is written BEFORE the staging row (live proof: a failure after the row left a row whose file was trashed,
+    // and the photo audit failed): when anything fails here no staging row exists, only the file is trashed below.
     for (let attempt = 1; rateWrites.length; attempt++) {
       try { yield {writeMany: rateWrites}; break; }
       catch (e) {
@@ -153,6 +153,8 @@ export function* photoUploadFlow(p, a, deps) {
         rateWrites = rateCheck(buckets, yield {reads: rateReads(buckets)}, deps.now());
       }
     }
+    yield {insert: {table: 'vc_photo_staging', row: {photo_id: photoId, campaign_id: current.campaign_id, slot: p.slot, storage_ref: item.storage_ref,
+      mime_type: item.mime_type, size_bytes: item.size_bytes, status: 'STAGED', created_at: deps.now(), used_at: ''}}};
     return {photoId, slot: p.slot};
   } catch (e) {
     try { yield {mediaTrash: {ref: item.storage_ref}}; } catch { /* orphan needs operational reconciliation (housekeeping trashes it) */ }
