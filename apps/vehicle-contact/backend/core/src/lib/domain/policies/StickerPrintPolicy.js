@@ -5,6 +5,8 @@
 //                    size must be one)
 //   profiles         1–10 print-shop profiles (one per shop / material)
 //   defaultProfileId the profile the print page opens with
+//   logo             (owner 2026-12-02, design A approved) HEADER = the Police Region 6 badge at the top left of every sticker,
+//                    beside the plate (default) | NONE. Optional on input: a stored row or an older web app without it → HEADER.
 // Profile v2 (owner 2026-12-01, the shop's sample: "สติกเกอร์ต้องมีขอบสีดำหนาประมาณ 1 มม. ... แต่ละดวงจะอยู่ในเส้นกรอบ (frame)
 // ... margin (3 มม.), padding (2 มม.)", brief approved "อนุมัติตามที่เสนอ"):
 //   roll       rollWidthMm, maxLengthMm (length per file)
@@ -28,6 +30,7 @@ export const LINE_STYLES = Object.freeze(['SOLID', 'DASHED']);
 export const CORNERS = Object.freeze(['SQUARE', 'ROUND']);
 // where an (optional) cut path runs on the black border, which lies OUTSIDE the artwork
 export const CUT_POSITIONS = Object.freeze(['OUTER', 'CENTER']);
+export const LOGO_PLACEMENTS = Object.freeze(['HEADER', 'NONE']);
 // [min, max, step] — mm unless named otherwise
 export const PROFILE_RANGES = Object.freeze({
   rollWidthMm: [300, 1600, 1], maxLengthMm: [200, 5000, 1], marginMm: [0, 20, 0.5], paddingMm: [0, 10, 0.5], bleedMm: [0, 5, 0.5],
@@ -40,7 +43,7 @@ const DEFAULT_PROFILE = Object.freeze({id: 'roll-120', name: 'ม้วน 120 �
   cutLine: 'NONE', spotName: 'CutContour', lineStyle: 'SOLID', lineWidthPt: 0.25,
   frame: true, frameBorderMm: 0.25, frameHex: '#b0b8c4', frameRadiusMm: 5, frameCut: false,
   registrationMarks: false, pricePerSqm: null});
-export const STICKER_PRINT_DEFAULTS = Object.freeze({sizes: Object.freeze([5, 8, 10]), profiles: Object.freeze([DEFAULT_PROFILE]), defaultProfileId: DEFAULT_PROFILE.id});
+export const STICKER_PRINT_DEFAULTS = Object.freeze({sizes: Object.freeze([5, 8, 10]), profiles: Object.freeze([DEFAULT_PROFILE]), defaultProfileId: DEFAULT_PROFILE.id, logo: 'HEADER'});
 export const PROFILE_KEYS = Object.freeze(Object.keys(DEFAULT_PROFILE));
 
 const ID = /^[a-z0-9][a-z0-9-]{0,23}$/;
@@ -81,7 +84,9 @@ function parseProfile(p) {
 export function parseStickerPrint(value, usedSizes = []) {
   let v = value;
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { bad(); } }
-  exactKeys(v, ['sizes', 'profiles', 'defaultProfileId']);
+  if (isObj(v) && !Object.prototype.hasOwnProperty.call(v, 'logo')) v = {...v, logo: 'HEADER'}; // a row / web app before the logo
+  exactKeys(v, ['sizes', 'profiles', 'defaultProfileId', 'logo']);
+  const logo = oneOf(v.logo, LOGO_PLACEMENTS);
   const [lo, hi] = SIZE_RANGE;
   if (!Array.isArray(v.sizes) || !v.sizes.length || v.sizes.length > SIZES_MAX
     || v.sizes.some(s => !Number.isSafeInteger(s) || s < lo || s > hi) || new Set(v.sizes).size !== v.sizes.length) bad();
@@ -90,7 +95,7 @@ export function parseStickerPrint(value, usedSizes = []) {
   const profiles = v.profiles.map(parseProfile);
   if (new Set(profiles.map(p => p.id)).size !== profiles.length) bad();
   if (!profiles.some(p => p.id === v.defaultProfileId)) bad();
-  return Object.freeze({sizes: Object.freeze([...v.sizes].sort((a, b) => a - b)), profiles: Object.freeze(profiles), defaultProfileId: v.defaultProfileId});
+  return Object.freeze({sizes: Object.freeze([...v.sizes].sort((a, b) => a - b)), profiles: Object.freeze(profiles), defaultProfileId: v.defaultProfileId, logo});
 }
 // a v1 profile (gapMm; no border, frame or padding) → v2: the same cut spacing, no border, no frame — prints as before
 export function upgradeProfile(p) {
@@ -107,7 +112,7 @@ export function readStickerPrint(row) {
   } catch { return STICKER_PRINT_DEFAULTS; }
 }
 // one line for the audit row (no personal data in a print setting)
-export const stickerPrintSummary = s => `sizes=${s.sizes.join('/')};default=${s.defaultProfileId};` + s.profiles.map(p =>
+export const stickerPrintSummary = s => `sizes=${s.sizes.join('/')};default=${s.defaultProfileId};logo=${(s.logo || 'HEADER').toLowerCase()};` + s.profiles.map(p =>
   `${p.id}:${p.rollWidthMm}x${p.maxLengthMm},margin=${p.marginMm},pad=${p.paddingMm},${p.corner === 'ROUND' ? 'r=' + p.cornerRadiusMm : 'square'},`
   + `border=${p.borderMm}${p.borderMm ? p.borderHex : ''},`
   + (p.cutLine === 'NONE' ? 'cutpath=none' : `cut=${p.cutPosition.toLowerCase()},${p.cutLine === 'SPOT' ? 'spot=' + p.spotName : 'magenta'},${p.lineStyle.toLowerCase()} ${p.lineWidthPt}pt`)

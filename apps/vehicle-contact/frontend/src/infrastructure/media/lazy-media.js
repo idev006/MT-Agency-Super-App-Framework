@@ -29,12 +29,14 @@ export function preloadQrImageRenderer(schedule = globalThis.requestIdleCallback
 
 // VC-ADR-070 PR 3: the print-shop roll PDF (pdf-lib + the canvas face + the vector QR), loaded on the first press only
 export const lazyRollPdfBuilder = Object.freeze({
-  async build({ profile, layout, items, unitMark, title, link }) {
+  // logoUrl (owner 2026-12-02 design A): the badge, loaded once per file; '' = no badge
+  async build({ profile, layout, items, unitMark, title, link, logoUrl = '' }) {
     const [{ buildRollPdf }, { renderStickerFace }, { qrSvgPath }] = await Promise.all([import('./roll-pdf.js'), import('./sticker-face-canvas.js'), import('./qr-image.js')])
     const fontFamily = getComputedStyle(document.body).fontFamily
     const radiusMm = profile.corner === 'ROUND' ? profile.cornerRadiusMm : 0
+    const logo = logoUrl ? await createImageBitmap(await (await fetch(logoUrl)).blob()) : null
     return buildRollPdf({ profile, layout, title, byKey: new Map(items.map((x) => [x.vehicleId, x])),
-      face: (item) => renderStickerFace({ item, unitMark, fontFamily, radiusMm }), qr: (item) => qrSvgPath(link(item.token), { margin: 2 }) })
+      face: (item) => renderStickerFace({ item, unitMark, fontFamily, radiusMm, logo }), qr: (item) => qrSvgPath(link(item.token), { margin: 2 }) })
   },
 })
 
