@@ -397,6 +397,12 @@ if(isCli){
 
  function persistReport(){
   report.coverage=[...cases.covered].sort();
+  // 2026-12-02 (owner (ข)): the ids this run created — ids only, no personal data — so purge-live-suite-run.mjs deletes
+  // exactly these rows (and their children) after DATA_PROOF, never anything found by name
+  const s=cases.state;
+  report.created={tag,userIds:Object.values(s.users).map(u=>u.userId).filter(Boolean),organizationId:s.org?.organizationId||null,
+   campaignId:s.campaign?.campaignId||null,requestId:s.registration?.requestId||null,vehicleId:s.approved?.vehicleId||null,
+   changeId:s.change?.requestId||null};
   fs.mkdirSync('test-results',{recursive:true});
   fs.writeFileSync('test-results/p6vc-live-owner-dev-regression.json',JSON.stringify(report,null,2)+'\n');
  }

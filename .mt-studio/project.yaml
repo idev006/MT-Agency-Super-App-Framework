@@ -61,7 +61,8 @@ prove:
   live_suite:
     dir: apps/vehicle-contact/backend/gas
     command: "node scripts/run-live-api-suite.mjs --require-authenticated --require-data-proof"
-    gates: [P6VC_ALLOW_FIRESTORE_DEV_PROBE=RUN_SYNTHETIC_FIRESTORE_PROBE]
+    gates: [P6VC_ALLOW_FIRESTORE_DEV_PROBE=RUN_SYNTHETIC_FIRESTORE_PROBE, P6VC_ALLOW_OWNER_DEV_WRITES=RUN_SYNTHETIC_OWNER_DEV, P6VC_ALLOW_SUITE_PURGE=PURGE_SUITE_RUN_ROWS]
+    account: "P6VC_TEST_USERNAME / P6VC_TEST_PASSWORD = the dedicated suite account (SYSTEM_ADMIN + REGISTRATION_ADMIN, owner-created, password typed by the owner; owner 2026-12-02 option (ข)); the SUITE_PURGE stage deletes exactly the rows the run created (purge-live-suite-run.mjs, report.created ids) — owner standing approval 2026-12-02"
     target_env: "P6VC_API_BASE_URL and P6VC_GAS_EXEC_URL BOTH = https://p6vc-core-46858005337.asia-southeast3.run.app (the .env default is GAS /exec; one alone = CONFLICTING_API_BASE_URL)"
     background: true            # > 10 minutes
     expect: "LIVE_SUITE status PASS 112/112 (public 11, core gateway 14, authenticated 80 covering every op, DATA_PROOF 7 — the Worker stage was removed in W1, VC-ADR-056; 126 before); check LIVE_SUITE_TARGET line"
