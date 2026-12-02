@@ -28,7 +28,9 @@ export async function planPurge(created, list) {
     for (const userId of created.userIds || []) {
       const [u] = await list('vc_users', {user_id: userId});
       if (!u) continue; // already purged
-      if (!String(u.username || '').startsWith('p6vc_') || !String(u.username).endsWith('_' + created.tag)) return refuse('USER_NOT_SUITE:' + String(userId).slice(0, 8));
+      // the stored column is username_normalized (vc_users has no `username`)
+      const name = String(u.username_normalized || '');
+      if (!name.startsWith('p6vc_') || !name.endsWith('_' + created.tag)) return refuse('USER_NOT_SUITE:' + String(userId).slice(0, 8));
       for (const t of USER_CHILDREN) add(t, await list(t, {user_id: userId}));
       add('vc_users', [u]);
     }
