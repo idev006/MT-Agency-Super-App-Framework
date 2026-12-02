@@ -50,5 +50,8 @@ export function faceLayout(sizeCm, { logo = true } = {}) {
   })
 }
 
-export const plateLine = (plate, provinceName) => [plate, provinceName].filter(Boolean).join(' ')
+// owner 2026-12-02 "หมวดอักษรและเลขทะเบียนต้องเว้นวรรค": the letters, a space, then the number (กข1234 → กข 1234,
+// 1กก9999 → 1กก 9999); a plate already spaced, or without that shape, is only trimmed
+export const plateSpaced = (plate) => String(plate || '').trim().replace(/\s+/g, ' ').replace(/([ก-ฮ]) ?(\d)/, '$1 $2')
+export const plateLine = (plate, provinceName) => [plateSpaced(plate), provinceName].filter(Boolean).join(' ')
 export const levelLine = (label) => (label ? `ระดับ ${label}` : '')

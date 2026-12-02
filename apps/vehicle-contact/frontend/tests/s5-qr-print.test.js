@@ -51,7 +51,7 @@ describe('S5 QR link, export and print', () => {
   it('a sticker shows the QR, the plate, province, unit mark and short code', async () => {
     const html = await sheet([{ vehicleId: 'v1', plate: 'กข1234', province: '65', qrId: 'a1b2c3d4ffff', token: CODE, stickerCategory: 'NCO' }])
     expect(html).toContain('data:image/gif;base64,')
-    expect(html).toContain('กข1234')
+    expect(html).toContain('กข 1234') // owner 2026-12-02: letters, space, number
     expect(html).toContain('ตำรวจภูธรภาค 6')
     expect(html).toContain('A1B2C3D4')
   })
