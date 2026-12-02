@@ -5,8 +5,9 @@ import { computed, inject, onBeforeUnmount, ref } from 'vue'
 import FormDialog from '../../../components/common/FormDialog.vue'
 import QrRollSheet from './QrRollSheet.vue'
 import { LOGO_FILE } from '../../../domain/qr/sticker-logo.js'
+import { FACE_DPI } from '../../../domain/qr/sticker-design.js'
 import { layoutRoll } from '../../../domain/qr/roll-layout.js'
-import { cutStepText, fileStepText, paperText, pdfFileName, profileLabel, rollText } from '../../../domain/qr/print-texts.js'
+import { colourText, cutStepText, fileStepText, paperText, pdfFileName, profileLabel, rollText } from '../../../domain/qr/print-texts.js'
 import { stickerShortCode, vehicleQrLink } from '../../../domain/qr/vehicle-qr-link.js'
 import { qrGovernanceRepositoryKey } from '../../../application/qr/qr-governance-port.js'
 import { rollPdfKey } from '../../../application/qr/roll-pdf-port.js'
@@ -45,7 +46,7 @@ const summary = computed(() => {
 })
 const STATUS_TEXT = Object.freeze({ NO_STICKER_CATEGORY: 'ยังไม่กำหนดประเภทผู้ใช้รถ (สี/ขนาดสติกเกอร์)', REISSUE_NEEDED: 'QR นี้ออกก่อนระบบเก็บรหัส ต้องออก QR ใหม่ก่อนพิมพ์', NO_ACTIVE_QR: 'ยังไม่มี QR ที่ใช้งานอยู่', VEHICLE_NOT_ACTIVE: 'รถไม่อยู่ในสถานะใช้งาน', NOT_FOUND: 'ไม่พบรถ' })
 
-// VC-ADR-070 PR 3 / VC-ADR-076: the PDF built by the app — CMYK colours, vector QR, the cut line in the profile's spot colour
+// VC-ADR-070 PR 3 / VC-ADR-076: the PDF built by the app — CMYK vectors (QR, border; the colour layer only when not flattened), the face an RGB picture (colourText), the cut line in the profile's spot colour
 // (e.g. CutContour) when it has one, each face one opaque image (flatten); one file, or one per page (pagePerFile). pdf-lib
 // loads on this press only. Several files: the first downloads, every file gets its own link.
 const pdfPhase = ref('idle'), pdfFailure = ref(''), pdfFiles = ref([])
@@ -104,7 +105,7 @@ onBeforeUnmount(dropPdfFiles)
       </div>
     </div>
     <ol class="mb-3 list-decimal space-y-1 pl-5 text-sm" data-roll-steps>
-      <li>เลือก <strong>พิมพ์ที่</strong> (ร้านหรือเครื่องพิมพ์ของหน่วย ตั้งได้ที่หน้าตั้งค่าระบบ) แล้วกด <strong>ดาวน์โหลดไฟล์ PDF</strong> · {{ fileStepText(profile) }} สีเป็น CMYK QR เป็นเวกเตอร์ · พิมพ์ที่ไหนก็ได้สติกเกอร์หน้าตาเดียวกัน</li>
+      <li>เลือก <strong>พิมพ์ที่</strong> (ร้านหรือเครื่องพิมพ์ของหน่วย ตั้งได้ที่หน้าตั้งค่าระบบ) แล้วกด <strong>ดาวน์โหลดไฟล์ PDF</strong> · {{ fileStepText(profile) }} · <span data-colour-text>{{ colourText(profile, FACE_DPI) }}</span> · พิมพ์ที่ไหนก็ได้สติกเกอร์หน้าตาเดียวกัน</li>
       <li>{{ cutStepText(profile) }}</li>
       <li data-print-100><strong>สั่งพิมพ์ที่ขนาดจริง (มาตราส่วน 100% / Actual size)</strong> อย่าเลือก "พอดีหน้า" (Fit to page) ไม่อย่างนั้นสติกเกอร์จะเล็กลง</li>
       <li v-if="pdfFiles.length > 1" data-pdf-files>ได้ {{ pdfFiles.length }} ไฟล์ (ไฟล์แรกดาวน์โหลดแล้ว): <a v-for="x in pdfFiles" :key="x.name" class="link mr-3" :href="x.url" :download="x.name" :data-pdf-file="x.part">{{ x.page ? `หน้า ${x.page}/${x.pages}` : 'ทั้งหมด' }}{{ x.part === 'print' ? ' ไฟล์พิมพ์' : x.part === 'cut' ? ' ไฟล์ตัด' : '' }}</a></li>

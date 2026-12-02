@@ -1,7 +1,10 @@
 // VC-ADR-077: the print page's words moved to domain/qr/print-texts.js unchanged
 import { describe, expect, it } from 'vitest'
 import { CUTTER_PRESETS, STICKER_PRINT_DEFAULTS } from '../src/domain/qr/sticker-print.js'
-import { cutStepText, fileStepText, pdfFileName, profileLabel, rollText } from '../src/domain/qr/print-texts.js'
+import { colourText, cutStepText, fileStepText, pdfFileName, profileLabel, rollText } from '../src/domain/qr/print-texts.js'
+import { readFileSync } from 'node:fs'
+
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 
 const [roll, office] = STICKER_PRINT_DEFAULTS.profiles
 
@@ -19,6 +22,13 @@ describe('print page texts', () => {
     const press = { ...office, ...CUTTER_PRESETS.DIGITAL_PRESS, cutter: 'DIGITAL_PRESS' }
     expect(cutStepText(press)).toContain('สีพิเศษ CutContour')
     expect(cutStepText(press)).toContain('แยกไฟล์พิมพ์ (ไม่มีเส้นตัด) กับไฟล์ตัด')
+  })
+
+  it('PT-04 the colour words say what the file really holds (live check 2026-12-02: the face is an RGB picture)', () => {
+    expect(colourText(office, 600)).toBe('QR ขอบดำ และเส้นตัดเป็นเวกเตอร์ CMYK · หน้าสติกเกอร์เป็นภาพ RGB 600 dpi (ร้านแปลงเป็น CMYK เอง สีอาจต่างจากจอเล็กน้อย)')
+    expect(colourText({ ...office, flatten: false }, 600)).toMatch(/^สีพื้น QR ขอบดำ และเส้นตัดเป็นเวกเตอร์ CMYK · ลายบนสติกเกอร์เป็นภาพ RGB 600 dpi/)
+    expect(colourText(office, 600)).not.toMatch(/^สีเป็น CMYK/)
+    expect(read('../src/features/qr-governance/components/QrPrintSheetPanel.vue')).not.toContain('สีเป็น CMYK')
   })
 
   it('PT-03 the layout line and the PDF names', () => {
