@@ -22,11 +22,13 @@
 | [generated/CHANGE_CHECKLIST.md](generated/CHANGE_CHECKLIST.md) | (generated, CI-checked) ไฟล์ที่ต้องแตะเมื่อเพิ่ม operation + สิ่งที่ต้อง deploy |
 | [CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md](CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md) | ขั้นตอน release / rollback ของ Cloud Run |
 
-## 2. เอกสารทั้งหมด (164 ไฟล์)
+## 2. เอกสารทั้งหมด (165 ไฟล์)
 
 | เอกสาร | หมวด | อัปเดต (git) | วันที่ในไฟล์ | สถานะ / หมายเหตุ |
 |---|---|---|---|---|
 | [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-02 | 2026-12-02 |  |
+| [LIFECYCLE_DESIGN_BRIEF_20261202.md](LIFECYCLE_DESIGN_BRIEF_20261202.md) — บรีฟ: วงจรชีวิตของคำขอ รถ และรูปภาพ (ยังไม่เขียนโค้ด) | Reference | 2026-12-02 | 2026-12-02 |  |
+| [WORKFLOW_SOP_POLICY_REVIEW.md](WORKFLOW_SOP_POLICY_REVIEW.md) — P6 Vehicle Contact — Policy / Workflow / SOP Review | Plan / process | 2026-12-02 | 2026-12-02 |  |
 | [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-12-01 | 2026-11-29 |  |
 | [UAT_LIVE_ROLES_20261201.md](UAT_LIVE_ROLES_20261201.md) — UAT on the live system, role by role — plan for 1 Dec 2026 (VC-ADR-068 follow-up) | Standard / architecture | 2026-12-01 | 2027-03-01 |  |
 | [DATA_MODEL_ER_DIAGRAM_20261122.md](DATA_MODEL_ER_DIAGRAM_20261122.md) — P6 Vehicle Contact — Logical Data Model ER Diagram (DB-agnostic SSOT) | Requirements / design | 2026-11-30 | 2026-11-30 |  |
@@ -100,7 +102,6 @@
 | [SENIOR_THAI_LEGAL_COUNSEL_ROLE.md](SENIOR_THAI_LEGAL_COUNSEL_ROLE.md) — TOR — นิติกรอาวุโสด้านกฎหมายไทย กฎหมายคุ้มครองข้อมูลส่วนบุคคลและกฎหมายดิจิทัล | Standard / architecture | 2026-11-23 | 2026-11-16 |  |
 | [TEST_AND_DELIVERY.md](TEST_AND_DELIVERY.md) — Test, Acceptance & Rapid Delivery — MT Vehicle Contact v1.0 | Engineering reference | 2026-11-23 | 2026-11-16 | PROPOSED |
 | [TEST_AUTOMATION_INTEGRATION_DESIGN_20261123.md](TEST_AUTOMATION_INTEGRATION_DESIGN_20261123.md) — P6VC Test Automation + Integration Test Design (GAS + Firestore main engine) | Engineering reference | 2026-11-23 | 2026-11-23 | **Doc ID:** P6VC-QA-TEST-DESIGN-001 |
-| [WORKFLOW_SOP_POLICY_REVIEW.md](WORKFLOW_SOP_POLICY_REVIEW.md) — P6 Vehicle Contact — Policy / Workflow / SOP Review | Plan / process | 2026-11-23 | 2026-12-02 |  |
 | [BACKEND_FIRESTORE_INFRA_F4_EVIDENCE_20261122.md](BACKEND_FIRESTORE_INFRA_F4_EVIDENCE_20261122.md) — F4 (infra slice) — Firestore DEV provisioning + service account + connectivity read-back proof | Evidence | 2026-11-22 | 2026-11-22 |  |
 | [BACKEND_SCOPED_OPS_0_9_0_EVIDENCE_20261121.md](BACKEND_SCOPED_OPS_0_9_0_EVIDENCE_20261121.md) — P6 Vehicle Contact — Backend 0.9.0 scoped operations evidence | Evidence | 2026-11-22 | 2026-11-21 |  |
 | [C6_ADMIN_VEHICLE_REGISTRY_EVIDENCE_20261121.md](C6_ADMIN_VEHICLE_REGISTRY_EVIDENCE_20261121.md) — C6 — SYSTEM_ADMIN approved-vehicle registry (`vehicles.list`) | Evidence | 2026-11-22 | 2026-11-22 | SOURCE COMPLETE + TEST GREEN + **DEPLOYED LIVE (GAS Web App Version 48, `backendVersion 0. |
@@ -189,7 +190,7 @@
 | [SYSTEM_ANALYSIS_V2.md](SYSTEM_ANALYSIS_V2.md) — P6 Vehicle Contact — System Analysis & Design v2.0 | Reference | 2026-11-16 | 2026-10-31 |  |
 | [TEAM_UPSKILL_RESEARCH_2026-10-31.md](TEAM_UPSKILL_RESEARCH_2026-10-31.md) — MT Vehicle Contact — Team Upskill / Reskill Research | Engineering reference | 2026-11-16 | 2026-10-31 | **Research date:** 31 ตุลาคม 2569 |
 | [WORKFLOW_AND_MEDIA_PIPELINE.md](WORKFLOW_AND_MEDIA_PIPELINE.md) — MT Vehicle Contact v1.0 — Workflow & Photo Pipeline | Plan / process | 2026-11-16 | 2026-10-30 | PROPOSED / Implementation-ready design draft |
-| [LIFECYCLE_DESIGN_BRIEF_20261202.md](LIFECYCLE_DESIGN_BRIEF_20261202.md) — บรีฟ: วงจรชีวิตของคำขอ รถ และรูปภาพ (ยังไม่เขียนโค้ด) | Reference | — | 2026-12-02 |  |
+| [MASTER_PLAN_20261202.md](MASTER_PLAN_20261202.md) — แผนดำเนินการทั้งหมด (ฉบับทบทวนแล้ว) — 2026-12-02 | Plan / process | — | 2026-12-02 |  |
 
 ## 3. กติกาความสด (freshness rules)
 
