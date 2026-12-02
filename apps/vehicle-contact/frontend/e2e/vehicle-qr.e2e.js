@@ -30,7 +30,7 @@ test('QR print: pick vehicles → sheet with READY stickers, others listed with 
   const sticker = page.locator('.qr-print-area [data-sticker="v1"]')
   await expect(sticker).toContainText('กข1234')
   await expect(sticker).toContainText('ตำรวจภูธรภาค 6')
-  await expect(sticker.locator('img')).toBeVisible()
+  await expect(sticker.locator('img.qr-sticker__qr')).toBeVisible() // the QR (the badge is its own img since VC-ADR-074)
   await expect(page.getByText('2 คันพิมพ์ไม่ได้')).toBeVisible()
   await expect(page.getByText(/ต้องออก QR ใหม่ก่อนพิมพ์/)).toBeVisible()
   expect(api.calls.find((c) => c.op === 'qr.export').payload.vehicleIds.sort()).toEqual(['v1', 'v2', 'v3'])

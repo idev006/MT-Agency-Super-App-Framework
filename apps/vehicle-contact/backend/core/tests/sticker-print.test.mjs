@@ -83,3 +83,19 @@ test('SP-05 a stored v1 row (live since 0.9.91: gapMm, bleed, no border / frame)
   assertOk(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {sizes: [5, 8, 10], profiles: [got], defaultProfileId: 'roll-120'}}}), 'save v2');
   assert.equal(stored(h).profiles[0].marginMm, 3);
 });
+
+// owner 2026-12-02 (design A approved): the Police Region 6 badge at the top left of every sticker — a setting
+test('SP-06 logo: HEADER by default; a row or a web app without it → HEADER; NONE turns it off, audited; anything else refused', async () => {
+  assert.equal(STICKER_PRINT_DEFAULTS.logo, 'HEADER');
+  assert.equal(readStickerPrint({value: JSON.stringify(next)}).logo, 'HEADER', 'a stored row from before the logo keeps its profiles and gets HEADER');
+  assert.equal(readStickerPrint({value: JSON.stringify(next)}).profiles.length, 2);
+  const h = createAcceptanceHarness();
+  assert.equal(assertOk(assert, await h.as('sys', 'system.config.get', {}), 'get')[STICKER_PRINT_KEY].logo, 'HEADER');
+  assert.equal(assertOk(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: next}}), 'old shape')[STICKER_PRINT_KEY].logo, 'HEADER');
+  const off = assertOk(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, logo: 'NONE'}}}), 'none')[STICKER_PRINT_KEY];
+  assert.equal(off.logo, 'NONE'); assert.equal(stored(h).logo, 'NONE');
+  assert.match(h.read('vc_change_audit').filter(a => a.action === 'STICKER_PRINT_UPDATED').at(-1).redacted_summary, /logo=none/);
+  for (const bad of ['FOOTER', 'header', '', null, true])
+    assertError(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, logo: bad}}}), 'INVALID_REQUEST', String(bad));
+  assert.throws(() => parseStickerPrint({...next, logo: 'HEADER', extra: 1}), /INVALID_SETTING_VALUE/);
+});

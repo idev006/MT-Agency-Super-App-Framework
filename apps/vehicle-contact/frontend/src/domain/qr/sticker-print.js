@@ -23,7 +23,9 @@ const DEFAULT_PROFILE = Object.freeze({ id: 'roll-120', name: 'ม้วน 120 
   cutLine: 'NONE', spotName: 'CutContour', lineStyle: 'SOLID', lineWidthPt: 0.25,
   frame: true, frameBorderMm: 0.25, frameHex: '#b0b8c4', frameRadiusMm: 5, frameCut: false,
   registrationMarks: false, pricePerSqm: null })
-export const STICKER_PRINT_DEFAULTS = Object.freeze({ sizes: Object.freeze([5, 8, 10]), profiles: Object.freeze([DEFAULT_PROFILE]), defaultProfileId: DEFAULT_PROFILE.id })
+// owner 2026-12-02 (design A): the Police Region 6 badge at the top left of every sticker (HEADER, default) or none
+export const LOGO_PLACEMENTS = Object.freeze(['HEADER', 'NONE'])
+export const STICKER_PRINT_DEFAULTS = Object.freeze({ sizes: Object.freeze([5, 8, 10]), profiles: Object.freeze([DEFAULT_PROFILE]), defaultProfileId: DEFAULT_PROFILE.id, logo: 'HEADER' })
 export const PROFILE_KEYS = Object.freeze(Object.keys(DEFAULT_PROFILE))
 
 const ID = /^[a-z0-9][a-z0-9-]{0,23}$/
@@ -74,11 +76,12 @@ export function toStickerPrint(value) {
     sizes: Object.freeze([...value.sizes].sort((a, b) => a - b)),
     profiles: Object.freeze(profiles.map(pick)),
     defaultProfileId: profiles.some((p) => p.id === value.defaultProfileId) ? value.defaultProfileId : profiles[0].id,
+    logo: LOGO_PLACEMENTS.includes(value.logo) ? value.logo : 'HEADER', // an older backend has no logo field → HEADER
   })
 }
 // the value system.config.update takes
 export const stickerPrintPayload = (s) => ({
-  sizes: [...s.sizes], defaultProfileId: s.defaultProfileId,
+  sizes: [...s.sizes], defaultProfileId: s.defaultProfileId, logo: LOGO_PLACEMENTS.includes(s.logo) ? s.logo : 'HEADER',
   profiles: s.profiles.map((p) => Object.fromEntries(PROFILE_KEYS.map((k) => [k, p[k]]))),
 })
 export const newProfileId = (taken) => { let n = taken.length + 1; while (taken.includes(`shop-${n}`)) n++; return `shop-${n}` }

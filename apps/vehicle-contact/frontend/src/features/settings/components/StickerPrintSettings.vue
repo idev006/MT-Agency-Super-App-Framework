@@ -97,6 +97,16 @@ const bad = (k) => problems.value.includes(k)
       <div v-if="phase === 'error' || phase === 'uncertain' || phase === 'forbidden'" class="alert alert-error" role="alert"><span>{{ phase === 'uncertain' ? 'ไม่สามารถยืนยันผลการบันทึกได้ กรุณาโหลดหน้าใหม่' : errorText }}</span></div>
       <div v-else-if="phase === 'success'" class="alert alert-success" role="status" data-sticker-print-saved><span>บันทึกการตั้งค่าการพิมพ์สติกเกอร์แล้ว</span></div>
 
+      <div class="rounded-box border border-base-300 p-3" data-sticker-logo-setting>
+        <h3 class="font-semibold">โลโก้ตำรวจภูธรภาค 6 บนสติกเกอร์</h3>
+        <p class="text-sm text-base-content/80">ตราอยู่มุมซ้ายบนข้างทะเบียน ขนาด QR และทะเบียนเท่าเดิม พื้นสีเข้มมีขอบขาวรอบตราให้เห็นชัด</p>
+        <label class="mt-2 flex items-center gap-3">
+          <input class="toggle toggle-primary" type="checkbox" :checked="(value.logo || 'HEADER') === 'HEADER'" :disabled="!canManage || busy"
+            data-sticker-logo-toggle @change="emit('save', { ...value, logo: $event.target.checked ? 'HEADER' : 'NONE' })" />
+          <span class="font-semibold">{{ (value.logo || 'HEADER') === 'HEADER' ? 'พิมพ์โลโก้' : 'ไม่พิมพ์โลโก้' }}</span>
+        </label>
+      </div>
+
       <div class="rounded-box border border-base-300 p-3">
         <h3 class="font-semibold">ขนาดดวงที่ให้เลือก ({{ SIZE_RANGE[0] }}–{{ SIZE_RANGE[1] }} ซม. ไม่เกิน {{ SIZES_MAX }} ขนาด)</h3>
         <div class="mt-2 flex flex-wrap items-center gap-2" data-sticker-sizes>

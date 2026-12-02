@@ -9,6 +9,7 @@ import OperationalContextStrip from '../components/page/OperationalContextStrip.
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import QrStickerSheet from '../features/qr-governance/components/QrStickerSheet.vue'
 import QrRollSheet from '../features/qr-governance/components/QrRollSheet.vue'
+import { LOGO_FILE } from '../domain/qr/sticker-logo.js'
 import { STICKER_PRINT_DEFAULTS } from '../domain/qr/sticker-print.js'
 import { layoutRoll } from '../domain/qr/roll-layout.js'
 import { stickerShortCode, vehicleQrLink } from '../domain/qr/vehicle-qr-link.js'
@@ -151,7 +152,7 @@ async function downloadRollPdf() {
   try {
     if (!rollPdf) throw Object.assign(new Error('ROLL_PDF_NOT_AVAILABLE'), { code: 'ROLL_PDF_NOT_AVAILABLE' })
     const items = rollItems.value.map((x) => ({ ...x, provinceName: provinceLabel(x.province) || x.province, shortCode: stickerShortCode(x.qrId) }))
-    const bytes = await rollPdf.build({ profile: profile.value, layout: roll.value, items, unitMark: 'ตำรวจภูธรภาค 6',
+    const bytes = await rollPdf.build({ profile: profile.value, layout: roll.value, items, unitMark: 'ตำรวจภูธรภาค 6', logoUrl: stickerPrint.value.logo === 'HEADER' ? `${import.meta.env.BASE_URL}${LOGO_FILE}` : '',
       title: `P6 stickers ${profile.value.name}`, link: (token) => vehicleQrLink(token) })
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
     const a = Object.assign(document.createElement('a'), { href: url, download: `p6-stickers-${profile.value.id}-${new Date().toISOString().slice(0, 10)}.pdf` })
@@ -288,8 +289,8 @@ onBeforeUnmount(() => { results.value = [] }) // codes never outlive the page
       <p v-if="ready.length" class="mb-3 text-sm print:hidden" data-sheet-layout>{{ mode === 'roll' ? rollText : layout }}</p>
       <div v-if="mode === 'roll' && roll.unfit.length" class="alert alert-warning mb-3 print:hidden" role="status">{{ roll.unfit.length }} ดวงใหญ่เกินม้วนหรือความยาวต่อไฟล์ของร้านนี้ ไม่อยู่ในไฟล์</div>
       <div class="qr-print-area overflow-x-auto rounded-box bg-white p-4" tabindex="0" role="region" aria-label="ตัวอย่างแผ่นพิมพ์ (เลื่อนดูได้)">
-        <QrRollSheet v-if="mode === 'roll'" :items="rollItems" :profile="profile" :scale="0.2" page-id="qr-roll-preview" />
-        <QrStickerSheet v-else :items="ready" :mode="mode" :size-mode="sizeMode" :paper="paper" />
+        <QrRollSheet v-if="mode === 'roll'" :items="rollItems" :profile="profile" :logo="stickerPrint.logo" :scale="0.2" page-id="qr-roll-preview" />
+        <QrStickerSheet v-else :items="ready" :mode="mode" :size-mode="sizeMode" :paper="paper" :logo="stickerPrint.logo" />
       </div>
       <FormDialog :open="confirmPrinted" title="พิมพ์เรียบร้อยแล้วหรือยัง" @close="confirmPrinted = false">
         <div class="grid gap-3">
@@ -301,7 +302,7 @@ onBeforeUnmount(() => { results.value = [] }) // codes never outlive the page
           </div>
         </div>
       </FormDialog>
-      <Teleport to="body"><div class="qr-print-root"><QrRollSheet v-if="mode === 'roll'" :items="rollItems" :profile="profile" page-id="qr-roll" /><QrStickerSheet v-else :items="ready" :mode="mode" :size-mode="sizeMode" :paper="paper" /></div></Teleport>
+      <Teleport to="body"><div class="qr-print-root"><QrRollSheet v-if="mode === 'roll'" :items="rollItems" :profile="profile" :logo="stickerPrint.logo" page-id="qr-roll" /><QrStickerSheet v-else :items="ready" :mode="mode" :size-mode="sizeMode" :paper="paper" :logo="stickerPrint.logo" /></div></Teleport>
     </section>
   </PageTemplateComponent>
 </template>
