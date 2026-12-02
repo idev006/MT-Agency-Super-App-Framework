@@ -9,6 +9,7 @@
 // that changed are written in one store.sequence (all or nothing).
 import {PHOTO_POLICY_KEY, parsePhotoPolicy, readPhotoPolicy} from '../../domain/policies/PhotoPolicy.js';
 import {REJECTED_DAYS_KEY, parseRejectedDays, readRejectedDays} from '../../domain/policies/RejectedRetentionPolicy.js';
+import {DATA_LIFECYCLE_KEY, parseDataLifecycle, readDataLifecycle, dataLifecycleSummary} from '../../domain/policies/DataLifecyclePolicy.js';
 import {LIMITS_KEY, parseLimits, readLimits} from '../../domain/policies/LifecyclePolicy.js';
 import {STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint, stickerPrintSummary} from '../../domain/policies/StickerPrintPolicy.js';
 import {loadStickerCategories} from '../../domain/policies/StickerCategoryPolicy.js';
@@ -114,6 +115,16 @@ export const stickerPrintSettings = () => ({
 });
 
 // VC-ADR-071: the public registration path (switch, limits per IP, the notice on the form). System admin, audited before -> after.
+// VC-ADR-073 PR 1: the data lifecycle (pending requests expire; OFF by default). Audited before → after.
+export const dataLifecycleSettings = () => ({
+  keys: [DATA_LIFECYCLE_KEY],
+  view: store => ({[DATA_LIFECYCLE_KEY]: readDataLifecycle(store.one('vc_settings', {key: DATA_LIFECYCLE_KEY}))}),
+  prepare(values, store) {
+    const next = parseDataLifecycle(values[DATA_LIFECYCLE_KEY]), before = readDataLifecycle(store.one('vc_settings', {key: DATA_LIFECYCLE_KEY}));
+    return {rows: [[DATA_LIFECYCLE_KEY, JSON.stringify(next)]], audit: {action: 'DATA_LIFECYCLE_UPDATED', summary: `DATA_LIFECYCLE_UPDATED ${dataLifecycleSummary(before)} -> ${dataLifecycleSummary(next)}`}};
+  }
+});
+
 export const publicRegistrationSettings = () => ({
   keys: [PUBLIC_REGISTRATION_KEY],
   view: store => ({[PUBLIC_REGISTRATION_KEY]: readPublicRegistration(store.one('vc_settings', {key: PUBLIC_REGISTRATION_KEY}))}),

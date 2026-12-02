@@ -976,7 +976,7 @@
         "PUB-E2E-03"
       ],
       "pre": "A receipt code from a submit and the last 4 digits of the primary contact phone given in the request.",
-      "success": "Returns the status only (PENDING / APPROVED / REJECTED + the reject reason code, the dates); no personal data.",
+      "success": "Returns the status only (PENDING / APPROVED / REJECTED + the reject reason code / EXPIRED, the dates); no personal data.",
       "failure": "Malformed input INVALID_REQUEST; unknown receipt or wrong phone digits give the same RECEIPT_NOT_FOUND (no oracle); over the per-IP lookup limit RATE_LIMITED; a rejected request deleted after its retention days is RECEIPT_NOT_FOUND.",
       "tables": [
         "vc_registration_requests",

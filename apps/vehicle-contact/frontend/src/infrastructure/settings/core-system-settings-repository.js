@@ -3,6 +3,7 @@ import { toLogCounts, toLogPolicy } from '../../domain/settings/log-policy.js'
 import { toPhotoPolicy } from '../../domain/media/photo-policy.js'
 import { toSystemLifecycle } from '../../domain/settings/system-lifecycle.js'
 import { toRejectedDays } from '../../domain/settings/rejected-retention.js'
+import { DATA_LIFECYCLE_KEY, toDataLifecycle } from '../../domain/settings/data-lifecycle.js'
 import { LIFECYCLE_LIMITS_KEY, toLifecycleLimits } from '../../domain/settings/lifecycle-limits.js'
 import { STICKER_PRINT_KEY, stickerPrintPayload, toStickerPrint } from '../../domain/qr/sticker-print.js'
 import { PUBLIC_REGISTRATION_KEY, toPublicRegistration } from '../../domain/settings/public-registration.js'
@@ -39,6 +40,8 @@ function mapSettings(value) {
     systemLifecycle: toSystemLifecycle(value.systemLifecycle),
     // VC-ADR-065: days a rejected request is kept (backend ≥0.9.81; null before that → the card is hidden)
     rejectedRequestDays: toRejectedDays(value.rejected_request_days),
+    // VC-ADR-073: pending requests expire (backend ≥0.9.104; null before that → the card is hidden)
+    dataLifecycle: toDataLifecycle(value[DATA_LIFECYCLE_KEY]),
     // VC-ADR-068: the Init press limits (backend ≥0.9.89; null before that → the card is hidden)
     lifecycleLimits: toLifecycleLimits(value[LIFECYCLE_LIMITS_KEY]),
     // VC-ADR-070: sticker sizes + print-shop profiles (backend ≥0.9.91; null before that → the card is hidden)
@@ -105,6 +108,11 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
     async updatePublicRegistration({ value, signal }) {
       const { enabled, perIpPerHour, perIpPerDay, noticeText } = value
       const response = await callOperation('system.config.update', { values: { [PUBLIC_REGISTRATION_KEY]: { enabled, perIpPerHour, perIpPerDay, noticeText } } }, { signal })
+      return { settings: mapSettings(response.data), requestId: response.requestId }
+    },
+    async updateDataLifecycle({ value, signal }) {
+      const { pendingExpireEnabled, pendingExpireDays } = value
+      const response = await callOperation('system.config.update', { values: { [DATA_LIFECYCLE_KEY]: { pendingExpireEnabled, pendingExpireDays } } }, { signal })
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateRejectedDays({ days, signal }) {

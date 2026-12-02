@@ -3,6 +3,8 @@
 import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
 import {drivePhotoHousekeepingFlow} from '../lib/application/flows/DrivePhotoHousekeepingFlow.js';
 import {drivePhotoAuditFlow} from '../lib/application/flows/DrivePhotoAuditFlow.js';
+import {pendingExpiryFlow} from '../lib/application/flows/RequestLifecycleFlow.js';
+import {randomBytes} from 'node:crypto';
 import {runReferenceSeedJob} from './reference-seed.mjs';
 import {runAdminTool} from './admin-tools.mjs';
 import {runSystemInit} from '../use-cases/system-init.mjs';
@@ -36,9 +38,13 @@ export async function runLifecycleWithFacade({store, media, lifecycle}) {
 
 // name -> ({store, media, apply, nowMs}) -> report
 export const JOBS = Object.freeze({
-  // daily: abandoned uploads + unreferenced files of the photo folder to the Drive trash (30-day undo)
-  'drive-photo-housekeeping': ({store, media, apply = false, nowMs = Date.now()}) =>
-    runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store, media}),
+  // daily: (VC-ADR-073) pending requests of long-closed campaigns expire — counted only while the setting is off — then
+  // abandoned uploads + unreferenced files of the photo folder to the Drive trash (30-day undo)
+  'drive-photo-housekeeping': async ({store, media, apply = false, nowMs = Date.now(), id = () => randomBytes(32).toString('hex')}) => {
+    const requestExpiry = await runFlowAsync(pendingExpiryFlow({apply, nowMs, id}), {store});
+    const photos = await runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store, media});
+    return {...photos, requestExpiry, status: photos.status === 'PASS' && requestExpiry.status === 'PASS' ? 'PASS' : 'PARTIAL'};
+  },
   // on demand, read-only: Firestore photo rows <-> files in the Drive photo folder (L4 SSOT file proof)
   'drive-photo-audit': ({store, media}) => runFlowAsync(drivePhotoAuditFlow(), {store, media}),
   // Manual only. The checksum approval is never printed by the job runner.

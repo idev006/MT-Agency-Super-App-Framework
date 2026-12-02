@@ -32,6 +32,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   let stickerPrint = STICKER_PRINT_DEFAULTS
   let publicRegistration = { ...PUBLIC_DEFAULTS }
   const publicRequests = []
+  let dataLifecycle = { pendingExpireEnabled: false, pendingExpireDays: 30 }
   let uploads = 0
   const PUBLIC_REFERENCES = { mode: 'ADVISORY', version: 'ref-e2e', organizations: [{ code: 'org-1', label: 'สภ.เมืองนครราชสีมา' }],
     lists: { provinces: [{ code: '30', label: 'นครราชสีมา' }], plateTypes: [{ code: 'PRIVATE', label: 'รถส่วนบุคคล' }], vehicleTypes: [{ code: 'SEDAN', label: 'รถเก๋ง' }],
@@ -119,7 +120,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       else if (p.state) rows = rows.filter((c) => c.state === p.state)
       return page(rows, p)
     },
-    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration }),
+    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle }),
     'system.config.update': (p) => {
       if (p.values?.sticker_categories) stickerConfig = p.values.sticker_categories.map((c) => ({ ...c, hex: c.hex.toLowerCase() }))
       if (p.values?.log_policy) { try { logPolicy = parseLogPolicy(p.values.log_policy) } catch (e) { return { error: e.message } } }
@@ -130,8 +131,12 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       if (p.values && 'lifecycle_limits' in p.values) { try { lifecycleLimits = { ...parseLimits(p.values.lifecycle_limits) } } catch { return { error: 'INVALID_REQUEST' } } }
       if (p.values && 'public_registration' in p.values) { try { publicRegistration = { ...parsePublicRegistration(p.values.public_registration) } } catch { return { error: 'INVALID_REQUEST' } } }
       if (p.values && 'sticker_print' in p.values) { try { stickerPrint = parseStickerPrint(p.values.sticker_print, [...new Set(stickerConfig.filter((c) => c.active).map((c) => c.size))]) } catch { return { error: 'INVALID_REQUEST' } } }
+      // VC-ADR-073: the data lifecycle (pending requests expire), same ranges as the server
+      if (p.values && 'data_lifecycle' in p.values) { const v = p.values.data_lifecycle
+        if (!v || typeof v.pendingExpireEnabled !== 'boolean' || !Number.isSafeInteger(v.pendingExpireDays) || v.pendingExpireDays < 7 || v.pendingExpireDays > 365 || Object.keys(v).length !== 2) return { error: 'INVALID_REQUEST' }
+        dataLifecycle = { pendingExpireEnabled: v.pendingExpireEnabled, pendingExpireDays: v.pendingExpireDays } }
       if (p.values && 'rejected_request_days' in p.values) { try { rejectedDays = parseRejectedDays(p.values.rejected_request_days) } catch { return { error: 'INVALID_REQUEST' } } }
-      return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration }
+      return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle }
     },
     // VC-ADR-039 system reset (mock: counts from the mock data; execute empties the vehicle list)
     'system.mode': () => ({ mode: life.mode }),
@@ -226,7 +231,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     'registrations.status': (p) => {
       const n = publicRequests.findIndex((_, i) => 'P6-7K3Q-9' + 'ABCDEFGH'[i] === p.receiptCode)
       if (n < 0 || p.phoneLast4 !== '5678') return { error: 'RECEIPT_NOT_FOUND' }
-      return { receiptCode: p.receiptCode, status: 'PENDING', submittedAt: at(0).slice(0, 10), reviewedAt: '' }
+      return { receiptCode: p.receiptCode, status: publicRequests[n].status || 'PENDING', submittedAt: at(0).slice(0, 10), reviewedAt: publicRequests[n].status ? at(0).slice(0, 10) : '' }
     },
     'registrations.submit': (p, b) => {
       if (!b.sessionToken && !publicRegistration.enabled) return { error: 'CAMPAIGN_INVALID' }

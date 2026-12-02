@@ -12,6 +12,7 @@ import SystemLifecycleCards from '../features/settings/components/SystemLifecycl
 import LogPolicySettings from '../features/settings/components/LogPolicySettings.vue'
 import PhotoPolicySettings from '../features/settings/components/PhotoPolicySettings.vue'
 import RejectedRetentionSettings from '../features/settings/components/RejectedRetentionSettings.vue'
+import DataLifecycleSettings from '../features/settings/components/DataLifecycleSettings.vue'
 import SystemLifecyclePanel from '../features/settings/components/SystemLifecyclePanel.vue'
 import LifecycleLimitsSettings from '../features/settings/components/LifecycleLimitsSettings.vue'
 import StickerPrintSettings from '../features/settings/components/StickerPrintSettings.vue'
@@ -43,6 +44,7 @@ async function saveStickers(list, done) { if (await systemSettings.saveStickerCa
 async function saveLogPolicy(list, done) { if (await systemSettings.saveLogPolicy(list)) done() }
 async function savePhotoPolicy(policy) { await systemSettings.savePhotoPolicy(policy) }
 async function saveRejectedDays(days) { await systemSettings.saveRejectedDays(days) }
+async function saveDataLifecycle(value) { await systemSettings.saveDataLifecycle(value) }
 // VC-ADR-068: the press-limits card only for the data owner (known once the lifecycle panel's owner check answers)
 const isDataOwner = ref(false)
 async function saveLifecycleLimits(limits) { await systemSettings.saveLifecycleLimits(limits) }
@@ -86,6 +88,8 @@ const usedSizes = computed(() => [...new Set((systemSettings.settings.value?.sti
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.logPhase.value" :failure-code="systemSettings.logFailure.value?.code || ''" @save="saveLogPolicy" />
       <RejectedRetentionSettings v-if="systemSettings.settings.value?.rejectedRequestDays" class="mt-6" :days="systemSettings.settings.value.rejectedRequestDays"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.rejectedPhase.value" :failure-code="systemSettings.rejectedFailure.value?.code || ''" @save="saveRejectedDays" />
+      <DataLifecycleSettings v-if="systemSettings.settings.value?.dataLifecycle" class="mt-6" :value="systemSettings.settings.value.dataLifecycle" :rejected-days="systemSettings.settings.value.rejectedRequestDays || 90"
+        :can-manage="systemSettings.canManage.value" :phase="systemSettings.lifecyclePhase.value" :failure-code="systemSettings.lifecycleFailure.value?.code || ''" @save="saveDataLifecycle" />
       </div>
       <div v-show="tab === 'data'" id="settings-panel-data" role="tabpanel" aria-labelledby="settings-tab-data">
       <SystemLifecyclePanel v-if="lifecycleRepository && systemSettings.canManage.value" class="mb-6" :repository="lifecycleRepository" @access="isDataOwner = $event === 'owner'" />
