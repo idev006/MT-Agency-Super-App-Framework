@@ -16,8 +16,8 @@ const MAX_MEDIA_BODY = 8 * 1024 * 1024, MAX_BODY = 32768, MAX_MEDIA_PAYLOAD = 7_
 // arrays are small except where the API takes a list (backend QR_EXPORT_MAX 100, STICKER_CATEGORY_MAX 20)
 const ARRAY_MAX = {'qr.export': 100, 'qr.markPrinted': 100, 'system.config.update': 20};
 // nesting / keys per object: 3 levels and 10 keys by default; the settings update (system admin only, every value checked by
-// its settings entry) carries the print-shop profiles — values.sticker_print.profiles[i].field = 4 levels, 27 keys (VC-ADR-076 profile v3: + media, paper, orientation, edgeMm)
-const SHAPE = {'system.config.update': {depth: 4, keys: 30}};
+// its settings entry) carries the print-shop profiles — values.sticker_print.profiles[i].field = 4 levels, 31 keys (VC-ADR-076 profile v3: + media, paper, orientation, edgeMm, cutter, flatten, pagePerFile, separateCutFile)
+const SHAPE = {'system.config.update': {depth: 4, keys: 34}};
 const DEFAULT_SHAPE = {depth: 3, keys: 10};
 const HEX64 = /^[0-9a-f]{64}$/i;
 export const OPTIONAL_SESSION = new Set(['campaigns.validate', 'photos.upload', 'registrations.submit']);

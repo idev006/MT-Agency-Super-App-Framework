@@ -10,13 +10,17 @@
 //                (frameBorderMm, frameHex, frameRadiusMm) counts in the box; padding = the frame's inner edge → the sticker's
 //                black border; margin = frame → frame. Frame box = artwork + 2 × (black border + padding + frame border).
 //                Rows run across the roll width; each size starts a new row (biggest first); a new file starts past maxLengthMm
-//   edge         a margin round the file for the cutter (and its registration marks when asked)
+//   edge         a margin round the file for the cutter (and its registration marks when asked): the profile's edgeMm
+//                (v3; a roll 5 mm as always, an office printer ~8 mm)
+// VC-ADR-076: one layout wherever it is printed. A SHEET profile (paper A0–A5) is laid out the same way; its pages are the
+// paper's full size (a roll file is as long as its content).
 // Pure: no DOM. The print sheet and the app PDF draw exactly these positions; the page shows area and cost from them.
-export const EDGE_MM = 5
+export const EDGE_MM = 5 // a profile without edgeMm (v2)
 export const MARK_MM = 5 // registration mark size
 export const MARK_ZONE_MM = 12 // room the marks take at the edge (mark + clear space)
 
-export const marginOf = (p) => EDGE_MM + (p.registrationMarks ? MARK_ZONE_MM : 0)
+export const edgeOf = (p) => (typeof p.edgeMm === 'number' ? p.edgeMm : EDGE_MM)
+export const marginOf = (p) => edgeOf(p) + (p.registrationMarks ? MARK_ZONE_MM : 0)
 const border = (p) => (p.borderMm > 0 ? p.borderMm : 0)
 const frameBorder = (p) => (p.frame ? p.frameBorderMm : 0)
 const insetOf = (p) => border(p) + p.paddingMm + frameBorder(p) // the frame's outer edge → the artwork
@@ -54,7 +58,7 @@ export function layoutRoll(profile, items) {
       if (!file || y + box + m > maxLen) newFile()
       list.slice(i, i + cols).forEach((x, c) => file.cells.push({ key: x.key, size, x: m + c * (box + gap) + inset, y: y + inset }))
       y += box + gap
-      file.lengthMm = Math.ceil(y - gap + m)
+      file.lengthMm = profile.media === 'SHEET' ? maxLen : Math.ceil(y - gap + m) // a sheet page = the whole paper
     }
   }
   const areaSqm = files.reduce((a, f) => a + (f.widthMm * f.lengthMm) / 1e6, 0)

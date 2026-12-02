@@ -41,9 +41,33 @@ export const MEDIA = Object.freeze(['ROLL', 'SHEET']);
 export const ORIENTATIONS = Object.freeze(['PORTRAIT', 'LANDSCAPE']);
 // ISO 216 paper sizes, mm (portrait: width × height)
 export const PAPERS = Object.freeze({A0: Object.freeze([841, 1189]), A1: Object.freeze([594, 841]), A2: Object.freeze([420, 594]),
-  A3: Object.freeze([297, 420]), A4: Object.freeze([210, 297]), A5: Object.freeze([148, 210])});
-export const paperMm = (paper, orientation) => { const [w, h] = PAPERS[paper]; return orientation === 'LANDSCAPE' ? [h, w] : [w, h]; };
+  A3: Object.freeze([297, 420]), A4: Object.freeze([210, 297]), A5: Object.freeze([148, 210]),
+  // digital presses (e.g. Konica Minolta AccurioPress, owner 2026-12-02): SRA3 and 13 × 19 in (SRA3+)
+  SRA3: Object.freeze([320, 450]), SRA3PLUS: Object.freeze([330, 483])});
+// CUSTOM: a sheet of any size the shop gives (a press's long sheet, e.g. 330 × 1300 mm) — width × length typed, in these ranges
+export const CUSTOM_PAPER = 'CUSTOM';
+export const PAPER_NAMES = Object.freeze([...Object.keys(PAPERS), CUSTOM_PAPER]);
+export const CUSTOM_SHEET_RANGES = Object.freeze({rollWidthMm: [100, 1600, 1], maxLengthMm: [100, 5000, 1]});
+export const paperMm = (paper, orientation) => { if (!PAPERS[paper]) return [NaN, NaN]; const [w, h] = PAPERS[paper]; return orientation === 'LANDSCAPE' ? [h, w] : [w, h]; };
 export const ROLL_EDGE_MM = 5; // the edge a roll file always had (v2)
+// VC-ADR-076 (owner 2026-12-02 "เตรียมไว้ดีกว่า จะได้ไม่ต้อง build บ่อยๆ"): the shop's cutter software. A preset only FILLS the
+// fields below in the form (the admin can still change each one); the profile keeps which one it came from. Names checked in
+// the makers' manuals (Roland VersaWorks: "CutContour", case-sensitive; Mimaki RasterLink: prefix "CutContour", one page per
+// print & cut job; Summa GoSign: "Thru-cut" / "Kiss-cut"; Onyx / Flexi / Graphtec RIPs: "CutContour" by default) — confirm
+// with each shop's test print. Registration marks: off (the cutter software adds its own). flatten: the face + picture as ONE
+// opaque image (no transparency in the PDF — some RIPs refuse it).
+// DIGITAL_PRESS: a sheet press (e.g. Konica Minolta AccurioPress C84hc) + a separate cutter — the cut path goes in its OWN file
+// (separateCutFile), so the press never prints the cut colour (its alternate is 100 % magenta).
+export const CUTTERS = Object.freeze(['GENERIC', 'ROLAND', 'MIMAKI', 'SUMMA', 'GRAPHTEC', 'FLEXI', 'DIGITAL_PRESS']);
+export const CUTTER_PRESETS = Object.freeze({
+  GENERIC: Object.freeze({cutLine: 'NONE', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: false}),
+  ROLAND: Object.freeze({cutLine: 'SPOT', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: false}),
+  MIMAKI: Object.freeze({cutLine: 'SPOT', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: true, separateCutFile: false}),
+  SUMMA: Object.freeze({cutLine: 'SPOT', spotName: 'Kiss-cut', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: false}),
+  GRAPHTEC: Object.freeze({cutLine: 'SPOT', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: false}),
+  FLEXI: Object.freeze({cutLine: 'SPOT', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: false}),
+  DIGITAL_PRESS: Object.freeze({cutLine: 'SPOT', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: true})
+});
 // [min, max, step] — mm unless named otherwise
 export const PROFILE_RANGES = Object.freeze({
   rollWidthMm: [300, 1600, 1], maxLengthMm: [200, 5000, 1], marginMm: [0, 20, 0.5], paddingMm: [0, 10, 0.5], bleedMm: [0, 5, 0.5],
@@ -56,7 +80,8 @@ const DEFAULT_PROFILE = Object.freeze({id: 'roll-120', name: 'ม้วน 120 �
   cutLine: 'NONE', spotName: 'CutContour', lineStyle: 'SOLID', lineWidthPt: 0.25,
   frame: true, frameBorderMm: 0.25, frameHex: '#b0b8c4', frameRadiusMm: 5, frameCut: false,
   registrationMarks: false, pricePerSqm: null,
-  media: 'ROLL', paper: 'A4', orientation: 'PORTRAIT', edgeMm: ROLL_EDGE_MM});
+  media: 'ROLL', paper: 'A4', orientation: 'PORTRAIT', edgeMm: ROLL_EDGE_MM,
+  cutter: 'GENERIC', flatten: true, pagePerFile: false, separateCutFile: false});
 // the office printer (VC-ADR-076): the same sticker layout as the shop's roll, on A4, with the edge office printers leave
 const OFFICE_PROFILE = Object.freeze({...DEFAULT_PROFILE, id: 'office-a4', name: 'พิมพ์เอง A4', media: 'SHEET', paper: 'A4', orientation: 'PORTRAIT',
   rollWidthMm: 210, maxLengthMm: 297, edgeMm: 8});
@@ -81,11 +106,12 @@ function parseProfile(input) {
   const p = isObj(input) && Object.prototype.hasOwnProperty.call(input, 'gapMm') ? input : upgradeProfile(input);
   exactKeys(p, PROFILE_KEYS);
   const r = PROFILE_RANGES;
-  const media = oneOf(p.media, MEDIA), paper = oneOf(p.paper, Object.keys(PAPERS)), orientation = oneOf(p.orientation, ORIENTATIONS);
-  const [sheetW, sheetH] = paperMm(paper, orientation);
+  const media = oneOf(p.media, MEDIA), paper = oneOf(p.paper, PAPER_NAMES), orientation = oneOf(p.orientation, ORIENTATIONS);
+  const custom = media === 'SHEET' && paper === CUSTOM_PAPER;
+  const [sheetW, sheetH] = custom ? [num(p.rollWidthMm, CUSTOM_SHEET_RANGES.rollWidthMm), num(p.maxLengthMm, CUSTOM_SHEET_RANGES.maxLengthMm)] : paperMm(paper, orientation);
   const out = {
     id: typeof p.id === 'string' && ID.test(p.id) ? p.id : bad(), name: text(p.name, 40),
-    // a sheet's width / length ARE the paper's (whatever was sent); a roll's are typed and checked
+    // a sheet's width / length ARE the paper's (whatever was sent; CUSTOM: typed, CUSTOM_SHEET_RANGES); a roll's are typed and checked
     rollWidthMm: media === 'SHEET' ? sheetW : num(p.rollWidthMm, r.rollWidthMm), maxLengthMm: media === 'SHEET' ? sheetH : num(p.maxLengthMm, r.maxLengthMm),
     marginMm: num(p.marginMm, r.marginMm), paddingMm: num(p.paddingMm, r.paddingMm), bleedMm: num(p.bleedMm, r.bleedMm),
     corner: oneOf(p.corner, CORNERS), cornerRadiusMm: num(p.cornerRadiusMm, r.cornerRadiusMm),
@@ -96,7 +122,8 @@ function parseProfile(input) {
     frameCut: bool(p.frameCut),
     registrationMarks: bool(p.registrationMarks),
     pricePerSqm: p.pricePerSqm === null ? null : num(p.pricePerSqm, r.pricePerSqm),
-    media, paper, orientation, edgeMm: num(p.edgeMm, r.edgeMm)
+    media, paper, orientation, edgeMm: num(p.edgeMm, r.edgeMm),
+    cutter: oneOf(p.cutter, CUTTERS), flatten: bool(p.flatten), pagePerFile: bool(p.pagePerFile), separateCutFile: bool(p.separateCutFile)
   };
   if (out.corner === 'SQUARE' && out.cornerRadiusMm !== 0) bad(); // a square corner has no radius
   if (out.frameCut && !out.frame) bad(); // the cutter cannot follow a frame that is not there
@@ -122,7 +149,7 @@ export function parseStickerPrint(value, usedSizes = []) {
 }
 // a v1 profile (gapMm; no border, frame or padding) → v2: the same cut spacing, no border, no frame — prints as before;
 // a v2 profile (no media) → v3: a ROLL with the 5 mm edge it always had — prints exactly as before
-const V3_KEYS = ['media', 'paper', 'orientation', 'edgeMm'];
+const V3_KEYS = ['media', 'paper', 'orientation', 'edgeMm'], OUTPUT_KEYS = ['cutter', 'flatten', 'pagePerFile', 'separateCutFile'];
 export function upgradeProfile(p) {
   if (!isObj(p)) return p;
   let out = p;
@@ -131,6 +158,8 @@ export function upgradeProfile(p) {
     out = {...DEFAULT_PROFILE, ...rest, marginMm: gapMm, paddingMm: 0, borderMm: 0, frame: false, frameCut: false};
   }
   if (V3_KEYS.every(k => !Object.prototype.hasOwnProperty.call(out, k))) out = {...out, media: 'ROLL', paper: 'A4', orientation: 'PORTRAIT', edgeMm: ROLL_EDGE_MM};
+  // a v3 profile from before the cutter keys (BE 0.9.108 / FE 0.9.55) → GENERIC, one opaque image per face, one file
+  if (OUTPUT_KEYS.every(k => !Object.prototype.hasOwnProperty.call(out, k))) out = {...out, cutter: 'GENERIC', flatten: true, pagePerFile: false, separateCutFile: false};
   return out;
 }
 // stored row → the setting; a v1 row is upgraded; missing or unreadable → the defaults
@@ -144,10 +173,10 @@ export function readStickerPrint(row) {
 // one line for the audit row (no personal data in a print setting). only = the profile ids to list (the ones a save changed —
 // the audit row keeps 400 characters, two default profiles alone would fill it); omitted = all
 export const stickerPrintSummary = (s, only = null) => `sizes=${s.sizes.join('/')};default=${s.defaultProfileId};logo=${(s.logo || 'HEADER').toLowerCase()};` + s.profiles.filter(p => !only || only.has(p.id)).map(p =>
-  `${p.id}:${p.media === 'SHEET' ? `${p.paper}${p.orientation === 'LANDSCAPE' ? '-land' : ''}` : 'roll'} ${p.rollWidthMm}x${p.maxLengthMm},edge=${p.edgeMm},margin=${p.marginMm},pad=${p.paddingMm},${p.corner === 'ROUND' ? 'r=' + p.cornerRadiusMm : 'square'},`
+  `${p.id}:${p.media === 'SHEET' ? `${p.paper}${p.orientation === 'LANDSCAPE' && p.paper !== CUSTOM_PAPER ? '-land' : ''}` : 'roll'} ${p.rollWidthMm}x${p.maxLengthMm},edge=${p.edgeMm},margin=${p.marginMm},pad=${p.paddingMm},${p.corner === 'ROUND' ? 'r=' + p.cornerRadiusMm : 'square'},`
   + `border=${p.borderMm}${p.borderMm ? p.borderHex : ''},`
   + (p.cutLine === 'NONE' ? 'cutpath=none' : `cut=${p.cutPosition.toLowerCase()},${p.cutLine === 'SPOT' ? 'spot=' + p.spotName : 'magenta'},${p.lineStyle.toLowerCase()} ${p.lineWidthPt}pt`)
-  + `${p.frame ? `,frame=${p.frameBorderMm}/r${p.frameRadiusMm}` + (p.frameCut ? '+cut' : '') : ''}${p.bleedMm ? ',bleed=' + p.bleedMm : ''}${p.registrationMarks ? ',marks' : ''}`).join(';');
+  + `${p.frame ? `,frame=${p.frameBorderMm}/r${p.frameRadiusMm}` + (p.frameCut ? '+cut' : '') : ''}${p.bleedMm ? ',bleed=' + p.bleedMm : ''}${p.registrationMarks ? ',marks' : ''},${p.cutter.toLowerCase()}${p.flatten ? ',flat' : ''}${p.pagePerFile ? ',1page' : ''}${p.separateCutFile ? ',cutfile' : ''}`).join(';');
 // the ids of the profiles a save adds, removes or changes
 export const changedProfileIds = (before, next) => { const b = new Map(before.profiles.map(p => [p.id, JSON.stringify(p)])), n = new Map(next.profiles.map(p => [p.id, JSON.stringify(p)]));
   return new Set([...b.keys(), ...n.keys()].filter(id => b.get(id) !== n.get(id))); };

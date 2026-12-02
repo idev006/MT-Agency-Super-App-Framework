@@ -27,10 +27,12 @@ test('QR print: pick vehicles → sheet with READY stickers, others listed with 
   await expect(page.getByText('เลือกแล้ว 3 / 100 คัน')).toBeVisible()
   await page.getByRole('button', { name: 'สร้างแผ่น QR', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'แผ่น QR พร้อมพิมพ์ 1 ดวง' })).toBeVisible()
+  // VC-ADR-076: one layout for every printer; "พิมพ์เอง A4" previews at its real size
+  await page.getByRole('combobox', { name: 'พิมพ์ที่' }).selectOption('office-a4')
   const sticker = page.locator('.qr-print-area [data-sticker="v1"]')
   await expect(sticker).toContainText('กข1234')
   await expect(sticker).toContainText('ตำรวจภูธรภาค 6')
-  await expect(sticker.locator('img.qr-sticker__qr')).toBeVisible() // the QR (the badge is its own img since VC-ADR-074)
+  await expect(sticker.locator('.qr-face__qr')).toBeVisible() // the QR (vector; the badge is its own img since VC-ADR-074)
   await expect(page.getByText('2 คันพิมพ์ไม่ได้')).toBeVisible()
   await expect(page.getByText(/ต้องออก QR ใหม่ก่อนพิมพ์/)).toBeVisible()
   expect(api.calls.find((c) => c.op === 'qr.export').payload.vehicleIds.sort()).toEqual(['v1', 'v2', 'v3'])
@@ -40,29 +42,11 @@ test('QR print: pick vehicles → sheet with READY stickers, others listed with 
   await expect(page.locator('[data-sheet-summary]')).toContainText('แดง 8 × 8 ซม.: 1 ดวง')
   await page.getByRole('combobox', { name: 'ขนาด' }).selectOption('5')
   expect(Math.round((await sticker.boundingBox()).width)).toBe(189) // 50 mm
-  await expect(page.locator('[data-sheet-layout]')).toContainText('A4: 5 × 5 ซม. 15 ดวง/แผ่น · รวม 1 หน้า')
-  await page.getByRole('combobox', { name: 'รูปแบบ' }).selectOption('sheet')
-  await page.getByRole('combobox', { name: 'กระดาษ' }).selectOption('A3')
-  await expect(page.locator('.qr-print-area [data-qr-sheet]')).toHaveClass(/qr-sheet--sheet/)
-  await expect(page.locator('[data-sheet-layout]')).toContainText('A3: 5 × 5 ซม. 24 ดวง/แผ่น')
-  await page.getByRole('combobox', { name: 'รูปแบบ' }).selectOption('single')
-  await expect(page.getByRole('combobox', { name: 'กระดาษ' })).toHaveCount(0)
-})
-
-test('QR print → PDF: real page sizes (A4 sheet, 56 mm single page with bleed) and only the stickers are printed', async ({ page, browserName }, info) => {
-  test.skip(browserName !== 'chromium' || info.project.name.includes('phone'), 'PDF output is Chromium desktop only')
-  await signIn(page, '/#/app/admin/qr-print')
-  await page.getByRole('button', { name: 'เลือกทั้งหน้า' }).click()
-  await page.getByRole('button', { name: 'สร้างแผ่น QR', exact: true }).click()
-  await expect(page.getByRole('heading', { name: /แผ่น QR พร้อมพิมพ์/ })).toBeVisible()
-  const boxes = async () => {
-    const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1')
-    return [...pdf.matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/g)].map((m) => [Math.round(+m[1] / 72 * 25.4), Math.round(+m[2] / 72 * 25.4)])
-  }
-  expect(await boxes()).toEqual([[210, 297]]) // office, A4, one page, nothing else from the app
-  await page.getByRole('combobox', { name: 'ขนาด' }).selectOption('5')
-  await page.getByRole('combobox', { name: 'รูปแบบ' }).selectOption('single')
-  expect(await boxes()).toEqual([[56, 56]]) // 50 mm + 3 mm bleed each side
+  await expect(page.locator('[data-sheet-layout]')).toContainText('กระดาษ A4 แนวตั้ง (210 × 297 มม.) · 1 หน้า')
+  // the shop's roll: the same sticker, the roll's width
+  await page.getByRole('combobox', { name: 'พิมพ์ที่' }).selectOption('roll-120')
+  await expect(page.locator('[data-sheet-layout]')).toContainText('ม้วนกว้าง 120 ซม. · 1 ไฟล์')
+  await expect(page.getByRole('combobox', { name: 'รูปแบบ' })).toHaveCount(0) // the old print modes are gone
 })
 
 test('person types + sticker colours (VC-ADR-038): a system admin changes a colour → the print uses it', async ({ page, api }) => {
@@ -99,21 +83,19 @@ test('person types + sticker colours (VC-ADR-038): a system admin changes a colo
   await expect(sticker).toHaveCSS('color', 'rgb(17, 17, 17)') // dark text on orange
 })
 
-test('print UX (live review 2026-11-26): select all at once, action bar stays at hand, steps, a sticker is never split, white pages', async ({ page, browserName }, info) => {
+test('print UX (live review 2026-11-26): select all at once, action bar stays at hand, steps; the file is the app PDF', async ({ page }) => {
   await signIn(page, '/#/app/admin/qr-print')
   await page.getByRole('button', { name: /เลือกทั้งหมด \(3 คัน\)/ }).click()
   await expect(page.getByText('เลือกแล้ว 3 / 100 คัน')).toBeVisible()
   const bar = page.locator('[data-print-bar]')
   await expect(bar).toContainText('เลือกแล้ว 3 คัน')
   await bar.getByRole('button', { name: 'สร้างแผ่น QR (3 คัน)' }).click()
-  await expect(page.locator('[data-print-steps] li')).toHaveCount(4) // + confirm printed (VC-ADR-042)
-  if (browserName !== 'chromium' || info.project.name.includes('phone')) return
-  await page.emulateMedia({ media: 'print' })
-  const styles = await page.evaluate(() => { const c = document.querySelector('.qr-print-root .qr-page'); const s = getComputedStyle(c); return { breakInside: s.breakInside, bg: getComputedStyle(document.body).backgroundColor } })
-  expect(styles).toEqual({ breakInside: 'avoid', bg: 'rgb(255, 255, 255)' })
+  await expect(page.locator('[data-roll-steps] li')).toHaveCount(4) // pick + file, what is in it, print at 100 %, confirm printed (VC-ADR-042)
+  // VC-ADR-076: the browser's own print is gone — the file is the app-built PDF (sticker-print.e2e.js SP-E2E-02 / -04)
+  await expect(page.locator('.qr-print-root')).toHaveCount(0)
 })
 
-test('print filters (VC-ADR-042): not printed by default; unit / type / plate; confirm printed moves the vehicle out', async ({ page, api }) => {
+test('print filters (VC-ADR-042): not printed by default; unit / type / plate; confirm printed moves the vehicle out', async ({ page, api }, info) => {
   test.slow() // many filter round trips + print + confirm; same cold-start timeout as above (stress run 2026-11-28)
   await signIn(page, '/#/app/admin/qr-print')
   const table = page.getByRole('table', { name: 'เลือกรถสำหรับพิมพ์ QR' })
@@ -136,8 +118,9 @@ test('print filters (VC-ADR-042): not printed by default; unit / type / plate; c
   // print v1, then confirm → it leaves "ยังไม่พิมพ์"
   await page.getByRole('button', { name: 'เลือกทั้งหน้า' }).click()
   await page.getByRole('button', { name: 'สร้างแผ่น QR', exact: true }).click()
-  await page.evaluate(() => { window.print = () => {} })
-  await page.getByRole('button', { name: 'พิมพ์ / บันทึกเป็น PDF' }).click()
+  // VC-ADR-076: the file is the app PDF; one file → the confirm dialog follows (phone: confirm by the button)
+  if (info.project.name.includes('phone')) await page.locator('[data-confirm-printed-open]').click()
+  else await Promise.all([page.waitForEvent('download'), page.locator('[data-roll-pdf]').click()])
   const dialog = page.getByRole('dialog', { name: 'พิมพ์เรียบร้อยแล้วหรือยัง' })
   await expect(dialog).toContainText('พิมพ์ครบ 1 คัน')
   await dialog.locator('[data-confirm-printed]').click()

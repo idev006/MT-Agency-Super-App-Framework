@@ -32,15 +32,25 @@ export function preloadQrImageRenderer(schedule = globalThis.requestIdleCallback
 export const lazyRollPdfBuilder = Object.freeze({
   // logoUrl (VC-ADR-074): the badge, loaded once per file; '' = no badge. VC-ADR-075: each type's background picture is
   // fetched once (backgroundFile) and embedded once; a type without one keeps its plain colour.
+  // VC-ADR-076: returns the files to hand the shop [{ bytes, page, pages }] — one, or one per page (profile.pagePerFile);
+  // profile.flatten = each face an opaque JPEG with its picture drawn in (the picture fetched once per type)
   async build({ profile, layout, items, unitMark, title, link, logoUrl = '' }) {
     const base = import.meta.env.BASE_URL
-    const [{ buildRollPdf }, { renderStickerFace }, { qrSvgPath }] = await Promise.all([import('./roll-pdf.js'), import('./sticker-face-canvas.js'), import('./qr-image.js')])
+    const [{ buildRollPdfFiles }, { renderStickerFace }, { qrSvgPath }] = await Promise.all([import('./roll-pdf.js'), import('./sticker-face-canvas.js'), import('./qr-image.js')])
     const fontFamily = getComputedStyle(document.body).fontFamily
     const radiusMm = profile.corner === 'ROUND' ? profile.cornerRadiusMm : 0
     const logo = logoUrl ? await createImageBitmap(await (await fetch(logoUrl)).blob()) : null
-    return buildRollPdf({ profile, layout, title, byKey: new Map(items.map((x) => [x.vehicleId, x])),
-      face: (item) => renderStickerFace({ item, unitMark, fontFamily, radiusMm, logo, plain: !backgroundFile(item.sticker.code) }),
-      background: async (item) => { const file = backgroundFile(item.sticker.code); return file ? new Uint8Array(await (await fetch(`${base}${file}`)).arrayBuffer()) : null },
+    const bytesOf = async (item) => { const file = backgroundFile(item.sticker.code); return file ? new Uint8Array(await (await fetch(`${base}${file}`)).arrayBuffer()) : null }
+    const bitmaps = new Map() // the type's code → its picture as a bitmap (flatten), loaded once
+    const bitmapOf = async (item) => {
+      const code = item.sticker.code || ''
+      if (!bitmaps.has(code)) { const b = await bytesOf(item); bitmaps.set(code, b ? await createImageBitmap(new Blob([b], { type: 'image/jpeg' })) : null) }
+      return bitmaps.get(code)
+    }
+    const flat = profile.flatten !== false
+    return buildRollPdfFiles({ profile, layout, title, byKey: new Map(items.map((x) => [x.vehicleId, x])),
+      face: async (item) => renderStickerFace({ item, unitMark, fontFamily, radiusMm, logo, plain: !backgroundFile(item.sticker.code), flat, picture: flat ? await bitmapOf(item) : null }),
+      background: bytesOf,
       qr: (item) => qrSvgPath(link(item.token), { margin: 2 }) })
   },
 })

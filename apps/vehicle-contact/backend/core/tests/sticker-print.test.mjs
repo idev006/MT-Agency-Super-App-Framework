@@ -4,7 +4,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError} from './support/core-harness.mjs';
-import {STICKER_PRINT_DEFAULTS, STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint, upgradeProfile, stickerPrintSummary} from '../src/lib/domain/policies/StickerPrintPolicy.js';
+import {STICKER_PRINT_DEFAULTS, STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint, upgradeProfile, stickerPrintSummary, CUTTERS, CUTTER_PRESETS, CUSTOM_SHEET_RANGES} from '../src/lib/domain/policies/StickerPrintPolicy.js';
 import {DEFAULT_STICKER_CATEGORIES, parseStickerCategories} from '../src/lib/domain/policies/StickerCategoryPolicy.js';
 
 const shopB = {...STICKER_PRINT_DEFAULTS.profiles[0], id: 'shop-b-a3', name: 'ร้าน B แผ่น A3', rollWidthMm: 330, maxLengthMm: 480, marginMm: 2,
@@ -132,4 +132,42 @@ test('SP-08 a v2 profile (an older web app / a stored row) becomes a ROLL with t
   bads.push({...next, profiles: [{...v2, media: 'SHEET'}], defaultProfileId: shopB.id}); // part of v3 = a broken web app, not a v2 one
   for (const bad of bads)
     assertError(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: bad}}), 'INVALID_REQUEST', JSON.stringify(bad.profiles[0]).slice(-120));
+});
+
+// VC-ADR-076 (owner "เตรียมไว้ดีกว่า จะได้ไม่ต้อง build บ่อยๆ"): the cutter software presets — set once, no rebuild per shop
+test('SP-09 cutter + flatten + pagePerFile: GENERIC / opaque / one file by default; a profile from 0.9.108 gets them; presets keep marks off', async () => {
+  assert.deepEqual(STICKER_PRINT_DEFAULTS.profiles.map(p => [p.cutter, p.flatten, p.pagePerFile]), [['GENERIC', true, false], ['GENERIC', true, false]]);
+  assert.deepEqual(Object.keys(CUTTER_PRESETS), [...CUTTERS]);
+  for (const [k, p] of Object.entries(CUTTER_PRESETS)) {
+    assert.equal(p.registrationMarks, false, k + ': the cutter software adds its own marks');
+    assert.equal(p.flatten, true, k + ': no transparency in the PDF');
+  }
+  assert.equal(CUTTER_PRESETS.ROLAND.spotName, 'CutContour'); assert.equal(CUTTER_PRESETS.MIMAKI.pagePerFile, true);
+  const v3 = Object.fromEntries(Object.entries(shopB).filter(([k]) => !['cutter', 'flatten', 'pagePerFile', 'separateCutFile'].includes(k)));
+  const h = createAcceptanceHarness();
+  const saved = assertOk(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, profiles: [v3]}}}), 'a 0.9.55 web app')[STICKER_PRINT_KEY].profiles[0];
+  assert.deepEqual([saved.cutter, saved.flatten, saved.pagePerFile], ['GENERIC', true, false]);
+  const mimaki = {...shopB, ...CUTTER_PRESETS.MIMAKI, cutter: 'MIMAKI'};
+  const got = assertOk(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, profiles: [mimaki]}}}), 'mimaki')[STICKER_PRINT_KEY].profiles[0];
+  assert.deepEqual([got.cutter, got.cutLine, got.spotName, got.pagePerFile], ['MIMAKI', 'SPOT', 'CutContour', true]);
+  assert.match(stickerPrintSummary({...next, profiles: [got]}), /,mimaki,flat,1page$/);
+  for (const x of [{cutter: 'HP'}, {cutter: 'roland'}, {flatten: 'yes'}, {pagePerFile: 1}])
+    assertError(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, profiles: [{...shopB, ...x}]}}}), 'INVALID_REQUEST', JSON.stringify(x));
+  assertError(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, profiles: [{...v3, cutter: 'ROLAND'}]}}}), 'INVALID_REQUEST', 'part of the output keys');
+});
+
+// owner 2026-12-02 "ทำให้รองรับ Konica minolta 84HC": a sheet press + a separate cutter
+test('SP-10 digital press: SRA3 / 13x19 in / a custom (long) sheet; the DIGITAL_PRESS preset puts the cut path in its own file', async () => {
+  const h = createAcceptanceHarness();
+  const sra3 = {...shopB, id: 'press-sra3', media: 'SHEET', paper: 'SRA3', orientation: 'PORTRAIT', ...CUTTER_PRESETS.DIGITAL_PRESS, cutter: 'DIGITAL_PRESS'};
+  const plus = {...sra3, id: 'press-plus', paper: 'SRA3PLUS'};
+  const long = {...sra3, id: 'press-long', paper: 'CUSTOM', rollWidthMm: 330, maxLengthMm: 1300};
+  const saved = assertOk(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, profiles: [sra3, plus, long], defaultProfileId: 'press-sra3'}}}), 'press')[STICKER_PRINT_KEY].profiles;
+  assert.deepEqual(saved.map(p => [p.rollWidthMm, p.maxLengthMm]), [[320, 450], [330, 483], [330, 1300]]);
+  assert.deepEqual([saved[0].cutLine, saved[0].spotName, saved[0].separateCutFile, saved[0].registrationMarks], ['SPOT', 'CutContour', true, false]);
+  assert.match(stickerPrintSummary({...next, profiles: [saved[2]]}), /press-long:CUSTOM 330x1300,.*,digital_press,flat,cutfile$/);
+  assert.deepEqual(CUSTOM_SHEET_RANGES.maxLengthMm, [100, 5000, 1]);
+  for (const x of [{paper: 'CUSTOM', rollWidthMm: 99}, {paper: 'CUSTOM', maxLengthMm: 5001}, {paper: 'SRA4'}, {separateCutFile: 'yes'}])
+    assertError(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, profiles: [{...sra3, ...x}], defaultProfileId: 'press-sra3'}}}), 'INVALID_REQUEST', JSON.stringify(x));
+  assert.equal(CUTTER_PRESETS.ROLAND.separateCutFile, false, 'a print & cut machine reads the cut path in the same file');
 });
