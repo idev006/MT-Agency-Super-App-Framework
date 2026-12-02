@@ -4,6 +4,8 @@
 
 **3 Nov 2026 — Draft for command and field review**
 
+> **2026-12-02:** step-by-step SOPs per event for the current system (public registration, review, status enquiry) are in [sop/README.md](sop/README.md); this file stays the policy draft.
+
 ## Core policy
 รถทุกคันที่เข้าพื้นที่ต้องมีผู้รับผิดชอบหรือผู้ประสานงานที่ติดต่อได้. มี QR ให้สแกน; ไม่มี QR ให้ค้นทะเบียนซึ่งต้องมีข้อมูลบันทึกไว้ก่อน. สติกเกอร์ไม่ใช่สิทธิ์เข้าออก.
 

@@ -1,6 +1,6 @@
 # P6 Vehicle Contact — Docs Index
 
-**Document ID:** P6VC-DOCS-INDEX-001 | **Generated:** 2026-11-28 (Asia/Bangkok)
+**Document ID:** P6VC-DOCS-INDEX-001 | **Generated:** 2026-12-02 (Asia/Bangkok)
 **Purpose:** จุดเดียวที่บอกว่าเอกสารไหนคือ "ความจริงปัจจุบัน", เอกสารไหนเป็นหลักฐาน ณ วันที่, และเล่มไหนถูกแทนที่แล้ว — ลดความเสี่ยงเอกสารเก่าขัดกับสถานะจริง (handoff acceptance review PR #143)
 
 **กติกาการใช้ (ตาม [PROJECT_HANDOVER](PROJECT_HANDOVER.md) §2):** ลำดับความน่าเชื่อถือ = โค้ดจริงบน `main` + owner decision → `CURRENT_DELIVERY_STATUS.md` → แผนงาน → ADR/ข้อกำหนด → เอกสารหลักฐานตามวันที่. เอกสารหลักฐาน **พิสูจน์เฉพาะวันที่/ขอบเขตที่ระบุ**; ตัวเลขปัจจุบันชนะตัวเลขเก่าเสมอ
@@ -22,22 +22,39 @@
 | [generated/CHANGE_CHECKLIST.md](generated/CHANGE_CHECKLIST.md) | (generated, CI-checked) ไฟล์ที่ต้องแตะเมื่อเพิ่ม operation + สิ่งที่ต้อง deploy |
 | [CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md](CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md) | ขั้นตอน release / rollback ของ Cloud Run |
 
-## 2. เอกสารทั้งหมด (162 ไฟล์)
+## 2. เอกสารทั้งหมด (164 ไฟล์)
 
 | เอกสาร | หมวด | อัปเดต (git) | วันที่ในไฟล์ | สถานะ / หมายเหตุ |
 |---|---|---|---|---|
+| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-02 | 2026-12-02 |  |
+| [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-12-01 | 2026-11-29 |  |
+| [UAT_LIVE_ROLES_20261201.md](UAT_LIVE_ROLES_20261201.md) — UAT on the live system, role by role — plan for 1 Dec 2026 (VC-ADR-068 follow-up) | Standard / architecture | 2026-12-01 | 2027-03-01 |  |
+| [DATA_MODEL_ER_DIAGRAM_20261122.md](DATA_MODEL_ER_DIAGRAM_20261122.md) — P6 Vehicle Contact — Logical Data Model ER Diagram (DB-agnostic SSOT) | Requirements / design | 2026-11-30 | 2026-11-30 |  |
+| [FIRESTORE_PHYSICAL_MAPPING_20261122.md](FIRESTORE_PHYSICAL_MAPPING_20261122.md) — Firestore physical mapping (DERIVED projection of the logical SSOT) | Reference | 2026-11-30 | 2026-11-30 | **Document:** P6VC-FS-MAP-001 |
+| [ARCHITECTURE_SSOT.md](ARCHITECTURE_SSOT.md) — P6 Vehicle Contact — Architecture SSOT (canonical, living) | Standard / architecture | 2026-11-29 | 2026-11-28 | **Document:** P6VC-ARCH-001 |
+| [BACKEND_DURABLE_JOURNALING_B2B_EVIDENCE_20261122.md](BACKEND_DURABLE_JOURNALING_B2B_EVIDENCE_20261122.md) — B2b — Durable journaling for `registrationReview` and `assignRoles` | Evidence | 2026-11-29 | 2026-11-26 |  |
+| [BACKEND_FIRESTORE_ADAPTER_F2_EVIDENCE_20261122.md](BACKEND_FIRESTORE_ADAPTER_F2_EVIDENCE_20261122.md) — F2 — Firestore persistence adapter behind the store port (offline contract proof) | Evidence | 2026-11-29 | 2026-11-22 |  |
+| [BACKEND_FIRESTORE_BACKFILL_F3B2_EVIDENCE_20261122.md](BACKEND_FIRESTORE_BACKFILL_F3B2_EVIDENCE_20261122.md) — F3b-2/F3b-3 — Checksum backfill + independent read-back audit + reverse dual-write + cutover runbook (offline  | Evidence | 2026-11-29 | 2026-11-22 | OFFLINE DONE — **NOT executed live, NOT pushed to GAS.** Runtime stays Sheets V50/0.9.2; n |
+| [BACKEND_FIRESTORE_DUALWRITE_F3B1_EVIDENCE_20261122.md](BACKEND_FIRESTORE_DUALWRITE_F3B1_EVIDENCE_20261122.md) — F3b-1 — Dual-write wrapper + divergence journal (offline evidence) | Evidence | 2026-11-29 | 2026-11-23 | OFFLINE DONE — code + tests merged to source; **NOT pushed to GAS, NOT enabled live.** Run |
+| [BACKEND_FIRESTORE_GATEWAY_F3A_EVIDENCE_20261122.md](BACKEND_FIRESTORE_GATEWAY_F3A_EVIDENCE_20261122.md) — F3a — real GAS Firestore REST gateway + backend selection flag (offline proof) | Evidence | 2026-11-29 | 2026-11-22 | **OFFLINE DONE.** 19 new tests pass; full `npm run check` **exit 0** (build **60 `.gs` mod |
+| [BACKEND_FIRESTORE_REST_POC1_EVIDENCE_20261122.md](BACKEND_FIRESTORE_REST_POC1_EVIDENCE_20261122.md) — POC #1 — GAS V8 → Firestore REST + service-account OAuth proof (F3a de-risk) | Evidence | 2026-11-29 | 2026-11-25 | **DONE — OFFLINE 10/10 + LIVE GAS RUN #2 PASS 8/8 (2026-11-22 20:57 ICT).** Run #1 (20:25  |
+| [BACKEND_JOURNAL_RECOVERY_EVIDENCE_20261121.md](BACKEND_JOURNAL_RECOVERY_EVIDENCE_20261121.md) — P6 Vehicle Contact — B2 operation-journal reconciliation + recovery evidence | Evidence | 2026-11-29 | 2026-11-21 |  |
+| [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-11-29 | 2026-11-29 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
+| [E1_INDEXED_DATASTORE_MIGRATION_DESIGN_20261121.md](E1_INDEXED_DATASTORE_MIGRATION_DESIGN_20261121.md) — E1 — Indexed datastore migration design & owner decision packet | Reference | 2026-11-29 | 2026-11-22 |  |
+| [PDPA_GOVERNANCE_PACK.md](PDPA_GOVERNANCE_PACK.md) — MT Vehicle Contact — PDPA Governance Pack (Draft) | Standard / architecture | 2026-11-29 | 2026-11-29 |  |
+| [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) — P6 Vehicle Contact — Project Handover / Next AI | Navigation / current | 2026-11-29 | 2026-11-28 | current. Read CURRENT_DELIVERY_STATUS.md (what runs, last proof) with this page (how to wo |
+| [ROADMAP.md](ROADMAP.md) — P6 Vehicle Contact — roadmap to finish (tracked) | Plan / process | 2026-11-29 | 2026-11-29 |  |
+| [SCRIPT_PROPERTIES.md](SCRIPT_PROPERTIES.md) — P6VC — GAS Script Properties catalog | Reference | 2026-11-29 | **⚠ ไม่ระบุ** |  |
+| [SHEETS_DATA_AUDIT_EVIDENCE_20261122.md](SHEETS_DATA_AUDIT_EVIDENCE_20261122.md) — P6 Vehicle Contact — Independent Sheets SSOT Data Audit | Evidence | 2026-11-29 | 2026-11-26 |  |
+| [SYSTEM_AUDIT_EMPTY_REVIEW_QUEUE_20261121.md](SYSTEM_AUDIT_EMPTY_REVIEW_QUEUE_20261121.md) — System audit — empty registration-review queue (correct-empty, not a bug) | Reference | 2026-11-29 | 2026-11-22 |  |
+| [WORLD_CLASS_TEST_SUITE_PLAN_20261122.md](WORLD_CLASS_TEST_SUITE_PLAN_20261122.md) — P6 Vehicle Contact — World-Class Test Suite Master Plan | Plan / process | 2026-11-29 | 2026-11-26 |  |
 | [AGILE_KANBAN.md](AGILE_KANBAN.md) — P6 Vehicle Contact — Agile Kanban Operations & Live Issue Board | Navigation / current | 2026-11-28 | 2026-11-27 | SUPERSEDED 2026-11-27 — board of 2026-11-22; current board: KANBAN_BOARD.md; work order an |
-| [ARCHITECTURE_SSOT.md](ARCHITECTURE_SSOT.md) — P6 Vehicle Contact — Architecture SSOT (canonical, living) | Standard / architecture | 2026-11-28 | 2026-11-28 | **Document:** P6VC-ARCH-001 |
 | [CLOUD_RUN_SPIKE_AND_GAS_INCIDENT_20261125.md](CLOUD_RUN_SPIKE_AND_GAS_INCIDENT_20261125.md) — Cloud Run spike + GAS outbound incident (2026-11-25) | Evidence | 2026-11-28 | 2026-11-28 |  |
-| [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-11-28 | 2026-11-28 | DEV / synthetic data only. **p6vc-core is the only backend** (VC-ADR-051 done 2026-11-28): |
-| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-11-28 | 2026-11-28 |  |
 | [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) — P6 Vehicle Contact Frontend Architecture | Standard / architecture | 2026-11-28 | 2026-11-28 | Vue SPA POC, Cloudflare `/api/frontend` and GitHub Pages deployment implemented and verifi |
 | [GAS_BRIDGE_REDUCTION_PLAN.md](GAS_BRIDGE_REDUCTION_PLAN.md) — GAS project file reduction — candidate and publication gate | Plan / process | 2026-11-28 | 2026-11-28 | DONE 2026-11-28 — the GAS project is the photo bridge only (GAS @117: `MediaBridge.gs` + ` |
 | [HANDOFF_NEXT_SESSION_20261128.md](HANDOFF_NEXT_SESSION_20261128.md) — Handoff — ส่งต่องานให้แชทถัดไป (2026-11-28) | Navigation / current | 2026-11-28 | 2026-11-28 | CURRENT HANDOFF — จุดเริ่มของแชทใหม่. ความจริงปัจจุบันอยู่ที่ CURRENT_DELIVERY_STATUS.md;  |
 | [KANBAN_BOARD.md](KANBAN_BOARD.md) — P6 Vehicle Contact — Kanban board | Plan / process | 2026-11-28 | 2026-11-28 |  |
 | [NODE_CORE_FINISH_PLAN.md](NODE_CORE_FINISH_PLAN.md) — Node core — finish: the whole backend as native async Node.js (VC-ADR-051) | Plan / process | 2026-11-28 | 2026-11-28 |  |
-| [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) — P6 Vehicle Contact — Project Handover / Next AI | Navigation / current | 2026-11-28 | 2026-11-28 | current. Read CURRENT_DELIVERY_STATUS.md (what runs, last proof) with this page (how to wo |
-| [ROADMAP.md](ROADMAP.md) — P6 Vehicle Contact — roadmap to finish (tracked) | Plan / process | 2026-11-28 | 2026-11-28 |  |
 | [CODE_MAP_20261121.md](CODE_MAP_20261121.md) — P6 Vehicle Contact — Code Map (current source) | Standard / architecture | 2026-11-27 | 2026-11-27 | SUPERSEDED 2026-11-27 — map of `248a3a6`; current: the generated, CI-checked DATA_ACCESS_M |
 | [HANDOFF_FIRESTORE_PHASE3_CONTINUATION_20261123.md](HANDOFF_FIRESTORE_PHASE3_CONTINUATION_20261123.md) — Handoff — Firestore Phase 3 continuation (synthetic DEV) | Navigation / current | 2026-11-27 | 2026-11-27 | SUPERSEDED 2026-11-27 — historical handoff (GAS runtime, 0.9.3); current: CURRENT_DELIVERY |
 | [NODE_CORE_ARCHITECTURE.md](NODE_CORE_ARCHITECTURE.md) — Node core architecture (VC-ADR-046) | Standard / architecture | 2026-11-27 | 2026-11-27 |  |
@@ -46,13 +63,7 @@
 | [PRODUCTION_READINESS_PLAN_20261121.md](PRODUCTION_READINESS_PLAN_20261121.md) — P6 Vehicle Contact — Production Readiness Plan | Plan / process | 2026-11-27 | 2026-11-23 | HISTORICAL TRACKER (2026-11-21) — the gate list (PDPA, security, UAT, release) is still in |
 | [PROJECT_MANAGEMENT_PLAN_20261121.md](PROJECT_MANAGEMENT_PLAN_20261121.md) — P6 Vehicle Contact — Project Management / Delivery Execution Plan | Plan / process | 2026-11-27 | 2026-11-27 | SUPERSEDED 2026-11-27 — slice state of 2026-11-21; current order and status: CURRENT_DELIV |
 | [API_TEST_SUITE_PHASE1.md](API_TEST_SUITE_PHASE1.md) — P6 Vehicle Contact — API Test Suites (Approved 2026-11-17) | Engineering reference | 2026-11-26 | 2026-11-26 | **Status at this snapshot:** PARTIALLY IMPLEMENTED / LIVE BACKEND INTEGRATION GATED |
-| [BACKEND_DURABLE_JOURNALING_B2B_EVIDENCE_20261122.md](BACKEND_DURABLE_JOURNALING_B2B_EVIDENCE_20261122.md) — B2b — Durable journaling for `registrationReview` and `assignRoles` | Evidence | 2026-11-26 | 2026-11-26 |  |
 | [CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md](CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md) — Cloud Run release and rollback runbook (VC-ADR-041) | Runbook | 2026-11-26 | 2026-11-26 |  |
-| [SCRIPT_PROPERTIES.md](SCRIPT_PROPERTIES.md) — P6VC — GAS Script Properties catalog | Reference | 2026-11-26 | **⚠ ไม่ระบุ** |  |
-| [SHEETS_DATA_AUDIT_EVIDENCE_20261122.md](SHEETS_DATA_AUDIT_EVIDENCE_20261122.md) — P6 Vehicle Contact — Independent Sheets SSOT Data Audit | Evidence | 2026-11-26 | 2026-11-26 |  |
-| [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-11-26 | 2026-11-22 |  |
-| [WORLD_CLASS_TEST_SUITE_PLAN_20261122.md](WORLD_CLASS_TEST_SUITE_PLAN_20261122.md) — P6 Vehicle Contact — World-Class Test Suite Master Plan | Plan / process | 2026-11-26 | 2026-11-26 |  |
-| [BACKEND_FIRESTORE_REST_POC1_EVIDENCE_20261122.md](BACKEND_FIRESTORE_REST_POC1_EVIDENCE_20261122.md) — POC #1 — GAS V8 → Firestore REST + service-account OAuth proof (F3a de-risk) | Evidence | 2026-11-25 | 2026-11-25 | **DONE — OFFLINE 10/10 + LIVE GAS RUN #2 PASS 8/8 (2026-11-22 20:57 ICT).** Run #1 (20:25  |
 | [FIRESTORE_REST_LIVE_POC_INCIDENT_20261122.md](FIRESTORE_REST_LIVE_POC_INCIDENT_20261122.md) — Incident — Firestore REST live POC run #1: three real-API contract bugs (FAIL 5/8) | Evidence | 2026-11-25 | 2026-11-25 | **CLOSED — fixed and live-verified.** Offline suite **10/10**, live-shape probe against Fi |
 | [SYSTEM_ADMIN_USECASE_GAP_PLAN_20261125.md](SYSTEM_ADMIN_USECASE_GAP_PLAN_20261125.md) — SYSTEM_ADMIN use cases: coverage check, Vehicle 360, QR history, plan (2026-11-25) | Plan / process | 2026-11-25 | 2026-11-25 |  |
 | [TUNEUP_FIRESTORE_READS_20261125.md](TUNEUP_FIRESTORE_READS_20261125.md) — Tune-up: Firestore reads and unnecessary parts (2026-11-25) | Reference | 2026-11-25 | 2026-11-25 |  |
@@ -69,7 +80,6 @@
 | [TEST_SUITE_SSOT_DESIGN_20261124.md](TEST_SUITE_SSOT_DESIGN_20261124.md) — P6VC — SSOT-verified automated test suite design (backend + API engine) | Standard / architecture | 2026-11-24 | 2026-11-24 |  |
 | [BACKEND_DELIVERY_STATUS_20261117.md](BACKEND_DELIVERY_STATUS_20261117.md) — Vehicle Contact — Backend delivery status (2026-11-17) | Engineering reference | 2026-11-23 | 2026-11-17 |  |
 | [BACKEND_FIRESTORE_CUTOVER_REHEARSAL_EVIDENCE_20261123.md](BACKEND_FIRESTORE_CUTOVER_REHEARSAL_EVIDENCE_20261123.md) — BACKEND — Firestore integration test + synthetic-DEV cutover rehearsal | Evidence | 2026-11-23 | 2026-11-23 |  |
-| [BACKEND_FIRESTORE_DUALWRITE_F3B1_EVIDENCE_20261122.md](BACKEND_FIRESTORE_DUALWRITE_F3B1_EVIDENCE_20261122.md) — F3b-1 — Dual-write wrapper + divergence journal (offline evidence) | Evidence | 2026-11-23 | 2026-11-23 | OFFLINE DONE — code + tests merged to source; **NOT pushed to GAS, NOT enabled live.** Run |
 | [BACKEND_FIRESTORE_LIVE_API_SUITE_EVIDENCE_20261122.md](BACKEND_FIRESTORE_LIVE_API_SUITE_EVIDENCE_20261122.md) — BACKEND — Full automated API/use-case pipeline on LIVE Firestore DEV (#69) | Evidence | 2026-11-23 | 2026-11-22 |  |
 | [BACKEND_FIRESTORE_LIVE_POC2_POC3_EVIDENCE_20261122.md](BACKEND_FIRESTORE_LIVE_POC2_POC3_EVIDENCE_20261122.md) — BACKEND — Firestore live POC #2/#3 evidence (Node sync bridge → real gateway → live Firestore DEV) | Evidence | 2026-11-23 | 2026-11-22 |  |
 | [FIRESTORE_CUTOVER_ROLLBACK_RUNBOOK.md](FIRESTORE_CUTOVER_ROLLBACK_RUNBOOK.md) — Firestore cutover & rollback runbook (F3b-3) | Runbook | 2026-11-23 | 2026-11-23 | PROCEDURE READY — every live phase below is **gated**; none may be self-approved (PM plan  |
@@ -84,26 +94,19 @@
 | [IMPLEMENTATION_WORKPACKAGES_PHASE1.md](IMPLEMENTATION_WORKPACKAGES_PHASE1.md) — P6 Vehicle Contact — Engineering Work Packages | Plan / process | 2026-11-23 | 2026-11-17 | **Document ID:** P6VC-WP-001 |
 | [PDPA_CONSENT_AND_RIGHTS.md](PDPA_CONSENT_AND_RIGHTS.md) — Consent, Rights and Breach Operational Procedures | Compliance | 2026-11-23 | 2026-11-16 |  |
 | [PDPA_DATA_RETENTION_AND_RELEASE_GATE.md](PDPA_DATA_RETENTION_AND_RELEASE_GATE.md) — Retention Schedule and PDPA Release Gate | Compliance | 2026-11-23 | 2026-11-16 |  |
-| [PDPA_GOVERNANCE_PACK.md](PDPA_GOVERNANCE_PACK.md) — MT Vehicle Contact — PDPA Governance Pack (Draft) | Standard / architecture | 2026-11-23 | 2026-11-16 |  |
 | [PDPA_LAWFUL_BASIS_DECISION.md](PDPA_LAWFUL_BASIS_DECISION.md) — การประเมินฐานกฎหมายและความจำเป็นรายกิจกรรม | Compliance | 2026-11-23 | 2026-11-16 |  |
 | [PDPA_PRIVACY_NOTICES.md](PDPA_PRIVACY_NOTICES.md) — ประกาศความเป็นส่วนตัว 2 ฉบับ — Draft for issuance | Compliance | 2026-11-23 | 2026-11-16 |  |
 | [PROJECT_PROPOSAL_POLICY_DRIVEN.md](PROJECT_PROPOSAL_POLICY_DRIVEN.md) — ข้อเสนอโครงการระบบตรวจสอบและติดต่อผู้รับผิดชอบยานพาหนะ (MT Vehicle Contact) | Proposal / decision input | 2026-11-23 | 2026-11-17 |  |
 | [SENIOR_THAI_LEGAL_COUNSEL_ROLE.md](SENIOR_THAI_LEGAL_COUNSEL_ROLE.md) — TOR — นิติกรอาวุโสด้านกฎหมายไทย กฎหมายคุ้มครองข้อมูลส่วนบุคคลและกฎหมายดิจิทัล | Standard / architecture | 2026-11-23 | 2026-11-16 |  |
 | [TEST_AND_DELIVERY.md](TEST_AND_DELIVERY.md) — Test, Acceptance & Rapid Delivery — MT Vehicle Contact v1.0 | Engineering reference | 2026-11-23 | 2026-11-16 | PROPOSED |
 | [TEST_AUTOMATION_INTEGRATION_DESIGN_20261123.md](TEST_AUTOMATION_INTEGRATION_DESIGN_20261123.md) — P6VC Test Automation + Integration Test Design (GAS + Firestore main engine) | Engineering reference | 2026-11-23 | 2026-11-23 | **Doc ID:** P6VC-QA-TEST-DESIGN-001 |
-| [WORKFLOW_SOP_POLICY_REVIEW.md](WORKFLOW_SOP_POLICY_REVIEW.md) — P6 Vehicle Contact — Policy / Workflow / SOP Review | Plan / process | 2026-11-23 | 2026-11-16 |  |
-| [BACKEND_FIRESTORE_ADAPTER_F2_EVIDENCE_20261122.md](BACKEND_FIRESTORE_ADAPTER_F2_EVIDENCE_20261122.md) — F2 — Firestore persistence adapter behind the store port (offline contract proof) | Evidence | 2026-11-22 | 2026-11-22 |  |
-| [BACKEND_FIRESTORE_BACKFILL_F3B2_EVIDENCE_20261122.md](BACKEND_FIRESTORE_BACKFILL_F3B2_EVIDENCE_20261122.md) — F3b-2/F3b-3 — Checksum backfill + independent read-back audit + reverse dual-write + cutover runbook (offline  | Evidence | 2026-11-22 | 2026-11-22 | OFFLINE DONE — **NOT executed live, NOT pushed to GAS.** Runtime stays Sheets V50/0.9.2; n |
-| [BACKEND_FIRESTORE_GATEWAY_F3A_EVIDENCE_20261122.md](BACKEND_FIRESTORE_GATEWAY_F3A_EVIDENCE_20261122.md) — F3a — real GAS Firestore REST gateway + backend selection flag (offline proof) | Evidence | 2026-11-22 | 2026-11-22 | **OFFLINE DONE.** 19 new tests pass; full `npm run check` **exit 0** (build **60 `.gs` mod |
+| [WORKFLOW_SOP_POLICY_REVIEW.md](WORKFLOW_SOP_POLICY_REVIEW.md) — P6 Vehicle Contact — Policy / Workflow / SOP Review | Plan / process | 2026-11-23 | 2026-12-02 |  |
 | [BACKEND_FIRESTORE_INFRA_F4_EVIDENCE_20261122.md](BACKEND_FIRESTORE_INFRA_F4_EVIDENCE_20261122.md) — F4 (infra slice) — Firestore DEV provisioning + service account + connectivity read-back proof | Evidence | 2026-11-22 | 2026-11-22 |  |
 | [BACKEND_SCOPED_OPS_0_9_0_EVIDENCE_20261121.md](BACKEND_SCOPED_OPS_0_9_0_EVIDENCE_20261121.md) — P6 Vehicle Contact — Backend 0.9.0 scoped operations evidence | Evidence | 2026-11-22 | 2026-11-21 |  |
 | [C6_ADMIN_VEHICLE_REGISTRY_EVIDENCE_20261121.md](C6_ADMIN_VEHICLE_REGISTRY_EVIDENCE_20261121.md) — C6 — SYSTEM_ADMIN approved-vehicle registry (`vehicles.list`) | Evidence | 2026-11-22 | 2026-11-22 | SOURCE COMPLETE + TEST GREEN + **DEPLOYED LIVE (GAS Web App Version 48, `backendVersion 0. |
-| [DATA_MODEL_ER_DIAGRAM_20261122.md](DATA_MODEL_ER_DIAGRAM_20261122.md) — P6 Vehicle Contact — Logical Data Model ER Diagram (DB-agnostic SSOT) | Requirements / design | 2026-11-22 | 2026-11-22 |  |
 | [DEV_CLEAN_RESET_EVIDENCE_20261122.md](DEV_CLEAN_RESET_EVIDENCE_20261122.md) — P6 Vehicle Contact — DEV Clean-Init Reset Evidence | Evidence | 2026-11-22 | 2026-11-22 |  |
 | [DOCS_SSOT_REFACTOR_PROPOSAL_20261122.md](DOCS_SSOT_REFACTOR_PROPOSAL_20261122.md) — P6 Vehicle Contact — Docs SSOT Refactor PROPOSAL (hierarchy + de-dup + stale marking) | Proposal / decision input | 2026-11-22 | 2026-11-22 | **PROPOSAL — NOT EXECUTED.** This page presents a plan + tradeoffs for **owner scope confi |
-| [E1_INDEXED_DATASTORE_MIGRATION_DESIGN_20261121.md](E1_INDEXED_DATASTORE_MIGRATION_DESIGN_20261121.md) — E1 — Indexed datastore migration design & owner decision packet | Reference | 2026-11-22 | 2026-11-22 |  |
 | [E3_PRODUCTION_SIGNOFF_DOSSIER_20261121.md](E3_PRODUCTION_SIGNOFF_DOSSIER_20261121.md) — E3 — Production sign-off dossier (prepared for owner review) | Proposal / decision input | 2026-11-22 | 2026-11-22 |  |
-| [FIRESTORE_PHYSICAL_MAPPING_20261122.md](FIRESTORE_PHYSICAL_MAPPING_20261122.md) — Firestore physical mapping (DERIVED projection of the logical SSOT) | Reference | 2026-11-22 | 2026-11-22 | **Document:** P6VC-FS-MAP-001 |
 | [FRONTEND_A11Y_CONTRAST_TOUCH_EVIDENCE_20261122.md](FRONTEND_A11Y_CONTRAST_TOUCH_EVIDENCE_20261122.md) — P6 Vehicle Contact — Semantic Contrast (WCAG AA) + Touch-Target Evidence | Evidence | 2026-11-22 | 2026-11-22 | SOURCE-REVIEW EVIDENCE (partial gate matrix; full sign-off pending) |
 | [FRONTEND_UI_COMPLIANCE_CHECKLIST.md](FRONTEND_UI_COMPLIANCE_CHECKLIST.md) — P6 Vehicle Contact — Frontend UI Compliance Checklist | Engineering reference | 2026-11-22 | 2026-11-18 | REQUIRED MERGE GATE |
 | [FRONTEND_UI_DENSITY_P13_EVIDENCE_20261122.md](FRONTEND_UI_DENSITY_P13_EVIDENCE_20261122.md) — P6 Vehicle Contact — P13 Key-Message & Viewport-First Density Evidence | Evidence | 2026-11-22 | 2026-11-22 | SOURCE-REVIEW EVIDENCE (partial gate matrix; full sign-off pending) |
@@ -123,8 +126,6 @@
 | [QR_CAMERA_RECOVERY_EVIDENCE_20261122.md](QR_CAMERA_RECOVERY_EVIDENCE_20261122.md) — P6 Vehicle Contact — QR Camera Recovery Evidence | Evidence | 2026-11-22 | 2026-11-22 |  |
 | [QR_DEVICE_ACCEPTANCE_PLAN_20261122.md](QR_DEVICE_ACCEPTANCE_PLAN_20261122.md) — P6 Vehicle Contact — QR Physical Device Acceptance Plan | Plan / process | 2026-11-22 | 2026-11-22 |  |
 | [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) — P6 Vehicle Contact — Requirements traceability and reconciliation | Requirements / design | 2026-11-22 | 2026-11-17 | REVIEW REQUIRED — audit of existing material; NOT a new product specification |
-| [SYSTEM_AUDIT_EMPTY_REVIEW_QUEUE_20261121.md](SYSTEM_AUDIT_EMPTY_REVIEW_QUEUE_20261121.md) — System audit — empty registration-review queue (correct-empty, not a bug) | Reference | 2026-11-22 | 2026-11-22 |  |
-| [BACKEND_JOURNAL_RECOVERY_EVIDENCE_20261121.md](BACKEND_JOURNAL_RECOVERY_EVIDENCE_20261121.md) — P6 Vehicle Contact — B2 operation-journal reconciliation + recovery evidence | Evidence | 2026-11-21 | 2026-11-21 |  |
 | [BACKEND_LOGIN_CONSTANT_WORK_EVIDENCE_20261121.md](BACKEND_LOGIN_CONSTANT_WORK_EVIDENCE_20261121.md) — B4 — Login Constant-Work Negative Path (D-SEQ-11) | Evidence | 2026-11-21 | 2026-11-21 |  |
 | [BACKEND_ORG_CYCLE_CHECK_EVIDENCE_20261121.md](BACKEND_ORG_CYCLE_CHECK_EVIDENCE_20261121.md) — B1 — Organization Ancestor Cycle Check (D-SEQ-08) | Evidence | 2026-11-21 | 2026-11-21 |  |
 | [C1_CHANGE_REVIEW_SCREEN_EVIDENCE_20261121.md](C1_CHANGE_REVIEW_SCREEN_EVIDENCE_20261121.md) — C1 — REGADMIN Change-Approval Screen (list → delta diff → APPROVE/REJECT) | Evidence | 2026-11-21 | 2026-11-21 | SOURCE COMPLETE + TEST GREEN. **Live verification PENDING** the batched GAS re-push (owner |
@@ -188,6 +189,7 @@
 | [SYSTEM_ANALYSIS_V2.md](SYSTEM_ANALYSIS_V2.md) — P6 Vehicle Contact — System Analysis & Design v2.0 | Reference | 2026-11-16 | 2026-10-31 |  |
 | [TEAM_UPSKILL_RESEARCH_2026-10-31.md](TEAM_UPSKILL_RESEARCH_2026-10-31.md) — MT Vehicle Contact — Team Upskill / Reskill Research | Engineering reference | 2026-11-16 | 2026-10-31 | **Research date:** 31 ตุลาคม 2569 |
 | [WORKFLOW_AND_MEDIA_PIPELINE.md](WORKFLOW_AND_MEDIA_PIPELINE.md) — MT Vehicle Contact v1.0 — Workflow & Photo Pipeline | Plan / process | 2026-11-16 | 2026-10-30 | PROPOSED / Implementation-ready design draft |
+| [LIFECYCLE_DESIGN_BRIEF_20261202.md](LIFECYCLE_DESIGN_BRIEF_20261202.md) — บรีฟ: วงจรชีวิตของคำขอ รถ และรูปภาพ (ยังไม่เขียนโค้ด) | Reference | — | 2026-12-02 |  |
 
 ## 3. กติกาความสด (freshness rules)
 
