@@ -1,10 +1,10 @@
 // VC-ADR-070: the print-shop profiles + sticker sizes are a system-admin setting (vc_settings sticker_print), audited,
 // strict ranges; a size an active person type uses cannot be removed; person types accept any whole size in SIZE_RANGE.
-// Profile v2: printed border, frame, padding, margin, cut position; a stored v1 row is upgraded on read.
+// Profile v3 (VC-ADR-076): media ROLL | SHEET (paper A0–A5 + orientation), edgeMm. Profile v2: printed border, frame, padding, margin, cut position; a stored v1 row is upgraded on read.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError} from './support/core-harness.mjs';
-import {STICKER_PRINT_DEFAULTS, STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint, upgradeProfile} from '../src/lib/domain/policies/StickerPrintPolicy.js';
+import {STICKER_PRINT_DEFAULTS, STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint, upgradeProfile, stickerPrintSummary} from '../src/lib/domain/policies/StickerPrintPolicy.js';
 import {DEFAULT_STICKER_CATEGORIES, parseStickerCategories} from '../src/lib/domain/policies/StickerCategoryPolicy.js';
 
 const shopB = {...STICKER_PRINT_DEFAULTS.profiles[0], id: 'shop-b-a3', name: 'ร้าน B แผ่น A3', rollWidthMm: 330, maxLengthMm: 480, marginMm: 2,
@@ -32,7 +32,7 @@ test('SP-02 a system admin saves profiles + sizes; stored sorted; audited before
   assert.deepEqual(stored(h).profiles[1], shopB);
   const audit = h.read('vc_change_audit').find(r => r.action === 'STICKER_PRINT_UPDATED');
   assert.match(audit.redacted_summary, /default=roll-120.*-> .*default=shop-b-a3/);
-  assert.match(audit.redacted_summary, /shop-b-a3:330x480,margin=2,pad=1.5,square,border=0.75#1a1a1a,cut=center,spot=CutContour,dashed 0.5pt,frame=0.25\/r5\+cut,marks/);
+  assert.match(audit.redacted_summary, /shop-b-a3:roll 330x480,edge=5,margin=2,pad=1.5,square,border=0.75#1a1a1a,cut=center,spot=CutContour,dashed 0.5pt,frame=0.25\/r5\+cut,marks/);
   assertError(assert, await h.as('reg', 'system.config.update', {values: {[STICKER_PRINT_KEY]: next}}), 'FORBIDDEN', 'not an admin');
 });
 
@@ -98,4 +98,38 @@ test('SP-06 logo: HEADER by default; a row or a web app without it → HEADER; N
   for (const bad of ['FOOTER', 'header', '', null, true])
     assertError(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, logo: bad}}}), 'INVALID_REQUEST', String(bad));
   assert.throws(() => parseStickerPrint({...next, logo: 'HEADER', extra: 1}), /INVALID_SETTING_VALUE/);
+});
+
+// VC-ADR-076 (owner 2026-12-02): "ไม่ว่าจะพิมพ์ที่ไหน ควรออกมาเหมือนกัน" + "บางร้าน ... มีขนาด A0-A4" — one layout for a roll or a sheet
+test('SP-07 profile v3: the defaults add "พิมพ์เอง A4" (SHEET A4 portrait, edge 8); a sheet takes its size from the paper + orientation', async () => {
+  const office = STICKER_PRINT_DEFAULTS.profiles.find(p => p.id === 'office-a4');
+  assert.deepEqual({media: office.media, paper: office.paper, orientation: office.orientation, w: office.rollWidthMm, h: office.maxLengthMm, edge: office.edgeMm, name: office.name},
+    {media: 'SHEET', paper: 'A4', orientation: 'PORTRAIT', w: 210, h: 297, edge: 8, name: 'พิมพ์เอง A4'});
+  assert.deepEqual({media: STICKER_PRINT_DEFAULTS.profiles[0].media, edge: STICKER_PRINT_DEFAULTS.profiles[0].edgeMm}, {media: 'ROLL', edge: 5});
+  const a3 = {...shopB, id: 'shop-a3-land', media: 'SHEET', paper: 'A3', orientation: 'LANDSCAPE', rollWidthMm: 999, maxLengthMm: 1, edgeMm: 6.5};
+  const a0 = {...shopB, id: 'shop-a0', media: 'SHEET', paper: 'A0', orientation: 'PORTRAIT', edgeMm: 10};
+  const h = createAcceptanceHarness();
+  const saved = assertOk(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, profiles: [...STICKER_PRINT_DEFAULTS.profiles, a3, a0], defaultProfileId: 'office-a4'}}}), 'save')[STICKER_PRINT_KEY];
+  assert.deepEqual([saved.profiles[2].rollWidthMm, saved.profiles[2].maxLengthMm], [420, 297], 'A3 landscape = 420 × 297 whatever was sent');
+  assert.deepEqual([saved.profiles[3].rollWidthMm, saved.profiles[3].maxLengthMm], [841, 1189], 'A0 portrait');
+  assert.equal(stored(h).profiles[2].edgeMm, 6.5);
+  const audit = h.read('vc_change_audit').filter(a => a.action === 'STICKER_PRINT_UPDATED').at(-1).redacted_summary;
+  assert.match(audit, /default=roll-120.*-> .*default=office-a4;.*shop-a3-land/);
+  assert.match(audit, /shop-a3-land:A3-land 420x297,edge=6.5/);
+  assert.doesNotMatch(audit, /roll-120:/, 'an unchanged profile is not listed');
+  assert.match(stickerPrintSummary(STICKER_PRINT_DEFAULTS), /office-a4:A4 210x297,edge=8/);
+});
+
+test('SP-08 a v2 profile (an older web app / a stored row) becomes a ROLL with the 5 mm edge; bad v3 values are refused', async () => {
+  const v2 = Object.fromEntries(Object.entries(shopB).filter(([k]) => !['media', 'paper', 'orientation', 'edgeMm'].includes(k)));
+  const h = createAcceptanceHarness();
+  const saved = assertOk(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: {...next, profiles: [v2]}}}), 'v2 input')[STICKER_PRINT_KEY].profiles[0];
+  assert.deepEqual({media: saved.media, edge: saved.edgeMm, w: saved.rollWidthMm, h: saved.maxLengthMm}, {media: 'ROLL', edge: 5, w: 330, h: 480});
+  const row = readStickerPrint({value: JSON.stringify({...next, profiles: [v2]})}).profiles[0];
+  assert.deepEqual({media: row.media, edge: row.edgeMm}, {media: 'ROLL', edge: 5});
+  const bads = [{media: 'PAPER'}, {paper: 'B4'}, {paper: 'a4'}, {orientation: 'UP'}, {edgeMm: 2}, {edgeMm: 21}, {edgeMm: 3.3}, {edgeMm: '5'}]
+    .map(x => ({...next, profiles: [{...shopB, ...x}], defaultProfileId: shopB.id}));
+  bads.push({...next, profiles: [{...v2, media: 'SHEET'}], defaultProfileId: shopB.id}); // part of v3 = a broken web app, not a v2 one
+  for (const bad of bads)
+    assertError(assert, await h.as('sys', 'system.config.update', {values: {[STICKER_PRINT_KEY]: bad}}), 'INVALID_REQUEST', JSON.stringify(bad.profiles[0]).slice(-120));
 });

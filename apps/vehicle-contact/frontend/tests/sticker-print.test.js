@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { PROFILE_RANGES, SIZE_RANGE, STICKER_PRINT_DEFAULTS, profileProblems, stickerPrintPayload, toStickerPrint, upgradeProfile } from '../src/domain/qr/sticker-print.js'
+import { PROFILE_RANGES, SIZE_RANGE, STICKER_PRINT_DEFAULTS, profileProblems, stickerPrintPayload, toStickerPrint, upgradeProfile, withPaperSize } from '../src/domain/qr/sticker-print.js'
 import { borderRing, cutOffset, cutRect, frameRect, layoutRoll, outsetOf, perRow, ptToMm } from '../src/domain/qr/roll-layout.js'
 import { createCoreQrGovernanceRepository } from '../src/infrastructure/qr/core-qr-governance-repository.js'
 import { qrSvgPath } from '../src/infrastructure/media/qr-image.js'
@@ -31,6 +31,23 @@ describe('VC-ADR-070 sticker print setting (mirror of the backend rule)', () => 
       cutLine: 'MAGENTA', spotName: 'CutContour', lineStyle: 'SOLID', lineWidthPt: 0.25, registrationMarks: false, pricePerSqm: null }
     expect(upgradeProfile(v1)).toEqual(be.upgradeProfile(v1))
     expect(toStickerPrint({ sizes: [5, 8], profiles: [v1], defaultProfileId: 'roll-120' }).profiles[0]).toMatchObject({ marginMm: 3, paddingMm: 0, bleedMm: 2, borderMm: 0, frame: false })
+  })
+  it('SP-W-09 profile v3 (VC-ADR-076): a v2 profile reads as a ROLL with the 5 mm edge (= backend); a sheet takes its paper size; the form keeps v3 on save', async () => {
+    const be = await import('../../backend/core/src/lib/domain/policies/StickerPrintPolicy.js')
+    const v2 = Object.fromEntries(Object.entries(base).filter(([k]) => !['media', 'paper', 'orientation', 'edgeMm'].includes(k)))
+    expect(upgradeProfile(v2)).toEqual(be.upgradeProfile(v2))
+    expect(upgradeProfile(v2)).toMatchObject({ media: 'ROLL', edgeMm: 5 })
+    const office = STICKER_PRINT_DEFAULTS.profiles[1]
+    expect(office).toMatchObject({ id: 'office-a4', media: 'SHEET', paper: 'A4', rollWidthMm: 210, maxLengthMm: 297, edgeMm: 8 })
+    expect(profileProblems(office)).toEqual([]) // a sheet is narrower than any roll: its size is not range-checked
+    expect(profileProblems({ ...base, media: 'PAPER', paper: 'B4', orientation: 'UP', edgeMm: 2 })).toEqual(['media', 'orientation', 'edgeMm'])
+    expect(profileProblems({ ...office, paper: 'B4' })).toContain('paper')
+    const a3 = { ...office, id: 'shop-a3', name: 'ร้าน A3', paper: 'A3', orientation: 'LANDSCAPE' }
+    expect(withPaperSize(a3)).toMatchObject({ rollWidthMm: 420, maxLengthMm: 297 })
+    const payload = stickerPrintPayload({ sizes: [5, 8, 10], profiles: [base, office, a3], defaultProfileId: 'office-a4' })
+    expect(payload.profiles[2]).toMatchObject({ media: 'SHEET', paper: 'A3', orientation: 'LANDSCAPE', rollWidthMm: 420, maxLengthMm: 297 })
+    expect(be.parseStickerPrint(payload, [5, 8]).profiles).toEqual(payload.profiles) // the server stores what the form sends
+    expect(toStickerPrint({ sizes: [5, 8], profiles: [v2, a3], defaultProfileId: 'shop-a3' }).profiles.map((p) => [p.media, p.rollWidthMm])).toEqual([['ROLL', 1200], ['SHEET', 420]])
   })
 })
 
