@@ -30,7 +30,7 @@ test('QR print: pick vehicles → sheet with READY stickers, others listed with 
   // VC-ADR-076: one layout for every printer; "พิมพ์เอง A4" previews at its real size
   await page.getByRole('combobox', { name: 'พิมพ์ที่' }).selectOption('office-a4')
   const sticker = page.locator('.qr-print-area [data-sticker="v1"]')
-  await expect(sticker).toContainText('กข1234')
+  await expect(sticker).toContainText('กข 1234') // owner 2026-12-02: letters, space, number on the sticker
   await expect(sticker).toContainText('ตำรวจภูธรภาค 6')
   await expect(sticker.locator('.qr-face__qr')).toBeVisible() // the QR (vector; the badge is its own img since VC-ADR-074)
   await expect(page.getByText('2 คันพิมพ์ไม่ได้')).toBeVisible()

@@ -65,6 +65,12 @@ describe('VC-ADR-075 the sticker design (mock-up v5): picture background, Pridi,
     expect(inkStyle('#111111')).toEqual({ shadow: '', band: 'rgba(255,255,255,0.35)' })
     expect(plateLine('กข 1234', 'พิษณุโลก')).toBe('กข 1234 พิษณุโลก')
     expect(plateLine('กข 1234', '')).toBe('กข 1234')
+    // owner 2026-12-02 "หมวดอักษรและเลขทะเบียนต้องเว้นวรรค"
+    expect(plateLine('ฑฆ3816', 'กำแพงเพชร')).toBe('ฑฆ 3816 กำแพงเพชร')
+    expect(plateLine('1กก9999', 'กรุงเทพมหานคร')).toBe('1กก 9999 กรุงเทพมหานคร')
+    expect(plateLine('สธ1001', '')).toBe('สธ 1001')
+    expect(plateLine('  กข   1234 ', 'x')).toBe('กข 1234 x')
+    expect(plateLine('AB1234', 'x')).toBe('AB1234 x') // not a Thai plate shape: as typed
     expect(levelLine('พ.ต.ต. – พ.ต.อ.')).toBe('ระดับ พ.ต.ต. – พ.ต.อ.')
     expect(faceGeometry(8)).toEqual(faceLayout(8)) // the PDF face uses the same geometry
   })
