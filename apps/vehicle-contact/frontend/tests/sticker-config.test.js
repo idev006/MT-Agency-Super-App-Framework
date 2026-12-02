@@ -8,7 +8,8 @@ import { DEFAULT_STICKER_CATEGORIES, stickerInk, toSticker, toStickerList, stick
 import { createCoreSystemSettingsRepository } from '../src/infrastructure/settings/core-system-settings-repository.js'
 import { createCoreRegistrationReviewRepository } from '../src/infrastructure/registrations/core-registration-review-repository.js'
 import { createCoreRegistrationIntakeRepository } from '../src/infrastructure/registrations/core-registration-intake-repository.js'
-import QrStickerSheet from '../src/features/qr-governance/components/QrStickerSheet.vue'
+import QrRollSheet from '../src/features/qr-governance/components/QrRollSheet.vue'
+import { STICKER_PRINT_DEFAULTS } from '../src/domain/qr/sticker-print.js'
 import StickerCategorySettings from '../src/features/settings/components/StickerCategorySettings.vue'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
@@ -62,9 +63,11 @@ describe('configurable person types / sticker colours', () => {
   })
 
   it('print: the sticker uses the configured colour, text colour and size from the server', async () => {
-    const html = await renderToString(ssrApp(QrStickerSheet, { items: [{ vehicleId: 'o', plate: 'ก1', province: '30', qrId: 'q1', token: 'ab'.repeat(32), stickerCategory: 'RETIRED_OFFICER', sticker: toSticker(ORANGE) }] }))
-    expect(html).toMatch(/data-sticker="o" data-size="8" data-category="RETIRED_OFFICER"/)
-    expect(html).toContain('--band:#ff7a00;--ink:#111111')
+    const sticker = toSticker(ORANGE)
+    const html = await renderToString(ssrApp(QrRollSheet, { items: [{ vehicleId: 'o', plate: 'ก1', province: '30', qrId: 'q1', token: 'ab'.repeat(32), stickerCategory: 'RETIRED_OFFICER', sticker, size: sticker.size }], profile: STICKER_PRINT_DEFAULTS.profiles[1] }))
+    expect(html).toMatch(/data-sticker="o" data-size="8"/)
+    expect(html).toContain('fill="#ff7a00"')
+    expect(html).toContain('color:#111111')
     expect(html).toContain('ข้าราชการบำนาญ')
   })
 
@@ -90,13 +93,14 @@ describe('configurable person types / sticker colours', () => {
 // page layout only: the QR image is not what this checks (real QR drawing took ~3 s and timed out under a full parallel run)
 const NO_QR = { dataUrl: () => 'data:image/png;base64,' }
 
-describe('print pages are laid out from the capacity (live PDF review 2026-11-26)', () => {
-  it('16 stickers of 5 cm on A4 office = 2 pages (15 + 1); each page is its own block', async () => {
-    const items = Array.from({ length: 16 }, (_, i) => ({ vehicleId: 'v' + i, plate: 'ก' + i, province: '30', qrId: 'q' + i, token: 'ab'.repeat(32), stickerCategory: 'NCO', sticker: toSticker(DEFAULT_STICKER_CATEGORIES[3]) }))
-    const html = await renderToString(ssrApp(QrStickerSheet, { items, mode: 'office', paper: 'A4' }, { qrImage: NO_QR }))
-    expect((html.match(/data-page="/g) || []).length).toBe(2)
-    expect(html).toContain('data-page="2"')
-    const a3 = await renderToString(ssrApp(QrStickerSheet, { items, mode: 'sheet', paper: 'A3' }, { qrImage: NO_QR }))
-    expect((a3.match(/data-page="/g) || []).length).toBe(1) // 24 per A3 sheet
+describe('print pages are laid out from the layout (live PDF review 2026-11-26; VC-ADR-076 one layout)', () => {
+  it('16 stickers of 5 cm on the office A4 = 2 pages (12 + 4), each the whole A4; on an A3 sheet = 1 page', async () => {
+    const items = Array.from({ length: 16 }, (_, i) => ({ vehicleId: 'v' + i, plate: 'ก' + i, province: '30', qrId: 'q' + i, token: 'ab'.repeat(32), stickerCategory: 'NCO', sticker: toSticker(DEFAULT_STICKER_CATEGORIES[3]), size: 5 }))
+    const office = STICKER_PRINT_DEFAULTS.profiles[1]
+    const html = await renderToString(ssrApp(QrRollSheet, { items, profile: office }, { qrImage: NO_QR }))
+    expect((html.match(/data-roll-file="/g) || []).length).toBe(2)
+    expect(html).toContain('width:210mm;height:297mm;')
+    const a3 = await renderToString(ssrApp(QrRollSheet, { items, profile: { ...office, paper: 'A3', rollWidthMm: 297, maxLengthMm: 420 } }, { qrImage: NO_QR }))
+    expect((a3.match(/data-roll-file="/g) || []).length).toBe(1) // 4 × 6 = 24 on A3
   })
 })
