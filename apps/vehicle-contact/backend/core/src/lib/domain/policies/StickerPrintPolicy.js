@@ -20,6 +20,12 @@
 //              frame on/off; frameBorderMm (counts in the box), frameHex, frameRadiusMm; paddingMm (frame's inner edge → the
 //              sticker's black border); marginMm (frame → frame); frameCut (the cutter also follows the frame)
 //   other      registrationMarks; pricePerSqm (optional)
+// Profile v3 (VC-ADR-076, owner 2026-12-02 "ไม่ว่าจะพิมพ์ที่ไหน ควรออกมาเหมือนกัน", "บางร้าน ... มีขนาด A0-A4", brief approved
+// "อนุมัติทั้งหมด"): ONE layout for every medium — the shop's roll, the shop's sheets and the office printer:
+//   media      ROLL (rollWidthMm × up to maxLengthMm per file) | SHEET (a paper A0–A5, PORTRAIT | LANDSCAPE: every page the
+//              paper size; rollWidthMm / maxLengthMm are then the paper's width / height, set here — not typed)
+//   edgeMm     the clear edge round each file / page (the cutter's margin, or what an office printer cannot print)
+// A v2 profile (no media) reads as ROLL with the edge it always had (5 mm) — it prints exactly as before.
 // Pure: no store, no clock. A stored v1 row (gapMm, no border / frame) is upgraded on read; an unreadable one reads as the defaults.
 export const STICKER_PRINT_KEY = 'sticker_print';
 export const SIZE_RANGE = Object.freeze([4, 15]); // cm; 4 cm still leaves the QR ≈ 2 cm (scannable)
@@ -31,19 +37,30 @@ export const CORNERS = Object.freeze(['SQUARE', 'ROUND']);
 // where an (optional) cut path runs on the black border, which lies OUTSIDE the artwork
 export const CUT_POSITIONS = Object.freeze(['OUTER', 'CENTER']);
 export const LOGO_PLACEMENTS = Object.freeze(['HEADER', 'NONE']);
+export const MEDIA = Object.freeze(['ROLL', 'SHEET']);
+export const ORIENTATIONS = Object.freeze(['PORTRAIT', 'LANDSCAPE']);
+// ISO 216 paper sizes, mm (portrait: width × height)
+export const PAPERS = Object.freeze({A0: Object.freeze([841, 1189]), A1: Object.freeze([594, 841]), A2: Object.freeze([420, 594]),
+  A3: Object.freeze([297, 420]), A4: Object.freeze([210, 297]), A5: Object.freeze([148, 210])});
+export const paperMm = (paper, orientation) => { const [w, h] = PAPERS[paper]; return orientation === 'LANDSCAPE' ? [h, w] : [w, h]; };
+export const ROLL_EDGE_MM = 5; // the edge a roll file always had (v2)
 // [min, max, step] — mm unless named otherwise
 export const PROFILE_RANGES = Object.freeze({
   rollWidthMm: [300, 1600, 1], maxLengthMm: [200, 5000, 1], marginMm: [0, 20, 0.5], paddingMm: [0, 10, 0.5], bleedMm: [0, 5, 0.5],
   cornerRadiusMm: [0, 10, 0.5], lineWidthPt: [0.1, 2, 0.05], borderMm: [0, 3, 0.25], frameBorderMm: [0, 3, 0.05], frameRadiusMm: [0, 20, 0.5],
-  pricePerSqm: [0, 100000, 0.01]
+  pricePerSqm: [0, 100000, 0.01], edgeMm: [3, 20, 0.5]
 });
 const DEFAULT_PROFILE = Object.freeze({id: 'roll-120', name: 'ม้วน 120 ซม.', rollWidthMm: 1200, maxLengthMm: 1000,
   marginMm: 3, paddingMm: 2, bleedMm: 0, corner: 'ROUND', cornerRadiusMm: 3,
   borderMm: 1, borderHex: '#000000', cutPosition: 'OUTER',
   cutLine: 'NONE', spotName: 'CutContour', lineStyle: 'SOLID', lineWidthPt: 0.25,
   frame: true, frameBorderMm: 0.25, frameHex: '#b0b8c4', frameRadiusMm: 5, frameCut: false,
-  registrationMarks: false, pricePerSqm: null});
-export const STICKER_PRINT_DEFAULTS = Object.freeze({sizes: Object.freeze([5, 8, 10]), profiles: Object.freeze([DEFAULT_PROFILE]), defaultProfileId: DEFAULT_PROFILE.id, logo: 'HEADER'});
+  registrationMarks: false, pricePerSqm: null,
+  media: 'ROLL', paper: 'A4', orientation: 'PORTRAIT', edgeMm: ROLL_EDGE_MM});
+// the office printer (VC-ADR-076): the same sticker layout as the shop's roll, on A4, with the edge office printers leave
+const OFFICE_PROFILE = Object.freeze({...DEFAULT_PROFILE, id: 'office-a4', name: 'พิมพ์เอง A4', media: 'SHEET', paper: 'A4', orientation: 'PORTRAIT',
+  rollWidthMm: 210, maxLengthMm: 297, edgeMm: 8});
+export const STICKER_PRINT_DEFAULTS = Object.freeze({sizes: Object.freeze([5, 8, 10]), profiles: Object.freeze([DEFAULT_PROFILE, OFFICE_PROFILE]), defaultProfileId: DEFAULT_PROFILE.id, logo: 'HEADER'});
 export const PROFILE_KEYS = Object.freeze(Object.keys(DEFAULT_PROFILE));
 
 const ID = /^[a-z0-9][a-z0-9-]{0,23}$/;
@@ -59,12 +76,17 @@ const bool = v => (typeof v === 'boolean' ? v : bad());
 const hex = v => (typeof v === 'string' && HEX.test(v.trim().toLowerCase()) ? v.trim().toLowerCase() : bad());
 const text = (v, max) => { const s = typeof v === 'string' ? v.trim() : ''; return s && s.length <= max && !/^[=+@-]/.test(s) ? s : bad(); };
 
-function parseProfile(p) {
+function parseProfile(input) {
+  // a v2 profile (an older web app) → v3; a v1 one (gapMm) is only upgraded from a STORED row (readStickerPrint), never as input
+  const p = isObj(input) && Object.prototype.hasOwnProperty.call(input, 'gapMm') ? input : upgradeProfile(input);
   exactKeys(p, PROFILE_KEYS);
   const r = PROFILE_RANGES;
+  const media = oneOf(p.media, MEDIA), paper = oneOf(p.paper, Object.keys(PAPERS)), orientation = oneOf(p.orientation, ORIENTATIONS);
+  const [sheetW, sheetH] = paperMm(paper, orientation);
   const out = {
     id: typeof p.id === 'string' && ID.test(p.id) ? p.id : bad(), name: text(p.name, 40),
-    rollWidthMm: num(p.rollWidthMm, r.rollWidthMm), maxLengthMm: num(p.maxLengthMm, r.maxLengthMm),
+    // a sheet's width / length ARE the paper's (whatever was sent); a roll's are typed and checked
+    rollWidthMm: media === 'SHEET' ? sheetW : num(p.rollWidthMm, r.rollWidthMm), maxLengthMm: media === 'SHEET' ? sheetH : num(p.maxLengthMm, r.maxLengthMm),
     marginMm: num(p.marginMm, r.marginMm), paddingMm: num(p.paddingMm, r.paddingMm), bleedMm: num(p.bleedMm, r.bleedMm),
     corner: oneOf(p.corner, CORNERS), cornerRadiusMm: num(p.cornerRadiusMm, r.cornerRadiusMm),
     borderMm: num(p.borderMm, r.borderMm), borderHex: hex(p.borderHex), cutPosition: oneOf(p.cutPosition, CUT_POSITIONS),
@@ -73,7 +95,8 @@ function parseProfile(p) {
     frame: bool(p.frame), frameBorderMm: num(p.frameBorderMm, r.frameBorderMm), frameHex: hex(p.frameHex), frameRadiusMm: num(p.frameRadiusMm, r.frameRadiusMm),
     frameCut: bool(p.frameCut),
     registrationMarks: bool(p.registrationMarks),
-    pricePerSqm: p.pricePerSqm === null ? null : num(p.pricePerSqm, r.pricePerSqm)
+    pricePerSqm: p.pricePerSqm === null ? null : num(p.pricePerSqm, r.pricePerSqm),
+    media, paper, orientation, edgeMm: num(p.edgeMm, r.edgeMm)
   };
   if (out.corner === 'SQUARE' && out.cornerRadiusMm !== 0) bad(); // a square corner has no radius
   if (out.frameCut && !out.frame) bad(); // the cutter cannot follow a frame that is not there
@@ -97,11 +120,18 @@ export function parseStickerPrint(value, usedSizes = []) {
   if (!profiles.some(p => p.id === v.defaultProfileId)) bad();
   return Object.freeze({sizes: Object.freeze([...v.sizes].sort((a, b) => a - b)), profiles: Object.freeze(profiles), defaultProfileId: v.defaultProfileId, logo});
 }
-// a v1 profile (gapMm; no border, frame or padding) → v2: the same cut spacing, no border, no frame — prints as before
+// a v1 profile (gapMm; no border, frame or padding) → v2: the same cut spacing, no border, no frame — prints as before;
+// a v2 profile (no media) → v3: a ROLL with the 5 mm edge it always had — prints exactly as before
+const V3_KEYS = ['media', 'paper', 'orientation', 'edgeMm'];
 export function upgradeProfile(p) {
-  if (!isObj(p) || !Object.prototype.hasOwnProperty.call(p, 'gapMm')) return p;
-  const {gapMm, ...rest} = p;
-  return {...DEFAULT_PROFILE, ...rest, marginMm: gapMm, paddingMm: 0, borderMm: 0, frame: false, frameCut: false};
+  if (!isObj(p)) return p;
+  let out = p;
+  if (Object.prototype.hasOwnProperty.call(out, 'gapMm')) {
+    const {gapMm, ...rest} = out;
+    out = {...DEFAULT_PROFILE, ...rest, marginMm: gapMm, paddingMm: 0, borderMm: 0, frame: false, frameCut: false};
+  }
+  if (V3_KEYS.every(k => !Object.prototype.hasOwnProperty.call(out, k))) out = {...out, media: 'ROLL', paper: 'A4', orientation: 'PORTRAIT', edgeMm: ROLL_EDGE_MM};
+  return out;
 }
 // stored row → the setting; a v1 row is upgraded; missing or unreadable → the defaults
 export function readStickerPrint(row) {
@@ -111,9 +141,13 @@ export function readStickerPrint(row) {
     return parseStickerPrint(isObj(v) && Array.isArray(v.profiles) ? {...v, profiles: v.profiles.map(upgradeProfile)} : v);
   } catch { return STICKER_PRINT_DEFAULTS; }
 }
-// one line for the audit row (no personal data in a print setting)
-export const stickerPrintSummary = s => `sizes=${s.sizes.join('/')};default=${s.defaultProfileId};logo=${(s.logo || 'HEADER').toLowerCase()};` + s.profiles.map(p =>
-  `${p.id}:${p.rollWidthMm}x${p.maxLengthMm},margin=${p.marginMm},pad=${p.paddingMm},${p.corner === 'ROUND' ? 'r=' + p.cornerRadiusMm : 'square'},`
+// one line for the audit row (no personal data in a print setting). only = the profile ids to list (the ones a save changed —
+// the audit row keeps 400 characters, two default profiles alone would fill it); omitted = all
+export const stickerPrintSummary = (s, only = null) => `sizes=${s.sizes.join('/')};default=${s.defaultProfileId};logo=${(s.logo || 'HEADER').toLowerCase()};` + s.profiles.filter(p => !only || only.has(p.id)).map(p =>
+  `${p.id}:${p.media === 'SHEET' ? `${p.paper}${p.orientation === 'LANDSCAPE' ? '-land' : ''}` : 'roll'} ${p.rollWidthMm}x${p.maxLengthMm},edge=${p.edgeMm},margin=${p.marginMm},pad=${p.paddingMm},${p.corner === 'ROUND' ? 'r=' + p.cornerRadiusMm : 'square'},`
   + `border=${p.borderMm}${p.borderMm ? p.borderHex : ''},`
   + (p.cutLine === 'NONE' ? 'cutpath=none' : `cut=${p.cutPosition.toLowerCase()},${p.cutLine === 'SPOT' ? 'spot=' + p.spotName : 'magenta'},${p.lineStyle.toLowerCase()} ${p.lineWidthPt}pt`)
   + `${p.frame ? `,frame=${p.frameBorderMm}/r${p.frameRadiusMm}` + (p.frameCut ? '+cut' : '') : ''}${p.bleedMm ? ',bleed=' + p.bleedMm : ''}${p.registrationMarks ? ',marks' : ''}`).join(';');
+// the ids of the profiles a save adds, removes or changes
+export const changedProfileIds = (before, next) => { const b = new Map(before.profiles.map(p => [p.id, JSON.stringify(p)])), n = new Map(next.profiles.map(p => [p.id, JSON.stringify(p)]));
+  return new Set([...b.keys(), ...n.keys()].filter(id => b.get(id) !== n.get(id))); };

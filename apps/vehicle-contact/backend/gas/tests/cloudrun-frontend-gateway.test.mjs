@@ -51,14 +51,15 @@ test('GW-03 refusals: public op with a session, protected op without, prototype 
   assert.equal(invalidEnvelope(env('vehicles.delete', {}, {sessionToken: TOKEN})), 'OPERATION_NOT_ALLOWED');
 });
 
-test('GW-03b VC-ADR-070 (live 403 2026-12-01): the settings update carries the print-shop profiles (4 levels, 22 keys in profile v2); other ops keep 3 levels / 10 keys', async () => {
+test('GW-03b VC-ADR-070 (live 403 2026-12-01): the settings update carries the print-shop profiles (4 levels, 27 keys in profile v3, VC-ADR-076); other ops keep 3 levels / 10 keys', async () => {
   const {STICKER_PRINT_DEFAULTS} = await import('../../core/src/lib/domain/policies/StickerPrintPolicy.js');
   const p = STICKER_PRINT_DEFAULTS.profiles[0];
   const profiles = Array.from({length: 10}, (_, i) => ({...p, id: 'shop-' + i, pricePerSqm: 180}));
   const values = {sticker_print: {sizes: [5, 8, 10, 15], profiles, defaultProfileId: 'shop-0'}};
   assert.equal(invalidEnvelope(env('system.config.update', {values}, {sessionToken: TOKEN})), null, 'the largest valid print setting');
   assert.equal(invalidEnvelope(env('system.config.update', {values: {x: {a: {b: {c: {d: 1}}}}}}, {sessionToken: TOKEN})), 'INVALID_OPERATION_PAYLOAD', '5 levels');
-  assert.equal(invalidEnvelope(env('system.config.update', {values: {x: Object.fromEntries(Array.from({length: 25}, (_, i) => ['k' + i, 1]))}}, {sessionToken: TOKEN})), 'INVALID_OPERATION_PAYLOAD', '25 keys');
+  assert.equal(invalidEnvelope(env('system.config.update', {values: {x: Object.fromEntries(Array.from({length: 31}, (_, i) => ['k' + i, 1]))}}, {sessionToken: TOKEN})), 'INVALID_OPERATION_PAYLOAD', '31 keys');
+  assert.equal(Object.keys(p).length, 27, 'profile v3 = 27 keys (the limit is 30)');
   assert.equal(invalidEnvelope(env('vehicles.update', {vehicleId: 'v1', expectedVersion: 1, x: {a: {b: {c: 1}}}}, {sessionToken: TOKEN})), 'INVALID_OPERATION_PAYLOAD', 'other ops: 3 levels');
 });
 
