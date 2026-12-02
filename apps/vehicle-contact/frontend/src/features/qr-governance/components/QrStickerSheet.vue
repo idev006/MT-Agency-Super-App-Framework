@@ -90,11 +90,14 @@ const marks = (size) => {
 .qr-page { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 3mm; }
 .qr-page + .qr-page { margin-top: 6mm; padding-top: 6mm; border-top: 1px dashed #9ca3af; } /* screen: where a new printed page starts */
 .qr-cell { position: relative; flex: none; }
-.qr-sticker { background: var(--band); break-inside: avoid; }
+/* background-COLOR only: the shorthand would reset StickerFace's background-size: cover and show the picture at its
+   natural size, cut to its top-left corner (live 2026-12-02) */
+.qr-sticker { background-color: var(--band); break-inside: avoid; }
 .qr-sticker__tile, .qr-sticker .sticker-face__tile { background: #fff; }
+/* owner 2026-12-02: a ~1 mm black border OUTSIDE every sticker — the die-cut follows it (as the roll PDF's border) */
+.qr-sticker { outline: 1mm solid #000; outline-offset: 0; }
 
-/* office: dashed cut guide on the trim line, colour runs to the guide */
-.qr-sheet--office .qr-cell { outline: 0.2mm dashed #6b7280; }
+/* office: the black border is the cut guide; the colour runs to it */
 /* print shop: bleed = the colour runs 3 mm past the trim line */
 .qr-sheet--sheet .qr-bleed, .qr-sheet--single .qr-bleed { padding: 3mm; background: var(--band); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .qr-sheet--sheet .qr-page { gap: 0; }

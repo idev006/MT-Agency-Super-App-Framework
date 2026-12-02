@@ -38,7 +38,7 @@ const rootStyle = computed(() => {
   const bg = backgroundFile(props.sticker.code)
   return {
     width: mm(L.value.W), height: mm(L.value.W), borderRadius: mm(props.radiusMm), color: props.sticker.ink,
-    backgroundColor: props.sticker.hex, backgroundImage: bg ? `url(${base}${bg})` : 'none', fontFamily: fontsReady.value ? stickerFontStack() : undefined,
+    backgroundColor: props.sticker.hex, backgroundImage: bg ? `url(${base}${bg})` : 'none', backgroundSize: '100% 100%', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', fontFamily: fontsReady.value ? stickerFontStack() : undefined,
     '--shadow': ink.value.shadow ? `0 ${mm(L.value.shadowY)} ${mm(L.value.shadowBlur)} ${ink.value.shadow}` : 'none',
   }
 })

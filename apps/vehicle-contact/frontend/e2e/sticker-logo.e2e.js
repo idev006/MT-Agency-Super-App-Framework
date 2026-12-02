@@ -28,6 +28,10 @@ test('LOGO-E2E-01 A4 sheet and roll preview: the badge at the top left, the pict
   expect(await sticker.getAttribute('data-background')).toMatch(/^sticker-bg\/(red|blue|green|yellow|purple|pink)\.jpg$/)
   await expect.poll(() => page.evaluate(() => document.fonts.check('700 12px Pridi'))).toBe(true)
   expect(await sticker.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^Pridi/)
+  // the whole picture fills the sticker (not its natural size, cut — live 2026-12-02) + the 1 mm black die-cut border
+  const look = await sticker.evaluate((el) => { const c = getComputedStyle(el); return { size: c.backgroundSize, outline: parseFloat(c.outlineWidth) / (96 / 25.4), colour: c.outlineColor } })
+  expect(look.size).toBe('100% 100%')
+  expect(Math.abs(look.outline - 1)).toBeLessThan(0.3); expect(look.colour).toBe('rgb(0, 0, 0)') // the screen snaps 1 mm to whole pixels
   await page.getByRole('combobox', { name: 'รูปแบบ' }).selectOption('roll')
   const roll = page.locator('.qr-print-area [data-qr-roll] [data-sticker-logo]')
   await expect(roll.first()).toBeAttached()

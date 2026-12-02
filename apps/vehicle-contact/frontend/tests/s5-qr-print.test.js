@@ -82,7 +82,9 @@ describe('S5 QR link, export and print', () => {
     expect(sheet).toContain('viewBox="0 0 64 64"') // 50 trim + 2 × (3 bleed + 4 mark zone)
     expect(await renderToString(ssrApp(QrStickerSheet, { items, mode: 'office' }))).not.toContain('<line ')
     const css = read('../src/features/qr-governance/components/QrStickerSheet.vue')
-    expect(css).toMatch(/\.qr-sticker \{[^}]*background: var\(--band\)/) // colour covers the sticker
+    expect(css).toMatch(/\.qr-sticker \{[^}]*background-color: var\(--band\)/) // colour covers the sticker
+    expect(css).not.toMatch(/\.qr-sticker \{[^}]*background:/) // never the shorthand: it would reset the picture's size (live 2026-12-02)
+    expect(css).toMatch(/\.qr-sticker \{[^}]*outline: 1mm solid #000/) // owner 2026-12-02: the 1 mm black die-cut border
     expect(css).toMatch(/\.qr-sticker__tile, \.qr-sticker \.sticker-face__tile \{[^}]*background: #fff/) // quiet zone for the scanner
     expect(read('../src/features/qr-governance/components/StickerFace.vue')).toMatch(/\.sticker-face__tile \{[^}]*background: #fff/)
     expect(css).toContain('@page sheetA4 { size: A4; margin: 8mm; }')

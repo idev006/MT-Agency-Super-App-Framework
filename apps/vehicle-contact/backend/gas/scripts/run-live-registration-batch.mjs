@@ -1,6 +1,7 @@
 // Live registration batch (owner 2026-11-26: "automate test ด้วยการรับลงทะเบียนรถ 20 รายการ ส่วนภาพให้สร้างโดยมีคำระบุ
 // ด้านอยู่บนภาพ ... ทุกคันใช้ภาพเดียวกันในการอัพโหลด"; answers: real test system via API, submit + approve with mixed types).
 // Through the Cloudflare Worker (the same path as the web app):
+// Staff intake (VC-ADR-071): upload + submit carry the session; without one the request is the public path (off).
 //   campaign → per vehicle: upload the 5 labelled photos (scripts/fixtures/registration-photos) → submit (real reference
 //   codes + reference version; 2 of 3 declare a person type, the rest leave it to the reviewer) → approve (reviewer sets
 //   the type when none was declared) → check: vehicles.list, detail (5 photos), qr.export READY with the type's colour.
@@ -57,7 +58,7 @@ try {
   for (let i = 0; i < COUNT; i++) {
     const v0 = Date.now();
     const photos = await Promise.all(SLOTS.map(async slot => ({slot, photoId: ok(await call('photos.upload',
-      {campaignToken: camp.campaignToken, slot, base64Image: PHOTOS[slot], mimeType: 'image/jpeg'}, {auth: false}), 'upload ' + slot).photoId})));
+      {campaignToken: camp.campaignToken, slot, base64Image: PHOTOS[slot], mimeType: 'image/jpeg'}), 'upload ' + slot).photoId})));
     const brand = pick(L.brands, i * 7), models = (L.models || []).filter(m => m.parentCode === brand.code);
     const declared = i % 3 !== 2 ? pick(TYPES, i) : ''; // every third vehicle: no declared type → the reviewer sets it
     let sub, plate;
@@ -67,7 +68,7 @@ try {
         plateType: L.plateTypes[0].code, vehicleType: pick(L.vehicleTypes, i).code, brand: brand.code, model: models[0]?.code || models[0]?.label || 'ทดสอบ',
         color: pick(L.colors, i * 3).code, organizationId: pick(refs.organizations, i).code, relationship: pick(L.relationships, i).code,
         contactName: `ผู้ประสานงานทดสอบอัตโนมัติ ${i + 1}`, contactPhone: `+6680${String(1000000 + i).padStart(7, '0')}`,
-        photos, idempotencyKey: `batch-${t}-${i}-${attempt}`, referenceVersion: refs.version, ...(declared ? {stickerCategory: declared} : {})}, {auth: false});
+        photos, idempotencyKey: `batch-${t}-${i}-${attempt}`, referenceVersion: refs.version, ...(declared ? {stickerCategory: declared} : {})});
       if (sub.ok || sub.error?.code !== 'DUPLICATE_VEHICLE') break;
     }
     const s = ok(sub, 'submit ' + plate);
