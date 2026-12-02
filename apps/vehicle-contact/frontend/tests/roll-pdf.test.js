@@ -9,11 +9,13 @@ import { qrSvgPath } from '../src/infrastructure/media/qr-image.js'
 // a 1 × 1 white PNG (the face image is drawn by the browser; here only its placement matters)
 const PNG = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64'))
 const base = STICKER_PRINT_DEFAULTS.profiles[0]
-const item = { vehicleId: 'v1', size: 8, token: 'a'.repeat(64), sticker: { hex: '#d71920', ink: '#ffffff', label: 'x' } }
+const item = { vehicleId: 'v1', size: 8, token: 'a'.repeat(64), sticker: { code: 'GENERAL_OFFICER', hex: '#d71920', ink: '#ffffff', label: 'x' } }
+// a 1 × 1 JPEG (the type's picture; here only how often it is embedded and where it is drawn matters)
+const JPG = Uint8Array.from(Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64'))
 
-async function build(profile, items = [item]) {
+async function build(profile, items = [item], background) {
   const layout = layoutRoll(profile, items.map((x) => ({ key: x.vehicleId, size: x.size })))
-  const bytes = await buildRollPdf({ profile, layout, byKey: new Map(items.map((x) => [x.vehicleId, x])),
+  const bytes = await buildRollPdf({ profile, layout, byKey: new Map(items.map((x) => [x.vehicleId, x])), background,
     face: async (x) => ({ png: PNG, qrBox: faceGeometry(x.size).qrBox }), qr: () => qrSvgPath('https://example.test/q/abc', { margin: 2 }) })
   const text = Buffer.from(bytes).toString('latin1')
   // the page content streams (Flate) → the operators
@@ -52,10 +54,23 @@ describe('VC-ADR-070 PR 3: the app-built roll PDF', () => {
     expect(hexToCmyk('#ffffff')).toEqual([0, 0, 0, 0])
     expect(hexToCmyk('#000000')).toEqual([0, 0, 0, 1])
     expect(hexToCmyk('#ff00ff')).toEqual([0, 1, 0, 0])
-    const g = faceGeometry(8)
-    expect(g.qrBox.size).toBe(44)
-    expect(g.qrBox.x).toBe(18)
-    expect(g.qrBox.y + g.qrBox.size).toBeLessThan(g.footY)
-    expect(faceGeometry(10).qrBox.size).toBe(55)
+    const g = faceGeometry(8) // VC-ADR-075: 60 % of the width, centred
+    expect(g.qrBox.size).toBeCloseTo(48, 9)
+    expect(g.qrBox.x).toBeCloseTo(16, 9)
+    expect(g.qrBox.y + g.qrBox.size).toBeLessThan(g.band.y)
+    expect(faceGeometry(10).qrBox.size).toBeCloseTo(60, 9)
+  })
+  it('SP-PDF-04 VC-ADR-075: each type\'s picture is fetched and embedded ONCE, drawn under every face of that type, clipped to the artwork', async () => {
+    const asked = []
+    const items = [item, { ...item, vehicleId: 'v2' }, { ...item, vehicleId: 'v3', sticker: { ...item.sticker, code: 'NEW_TYPE' } }]
+    const { text, ops } = await build(base, items, async (x) => { asked.push(x.sticker.code); return x.sticker.code === 'NEW_TYPE' ? null : JPG })
+    expect(asked).toEqual(['GENERAL_OFFICER', 'NEW_TYPE']) // once per type
+    expect((text.match(/\/Filter \/DCTDecode/g) || []).length).toBe(1) // one JPEG object for two red stickers
+    expect((ops.match(/W\s+n/g) || []).length).toBe(2) // two pictures drawn, each inside a clip
+  })
+  it('SP-PDF-05 without pictures (older callers) nothing is clipped or embedded as JPEG', async () => {
+    const { text, ops } = await build(base)
+    expect(text).not.toMatch(/DCTDecode/)
+    expect(ops).not.toMatch(/W\s+n/)
   })
 })

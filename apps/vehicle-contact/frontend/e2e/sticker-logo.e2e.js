@@ -9,20 +9,25 @@ async function readySheet(page) {
 }
 const loaded = (loc) => loc.evaluateAll((imgs) => imgs.map((i) => i.complete && i.naturalWidth > 0))
 
-test('LOGO-E2E-01 A4 sheet and roll preview: the badge loads at the top left; the QR keeps its size', async ({ page }) => {
+test('LOGO-E2E-01 A4 sheet and roll preview: the badge at the top left, the picture background, Pridi, QR 60 % (VC-ADR-075)', async ({ page }) => {
   await signIn(page, '/#/app/admin/qr-print')
   await readySheet(page)
   const sheet = page.locator('.qr-print-area [data-qr-sheet]')
   const logos = sheet.locator('[data-sticker-logo]')
   await expect(logos.first()).toBeVisible()
   expect((await loaded(logos)).every(Boolean)).toBe(true)
-  // the badge is left of the plate, inside the sticker; the QR is still 44 mm on an 8 cm sticker / 26 mm on a 5 cm one
+  // the badge: top left, left of the QR tile; the plate line under the QR; the QR 60 % of the sticker's width
   const sticker = sheet.locator('[data-sticker]').first()
-  const [s, l, plate] = await Promise.all([sticker.boundingBox(), logos.first().boundingBox(), sticker.locator('.qr-sticker__plate').boundingBox()])
-  expect(l.x).toBeGreaterThan(s.x); expect(l.x + l.width).toBeLessThan(plate.x + 1); expect(l.y).toBeLessThan(s.y + s.height / 4)
+  const [s, l, qrBox, plate] = await Promise.all([sticker.boundingBox(), logos.first().boundingBox(), sticker.locator('.qr-sticker__qr').boundingBox(), sticker.locator('[data-sticker-plate]').boundingBox()])
+  expect(l.x).toBeGreaterThan(s.x); expect(l.x + l.width).toBeLessThan(qrBox.x); expect(l.y).toBeLessThan(s.y + s.height / 4)
+  expect(plate.y).toBeGreaterThan(qrBox.y + qrBox.height - 1)
   const qrMm = await sticker.locator('.qr-sticker__qr').evaluate((el) => el.getBoundingClientRect().width / (96 / 25.4))
   const size = Number(await sticker.getAttribute('data-size'))
-  expect(Math.abs(qrMm - (size === 5 ? 26 : 44 * size / 8))).toBeLessThan(0.3)
+  expect(Math.abs(qrMm - 6 * size)).toBeLessThan(0.3)
+  // the type's picture behind it, and the Pridi font in use
+  expect(await sticker.getAttribute('data-background')).toMatch(/^sticker-bg\/(red|blue|green|yellow|purple|pink)\.jpg$/)
+  await expect.poll(() => page.evaluate(() => document.fonts.check('700 12px Pridi'))).toBe(true)
+  expect(await sticker.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^Pridi/)
   await page.getByRole('combobox', { name: 'รูปแบบ' }).selectOption('roll')
   const roll = page.locator('.qr-print-area [data-qr-roll] [data-sticker-logo]')
   await expect(roll.first()).toBeAttached()
@@ -42,6 +47,9 @@ test('LOGO-E2E-02 the shop PDF loads the badge once and embeds the faces', async
   const pdf = (await import('node:fs')).readFileSync(await download.path()).toString('latin1')
   expect(pdf).toMatch(/\/Subtype \/Image/)
   expect(logoRequests.length).toBeGreaterThanOrEqual(1)
+  // VC-ADR-075: the type pictures embedded as JPEG — at most one per type, however many stickers
+  const jpegs = (pdf.match(/\/Filter \/DCTDecode/g) || []).length
+  expect(jpegs).toBeGreaterThanOrEqual(1); expect(jpegs).toBeLessThanOrEqual(6)
   await page.getByRole('button', { name: 'ยังไม่ได้พิมพ์' }).click()
 })
 

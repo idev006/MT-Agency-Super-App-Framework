@@ -20,6 +20,7 @@ import { useVehicleRegistry } from '../features/vehicle-registry/useVehicleRegis
 import { provinceLabel } from '../domain/reference/provinces.js'
 import { PAPERS, pagesNeeded, sheetCapacity } from '../domain/qr/sticker-layout.js'
 import { useSessionStore } from '../stores/session.js'
+import { loadStickerFonts } from '../features/qr-governance/sticker-fonts.js'
 
 // S5 (owner 2026-11-25: "หน้าที่ผู้ใช้สามารถสั่ง export qr ของรถที่เลือกได้ เพื่อนำไปให้โรงพิมพ์ จัดพิมพ์").
 // Pick vehicles from the approved registry → fetch their ACTIVE codes (qr.export, audited) → print on A3/A4/A5
@@ -151,6 +152,7 @@ async function downloadRollPdf() {
   pdfPhase.value = 'building'; pdfFailure.value = ''
   try {
     if (!rollPdf) throw Object.assign(new Error('ROLL_PDF_NOT_AVAILABLE'), { code: 'ROLL_PDF_NOT_AVAILABLE' })
+    await loadStickerFonts() // VC-ADR-075: Pridi in before the faces are drawn on a canvas
     const items = rollItems.value.map((x) => ({ ...x, provinceName: provinceLabel(x.province) || x.province, shortCode: stickerShortCode(x.qrId) }))
     const bytes = await rollPdf.build({ profile: profile.value, layout: roll.value, items, unitMark: 'ตำรวจภูธรภาค 6', logoUrl: stickerPrint.value.logo === 'HEADER' ? `${import.meta.env.BASE_URL}${LOGO_FILE}` : '',
       title: `P6 stickers ${profile.value.name}`, link: (token) => vehicleQrLink(token) })
