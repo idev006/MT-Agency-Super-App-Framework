@@ -41,7 +41,7 @@ const SCHEMAS={
  'registrations.submit':[{campaignToken:'s',plate:'s',province:'s',plateType:'s',vehicleType:'s',
    brand:'s',model:'s',color:'s',organizationId:'s',relationship:'s',contactName:'s',contactPhone:'s',
    photos:'a',idempotencyKey:'s'},{referenceVersion:'s',stickerCategory:'s'}],
- 'registrations.listPending':[{}, {limit:'n',page:'n',pageSize:'n'}],
+ 'registrations.listPending':[{}, {limit:'n',page:'n',pageSize:'n',receiptCode:'s',plate:'s'}], // MASTER_PLAN phase 1.2: search by receipt or plate
  'registrations.detail':[{requestId:'s'},{}],
  'registrations.review':[{requestId:'s',decision:'s'},{platePhotoVerified:'b',stickerCategory:'s',reason:'s'}],
  'registrations.photo':[{requestId:'s',photoId:'s'},{}],

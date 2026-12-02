@@ -19,6 +19,7 @@ import { REJECT_REASONS, rejectReasonLabel } from '../domain/review/reject-reaso
 const auth = useSessionStore()
 const { roles, permissions, session, transport } = storeToRefs(auth)
 const work = useRegistrationReview({ repository: inject(registrationReviewRepositoryKey), permissions })
+const searchText = ref('') // MASTER_PLAN phase 1.2: the text in the box; applied on submit
 const pendingDecision = ref(null)
 const platePhotoVerified = ref(false)
 const rejectReason = ref('') // UAT F4: a reject needs a reason code
@@ -97,10 +98,19 @@ async function confirmDecision() {
       <div class="flex gap-2"><button class="btn btn-sm" type="button" @click="copyQrToken">{{ qrCopied ? 'คัดลอกแล้ว' : 'คัดลอก' }}</button><button class="btn btn-sm" type="button" @click="work.clearOneTimeQr(); qrCopied = false">ปิด</button></div>
     </div>
 
+    <form v-if="work.canReview.value" class="mb-3 flex flex-wrap items-end gap-2" role="search" aria-label="ค้นหาคำขอที่รอตรวจ" data-queue-search @submit.prevent="work.applySearch(searchText)">
+      <label class="field-stack min-w-0 flex-1 sm:max-w-sm"><span class="label-text font-semibold">ค้นหาด้วยเลขรับคำขอหรือทะเบียน</span>
+        <input v-model="searchText" class="input input-bordered w-full" type="search" maxlength="24" autocomplete="off" placeholder="เช่น P6-9KWE-2T หรือ 9471" data-queue-search-input /></label>
+      <button class="btn btn-primary" type="submit" :disabled="work.phase.value === 'loading'">ค้นหา</button>
+      <button v-if="work.searching.value" class="btn btn-ghost" type="button" @click="searchText = ''; work.clearSearch()">ล้างการค้นหา</button>
+      <p v-if="work.searching.value" class="w-full text-sm text-base-content/80" data-queue-search-mode>{{ work.query.value.receiptCode ? 'ค้นด้วยเลขรับคำขอ ' + work.query.value.receiptCode : 'ค้นทะเบียนที่มี “' + work.query.value.plate + '”' }}</p>
+      <p v-if="work.truncated.value" class="alert alert-warning w-full py-2 text-sm" role="status">คิวยาวเกิน 500 รายการ ผลค้นหาทะเบียนอาจไม่ครบ — ค้นด้วยเลขรับคำขอจะตรงที่สุด</p>
+    </form>
     <div v-if="work.phase.value === 'loading'" class="flex min-h-24 items-center justify-center" role="status"><span class="loading loading-spinner"></span><span class="sr-only">กำลังโหลดรายการ</span></div>
     <div v-else-if="work.phase.value === 'forbidden'" class="alert alert-warning py-2">เซสชันนี้ไม่มีสิทธิ์ตรวจสอบการลงทะเบียน</div>
     <div v-else-if="work.phase.value === 'unauthenticated'" class="alert alert-warning py-2">เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง</div>
     <div v-else-if="work.phase.value === 'error'" class="alert alert-error py-2"><span>โหลดรายการไม่สำเร็จ ({{ work.failure.value?.code }})</span><button class="btn btn-sm" type="button" @click="work.load">ลองอีกครั้ง</button></div>
+    <div v-else-if="work.phase.value === 'empty' && work.searching.value" class="alert alert-info py-2" data-queue-search-empty>ไม่พบคำขอที่รอตรวจตามที่ค้นหา — ถ้าคำขอถูกตรวจไปแล้ว ให้ตรวจสถานะด้วยเลขรับคำขอ + เบอร์โทร 4 ตัวท้ายที่หน้า “ตรวจสถานะคำขอ” (SOP-PUB-01)</div>
     <div v-else-if="work.phase.value === 'empty'" class="alert alert-info py-2">ไม่มีคำขอลงทะเบียนที่รอตรวจสอบ — คิวนี้แสดงเฉพาะคำขอสถานะ “รอตรวจ” คำขอที่อนุมัติหรือปฏิเสธแล้วจะไม่ปรากฏที่นี่</div>
 
     <template v-else>

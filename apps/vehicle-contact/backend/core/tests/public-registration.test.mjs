@@ -150,6 +150,34 @@ test('PR-09 a counter write that meets a change (WRITE_CONFLICT) is re-read and 
   assert.equal(w.h.read('vc_photo_staging').length, 1);
 });
 
+// MASTER_PLAN 2026-12-02 phase 1.2 (SOP-PUB-01/02): the review queue finds a request by receipt (exact) or plate (part)
+test('LP-S1 search the pending queue: receipt (any case) → that request; plate part → its matches; a reviewed request is not listed', async () => {
+  const w = await world({setting: {...open, perIpPerHour: 10, perIpPerDay: 50}});
+  const a = assertOk(assert, await anon(w.h, 'registrations.submit', w.payload(await w.stage(), {idempotencyKey: 'lp-a'})), 'submit a');
+  const plateA = JSON.parse(requests(w.h).find(r => r.request_id === a.requestId).application_json).plate_normalized;
+  const byReceipt = assertOk(assert, await w.h.as('reg', 'registrations.listPending', {page: 1, pageSize: 10, receiptCode: a.receiptCode.toLowerCase()}), 'receipt');
+  assert.deepEqual(byReceipt.items.map(x => x.requestId), [a.requestId]); assert.equal(byReceipt.total, 1); assert.equal(byReceipt.truncated, false);
+  const part = plateA.slice(-3);
+  const byPlate = assertOk(assert, await w.h.as('reg', 'registrations.listPending', {page: 1, pageSize: 10, plate: ' ' + part.split('').join(' ') + ' '}), 'plate');
+  assert.ok(byPlate.items.some(x => x.requestId === a.requestId), 'spaces in the search are ignored');
+  assert.ok(byPlate.items.every(x => x.plate.includes(part)));
+  const none = assertOk(assert, await w.h.as('reg', 'registrations.listPending', {page: 1, pageSize: 10, plate: 'ไม่มีทะเบียนนี้'}), 'no match');
+  assert.deepEqual([none.items, none.total], [[], 0]);
+  assertOk(assert, await w.h.as('reg', 'registrations.review', {requestId: a.requestId, decision: 'REJECT', reason: 'PHOTO_UNCLEAR'}), 'reject');
+  const after = assertOk(assert, await w.h.as('reg', 'registrations.listPending', {page: 1, pageSize: 10, receiptCode: a.receiptCode}), 'after');
+  assert.deepEqual(after.items, [], 'only the pending queue');
+});
+
+test('LP-S2 search input: a malformed receipt, a too-long plate or both at once → INVALID_REQUEST; no search = the queue as before', async () => {
+  const w = await world({setting: {...open, perIpPerHour: 10, perIpPerDay: 50}});
+  for (const bad of [{receiptCode: 'P6-0000-00'}, {receiptCode: 'nope'}, {plate: 'ก'.repeat(25)}, {receiptCode: 'P6-AAAA-AA', plate: '1'}])
+    assertError(assert, await w.h.as('reg', 'registrations.listPending', {page: 1, pageSize: 10, ...bad}), 'INVALID_REQUEST', JSON.stringify(bad));
+  const out = assertOk(assert, await anon(w.h, 'registrations.submit', w.payload(await w.stage(), {idempotencyKey: 'lp-b'})), 'submit');
+  const plain = assertOk(assert, await w.h.as('reg', 'registrations.listPending', {page: 1, pageSize: 10}), 'plain');
+  assert.ok(plain.items.some(x => x.requestId === out.requestId)); assert.equal(plain.truncated, undefined, 'no search → same shape as before');
+  assertError(assert, await w.h.as('staff', 'registrations.listPending', {page: 1, pageSize: 10, plate: '1'}), 'FORBIDDEN');
+});
+
 test('PR-06 live proof 2026-12-01: the 5 photos go up TOGETHER — no DUPLICATE_KEY on the per-IP counter; then the submit works', async () => {
   const w = await world({setting: {...open, perIpPerHour: 10, perIpPerDay: 50}});
   const ups = await Promise.all(PHOTO_SLOTS.map(slot => anon(w.h, 'photos.upload', {campaignToken: w.c.campaignToken, slot, base64Image: 'AAAA-binary-fake', mimeType: 'image/png'})));

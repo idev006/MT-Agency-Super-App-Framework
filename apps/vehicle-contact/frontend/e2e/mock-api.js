@@ -205,8 +205,15 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     },
     'vehicles.photo': (p) => ({ photoId: p.photoId, slot: 'FRONT', mimeType: 'image/png', base64Image: PNG }),
     'audit.query': (p) => page(Array.from({ length: 23 }, (_, i) => ({ type: i % 2 ? 'LOOKUP' : 'CHANGE', eventId: CODE(i + 1), actorId: CODE(90), vehicleId: CODE(91), entityId: CODE(92), action: i % 2 ? 'DETAIL' : 'REGISTRATION_APPROVED', at: at(-i), ip: i === 22 ? '' : '203.0.113.' + (1 + i) })), p),
-    'registrations.listPending': (p) => page(publicRequests.map((x) => ({ requestId: x.requestId, vehicleId: x.vehicleId, submittedAt: at(0), status: 'PENDING_APPROVAL',
-      plate: x.plate, provinceCode: x.province, source: 'PUBLIC', possibleDuplicate: x.plate === 'กข1234' })), p),
+    // MASTER_PLAN phase 1.2: search by receipt (exact; the mock's receipts are P6-7K3Q-9A, -9B, … in order) or part of a plate
+    'registrations.listPending': (p) => {
+      if (p.receiptCode && p.plate) return { error: 'INVALID_REQUEST' }
+      const norm = (v) => String(v).replace(/[\s-]/g, '').toUpperCase()
+      const rows = publicRequests.map((x, i) => ({ x, receipt: 'P6-7K3Q-9' + 'ABCDEFGH'[i] }))
+        .filter(({ x, receipt }) => (!p.receiptCode || receipt === p.receiptCode) && (!p.plate || norm(x.plate).includes(norm(p.plate))))
+      return { ...page(rows.map(({ x }) => ({ requestId: x.requestId, vehicleId: x.vehicleId, submittedAt: at(0), status: 'PENDING_APPROVAL',
+        plate: x.plate, provinceCode: x.province, source: 'PUBLIC', possibleDuplicate: x.plate === 'กข1234' })), p), ...(p.receiptCode || p.plate ? { truncated: false } : {}) }
+    },
     // VC-ADR-071: the registration intake with or without a session (the public path needs the switch on)
     'campaigns.validate': (p, b) => {
       if (p.campaignToken !== PUBLIC_CAMPAIGN) return { error: 'CAMPAIGN_INVALID' }
@@ -244,5 +251,6 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       : { ok: false, data: null, error: { code: out.error, message: 'e2e' }, requestId: body.requestId || 'e2e' }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(envelope) })
   }
-  return { handle, calls, state, setPublic: (v) => { publicRegistration = { ...publicRegistration, ...v } }, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
+  return { handle, calls, state, setPublic: (v) => { publicRegistration = { ...publicRegistration, ...v } },
+    addPending: (x) => { publicRequests.push({ requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), ...x }) }, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
 }
