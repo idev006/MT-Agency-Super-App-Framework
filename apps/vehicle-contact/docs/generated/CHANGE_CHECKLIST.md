@@ -20,11 +20,13 @@ Every file that wires the reference operation `qr.markPrinted` — a new operati
 - [ ] `apps/vehicle-contact/contracts/api-permissions.v1.json`
 - [ ] `apps/vehicle-contact/docs/HANDOFF_NEXT_SESSION_20261128.md`
 - [ ] `apps/vehicle-contact/docs/NODE_CORE_FINISH_PLAN.md`
+- [ ] `apps/vehicle-contact/docs/PRINT_FILE_TEST_CASES.md`
 - [ ] `apps/vehicle-contact/docs/traceability-matrix.md`
 - [ ] `apps/vehicle-contact/docs/use-cases/UC-QR-02/sequence.mmd`
 - [ ] `apps/vehicle-contact/docs/use-cases/UC-QR-02/specification.md`
 - [ ] `apps/vehicle-contact/docs/use-cases/catalog.json`
 - [ ] `apps/vehicle-contact/frontend/e2e/mock-api.js`
+- [ ] `apps/vehicle-contact/frontend/e2e/print-file.e2e.js`
 - [ ] `apps/vehicle-contact/frontend/e2e/vehicle-qr.e2e.js`
 - [ ] `apps/vehicle-contact/frontend/src/infrastructure/qr/core-qr-governance-repository.js`
 - [ ] `apps/vehicle-contact/schema/database.schema.json`
