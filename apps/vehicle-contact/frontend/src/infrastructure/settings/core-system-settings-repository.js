@@ -111,8 +111,8 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateDataLifecycle({ value, signal }) {
-      const { pendingExpireEnabled, pendingExpireDays, approvedTrimEnabled, approvedTrimDays } = value
-      const response = await callOperation('system.config.update', { values: { [DATA_LIFECYCLE_KEY]: { pendingExpireEnabled, pendingExpireDays, approvedTrimEnabled, approvedTrimDays } } }, { signal })
+      const { pendingExpireEnabled, pendingExpireDays, approvedTrimEnabled, approvedTrimDays, cancelledDeleteEnabled } = value
+      const response = await callOperation('system.config.update', { values: { [DATA_LIFECYCLE_KEY]: { pendingExpireEnabled, pendingExpireDays, approvedTrimEnabled, approvedTrimDays, cancelledDeleteEnabled } } }, { signal })
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateRejectedDays({ days, signal }) {

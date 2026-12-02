@@ -16,5 +16,7 @@ export function toDataLifecycle(value) {
   if (!value || typeof value !== 'object' || typeof value.pendingExpireEnabled !== 'boolean' || !validPendingDays(value.pendingExpireDays)) return null
   const trimEnabled = typeof value.approvedTrimEnabled === 'boolean' ? value.approvedTrimEnabled : false
   const trimDays = validTrimDays(value.approvedTrimDays) ? value.approvedTrimDays : 30
-  return Object.freeze({ pendingExpireEnabled: value.pendingExpireEnabled, pendingExpireDays: value.pendingExpireDays, approvedTrimEnabled: trimEnabled, approvedTrimDays: trimDays })
+  // PR 3: carry out approved deletions of cancelled vehicles (a backend before 0.9.106 has no such field → OFF)
+  const cancelledDeleteEnabled = typeof value.cancelledDeleteEnabled === 'boolean' ? value.cancelledDeleteEnabled : false
+  return Object.freeze({ pendingExpireEnabled: value.pendingExpireEnabled, pendingExpireDays: value.pendingExpireDays, approvedTrimEnabled: trimEnabled, approvedTrimDays: trimDays, cancelledDeleteEnabled })
 }

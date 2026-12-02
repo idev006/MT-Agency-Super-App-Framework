@@ -8,7 +8,13 @@ export const DATA_LIFECYCLE_KEY = 'data_lifecycle';
 // PR 2 (same approval): an APPROVED request keeps the applicant's full form (names, phone, plate…) that the vehicle already
 // holds; after approvedTrimDays (default 30, 7–365; default OFF) the nightly job replaces it by a summary without personal
 // data (TRIM_KEEP: photo list, sticker category, the last 4 phone digits for the status lookup).
-export const LIFECYCLE_DEFAULTS = Object.freeze({pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30});
+// PR 3 (same approval, 'ลบรถต้องมีผู้อนุมัติ'): cancelledDeleteEnabled (default OFF) lets the NIGHTLY JOB carry out the vehicle
+// deletions a person approved (retention.approve), when due (retention_days after the cancel) and not on legal hold — the
+// rules of retention.execute, which stays OFF on the service. While OFF the job only counts.
+export const LIFECYCLE_DEFAULTS = Object.freeze({pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30,
+  cancelledDeleteEnabled: false});
+export const DELETE_PER_RUN = 20; // each deletion = Drive trash per photo + several rows
+export const RETENTION_ACTOR = Object.freeze({userId: 'SYSTEM_RETENTION'});
 export const PENDING_DAYS_RANGE = Object.freeze([7, 365]);
 export const TRIM_DAYS_RANGE = Object.freeze([7, 365]);
 export const TRIM_ACTOR = 'SYSTEM_TRIM';
@@ -20,22 +26,22 @@ export const EXPIRY_PER_RUN = 150; // each expiry = the request update + its aud
 const bad = () => { throw new Error('INVALID_SETTING_VALUE'); };
 export function parseDataLifecycle(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) bad();
-  // PR 1 values (2 keys) are still accepted — a web app before FE 0.9.50 sends them; the PR 2 keys then keep their defaults
+  // PR 1 / PR 2 values (2 or 4 keys) are still accepted — an older web app sends them; the newer keys keep their defaults
   const keys = Object.keys(LIFECYCLE_DEFAULTS), required = ['pendingExpireEnabled', 'pendingExpireDays'];
   if (Object.keys(value).some(k => !keys.includes(k)) || required.some(k => !Object.prototype.hasOwnProperty.call(value, k))) bad();
   const v = {...LIFECYCLE_DEFAULTS, ...value};
-  if (typeof v.pendingExpireEnabled !== 'boolean' || typeof v.approvedTrimEnabled !== 'boolean') bad();
+  if (typeof v.pendingExpireEnabled !== 'boolean' || typeof v.approvedTrimEnabled !== 'boolean' || typeof v.cancelledDeleteEnabled !== 'boolean') bad();
   for (const [k, [lo, hi]] of [['pendingExpireDays', PENDING_DAYS_RANGE], ['approvedTrimDays', TRIM_DAYS_RANGE]])
     if (!Number.isSafeInteger(v[k]) || v[k] < lo || v[k] > hi) bad();
   return Object.freeze({pendingExpireEnabled: v.pendingExpireEnabled, pendingExpireDays: v.pendingExpireDays,
-    approvedTrimEnabled: v.approvedTrimEnabled, approvedTrimDays: v.approvedTrimDays});
+    approvedTrimEnabled: v.approvedTrimEnabled, approvedTrimDays: v.approvedTrimDays, cancelledDeleteEnabled: v.cancelledDeleteEnabled});
 }
 // stored row → setting; missing or unreadable → the defaults (OFF: nothing expires by accident)
 export function readDataLifecycle(row) {
   try { return row && row.value ? parseDataLifecycle(JSON.parse(row.value)) : LIFECYCLE_DEFAULTS; } catch { return LIFECYCLE_DEFAULTS; }
 }
 export const dataLifecycleRead = {kind: 'one', name: 'vc_settings', filter: {key: DATA_LIFECYCLE_KEY}};
-export const dataLifecycleSummary = s => `pendingExpire=${s.pendingExpireEnabled ? 'on' : 'off'},days=${s.pendingExpireDays},approvedTrim=${s.approvedTrimEnabled ? 'on' : 'off'},trimDays=${s.approvedTrimDays}`;
+export const dataLifecycleSummary = s => `pendingExpire=${s.pendingExpireEnabled ? 'on' : 'off'},days=${s.pendingExpireDays},approvedTrim=${s.approvedTrimEnabled ? 'on' : 'off'},trimDays=${s.approvedTrimDays},cancelledDelete=${s.cancelledDeleteEnabled ? 'on' : 'off'}`;
 
 // PR 2: the summary an approved request keeps after the trim — no name, phone, plate, organization or vehicle details
 export function trimmedApplication(app, atIso) {

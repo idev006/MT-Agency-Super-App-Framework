@@ -17,16 +17,17 @@ const enabled = ref(props.value.pendingExpireEnabled)
 const days = ref(props.value.pendingExpireDays)
 const trimEnabled = ref(props.value.approvedTrimEnabled)
 const trimDays = ref(props.value.approvedTrimDays)
-function reset() { enabled.value = props.value.pendingExpireEnabled; days.value = props.value.pendingExpireDays; trimEnabled.value = props.value.approvedTrimEnabled; trimDays.value = props.value.approvedTrimDays }
+const deleteEnabled = ref(props.value.cancelledDeleteEnabled === true)
+function reset() { enabled.value = props.value.pendingExpireEnabled; days.value = props.value.pendingExpireDays; trimEnabled.value = props.value.approvedTrimEnabled; trimDays.value = props.value.approvedTrimDays; deleteEnabled.value = props.value.cancelledDeleteEnabled === true }
 watch(() => props.value, reset)
 const n = computed(() => Number(days.value))
 const t = computed(() => Number(trimDays.value))
 const valid = computed(() => validPendingDays(n.value) && validTrimDays(t.value))
 const dirty = computed(() => enabled.value !== props.value.pendingExpireEnabled || n.value !== props.value.pendingExpireDays
-  || trimEnabled.value !== props.value.approvedTrimEnabled || t.value !== props.value.approvedTrimDays)
+  || trimEnabled.value !== props.value.approvedTrimEnabled || t.value !== props.value.approvedTrimDays || deleteEnabled.value !== (props.value.cancelledDeleteEnabled === true))
 const busy = computed(() => props.phase === 'submitting')
 function save() {
-  if (valid.value && dirty.value && !busy.value) emit('save', { pendingExpireEnabled: enabled.value, pendingExpireDays: n.value, approvedTrimEnabled: trimEnabled.value, approvedTrimDays: t.value })
+  if (valid.value && dirty.value && !busy.value) emit('save', { pendingExpireEnabled: enabled.value, pendingExpireDays: n.value, approvedTrimEnabled: trimEnabled.value, approvedTrimDays: t.value, cancelledDeleteEnabled: deleteEnabled.value })
 }
 </script>
 
@@ -73,6 +74,18 @@ function save() {
         <p v-if="!validTrimDays(t)" class="text-sm font-medium text-error" role="alert">ตั้งได้ {{ TRIM_DAYS_MIN }} ถึง {{ TRIM_DAYS_MAX }} วัน</p>
         <div v-else-if="trimEnabled && !value.approvedTrimEnabled" class="alert alert-warning" role="status" data-lifecycle-trim-notice>
           <span>เมื่อบันทึก งานกลางคืนครั้งถัดไปจะตัดชื่อ เบอร์เต็ม ทะเบียน และรายละเอียดรถออกจากใบคำขอที่อนุมัติเกิน {{ t }} วัน — ย้อนกลับไม่ได้ ตรวจตัวเลขในรายงาน (approved-trim: due) ก่อนเปิด</span>
+        </div>
+      </fieldset>
+
+      <fieldset class="flex flex-col gap-3 rounded-box border border-base-300 p-3" data-lifecycle-delete>
+        <legend class="px-1 font-semibold">ลบรถที่ยกเลิกแล้ว (ตามที่อนุมัติ)</legend>
+        <p class="text-sm text-base-content/80">รถที่ยกเลิกจะถึงกำหนดลบเมื่อครบ «ระยะเวลาเก็บข้อมูล» ต้องมีผู้อนุมัติแต่ละคันที่หน้า «การเก็บรักษาข้อมูล» ก่อน เมื่อเปิด งานกลางคืนจะลบเฉพาะคันที่อนุมัติแล้ว ครบกำหนด และไม่ถูกระงับ (ไม่เกิน 20 คันต่อคืน) ประวัติการเปลี่ยนแปลงและการค้นหายังเก็บไว้</p>
+        <label class="flex items-center gap-3">
+          <input v-model="deleteEnabled" class="toggle toggle-error" type="checkbox" :disabled="!canManage || busy" data-lifecycle-delete-enabled />
+          <span class="font-semibold">{{ deleteEnabled ? 'เปิด: ลบรถที่อนุมัติการลบแล้ว' : 'ปิดอยู่ (ไม่มีการลบ แม้อนุมัติแล้ว)' }}</span>
+        </label>
+        <div v-if="deleteEnabled && value.cancelledDeleteEnabled !== true" class="alert alert-error" role="status" data-lifecycle-delete-notice>
+          <span>เมื่อบันทึก งานกลางคืนครั้งถัดไปจะ<strong>ลบถาวร</strong>รถ ผู้ประสานงาน QR และใบคำขอของคันที่อนุมัติการลบแล้ว (รูปไปถังขยะของ Drive 30 วัน) — ตรวจตัวเลขในรายงาน (cancelled-vehicle-delete: executable) ก่อนเปิด</span>
         </div>
       </fieldset>
 
