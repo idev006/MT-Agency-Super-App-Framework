@@ -189,7 +189,7 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    const data=ok(await request('photos.upload',{campaignToken:state.campaign.campaignToken,slot,base64Image:png,mimeType:'image/png'},state.tokens.reg));
    state.photos.push({slot,photoId:data.photoId});
   });
-  const plate='TST'+String(Date.now()).slice(-8);
+  const plate='TST'+String(Date.now()).slice(-8); state.plate=plate;
   const registration={campaignToken:null,plate,province:'TH-10',plateType:'PRIVATE',vehicleType:'SEDAN',
    brand:'SYNTHETIC',model:'AUTOMATED',color:'WHITE',organizationId:null,relationship:'REGISTERED_CONTACT',
    contactName:'Synthetic Automated Contact',contactPhone:'+66810000002',photos:state.photos,idempotencyKey:'auto-'+plate};
@@ -269,7 +269,8 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
   await test('VEHICLES.LIST_MINE.FORBIDDEN','vehicles.listMine',async()=>
    denied(await request('vehicles.listMine',{limit:100},state.tokens.staff),'FORBIDDEN'));
   await test('VEHICLES.LIST','vehicles.list',async()=>{
-   const rows=ok(await request('vehicles.list',{limit:100},adminToken));
+   // by the suite's own plate: DEV holds 100+ synthetic vehicles now (owner 2026-12-02), the first 100 rows may not include it
+   const rows=ok(await request('vehicles.list',{limit:100,plate:state.plate},adminToken));
    assert.ok(rows.some(x=>x.vehicleId===state.approved.vehicleId));
   });
   await test('VEHICLES.LIST.FORBIDDEN','vehicles.list',async()=>

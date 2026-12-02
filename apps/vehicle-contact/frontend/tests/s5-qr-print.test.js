@@ -122,12 +122,15 @@ describe('S5 QR link, export and print', () => {
     delete globalThis.location
   })
 
-  it('the print page: pick vehicles (max 100), export, A4 or one per page, print; QR card in the vehicle detail', () => {
+  it('the print page: pick vehicles (max 100), export, pick where to print → the app PDF (VC-ADR-076: no browser print); QR card in the vehicle detail', () => {
     const page = read('../src/pages/QrPrintPage.vue')
     expect(page).toContain('qrRepository.exportCodes(')
     expect(page).toContain('const MAX = 100')
-    expect(page).toContain('<QrStickerSheet')
-    expect(page).toContain('globalThis.print')
+    expect(page).toContain('<QrRollSheet')
+    expect(page).not.toContain('<QrStickerSheet')
+    expect(page).not.toContain('globalThis.print')
+    expect(page).toContain('data-print-100') // "print at 100 %" note
+    expect(page).toContain('rollPdf.build(')
     expect(read('../src/router/index.js')).toMatch(/name: 'qr-print'.*requiredPermissions: \['qr\.manage', 'vehicle\.list'\]/)
     const tabs = read('../src/features/vehicle-search/components/VehicleDetailTabs.vue')
     expect(tabs).toContain('QR ปัจจุบัน')

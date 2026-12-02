@@ -16,8 +16,9 @@ export async function stickerFontsLoaded() {
 }
 
 // logo: an ImageBitmap of the Police Region 6 badge (null = no badge) · plain: true = a type without a picture, so the
-// face carries its colour itself (as before)
-export async function renderStickerFace({ item, unitMark, fontFamily, radiusMm = 0, dpi = FACE_DPI, logo = null, plain = false }) {
+// face carries its colour itself (as before) · flat (VC-ADR-076): the colour + the type's picture (an ImageBitmap, or null)
+// drawn IN the face and the result an opaque JPEG — no transparency in the PDF
+export async function renderStickerFace({ item, unitMark, fontFamily, radiusMm = 0, dpi = FACE_DPI, logo = null, plain = false, flat = false, picture = null }) {
   const g = faceLayout(item.size, { logo: Boolean(logo) })
   const px = (mm) => (mm / 25.4) * dpi
   const canvas = document.createElement('canvas')
@@ -27,8 +28,11 @@ export async function renderStickerFace({ item, unitMark, fontFamily, radiusMm =
   if (document.fonts?.ready) await document.fonts.ready
   const font = `${STICKER_FONT}, ${fontFamily}`
   // the artwork's corners: transparent outside the radius, so the black border round the artwork stays clean
-  if (radiusMm > 0) { ctx.beginPath(); ctx.roundRect(0, 0, canvas.width, canvas.height, px(radiusMm)); ctx.clip() }
-  if (plain) { ctx.fillStyle = item.sticker.hex; ctx.fillRect(0, 0, canvas.width, canvas.height) }
+  if (flat) { // opaque: the colour, then the picture, over the whole square (the PDF clips the corners)
+    ctx.fillStyle = item.sticker.hex; ctx.fillRect(0, 0, canvas.width, canvas.height)
+    if (picture) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(picture, 0, 0, canvas.width, canvas.height) }
+  } else if (radiusMm > 0) { ctx.beginPath(); ctx.roundRect(0, 0, canvas.width, canvas.height, px(radiusMm)); ctx.clip() }
+  if (plain && !flat) { ctx.fillStyle = item.sticker.hex; ctx.fillRect(0, 0, canvas.width, canvas.height) }
   const ink = inkStyle(item.sticker.ink)
   const shadow = (on) => {
     ctx.shadowColor = on && ink.shadow ? ink.shadow : 'transparent'
@@ -52,6 +56,10 @@ export async function renderStickerFace({ item, unitMark, fontFamily, radiusMm =
   ctx.fillStyle = ink.band; ctx.beginPath(); ctx.roundRect(px(g.band.x), px(g.band.y), px(g.band.width), px(g.band.height), px(g.radius)); ctx.fill()
   text(g.plate, plateLine(item.plate, item.provinceName), 700)
   text(g.level, levelLine(item.sticker.label), 600)
+  if (flat) {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+    return { jpeg: new Uint8Array(await blob.arrayBuffer()), qrBox: g.qrBox }
+  }
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
   return { png: new Uint8Array(await blob.arrayBuffer()), qrBox: g.qrBox }
 }

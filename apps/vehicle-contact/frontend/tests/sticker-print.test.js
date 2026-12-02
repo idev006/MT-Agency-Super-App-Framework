@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { PROFILE_RANGES, SIZE_RANGE, STICKER_PRINT_DEFAULTS, profileProblems, stickerPrintPayload, toStickerPrint, upgradeProfile, withPaperSize } from '../src/domain/qr/sticker-print.js'
+import { PROFILE_RANGES, SIZE_RANGE, STICKER_PRINT_DEFAULTS, profileProblems, stickerPrintPayload, toStickerPrint, upgradeProfile, withPaperSize, CUTTERS, CUTTER_PRESETS, applyCutter, PAPERS, PAPER_NAMES, CUSTOM_SHEET_RANGES } from '../src/domain/qr/sticker-print.js'
 import { borderRing, cutOffset, cutRect, frameRect, layoutRoll, outsetOf, perRow, ptToMm } from '../src/domain/qr/roll-layout.js'
 import { createCoreQrGovernanceRepository } from '../src/infrastructure/qr/core-qr-governance-repository.js'
 import { qrSvgPath } from '../src/infrastructure/media/qr-image.js'
@@ -48,6 +48,21 @@ describe('VC-ADR-070 sticker print setting (mirror of the backend rule)', () => 
     expect(payload.profiles[2]).toMatchObject({ media: 'SHEET', paper: 'A3', orientation: 'LANDSCAPE', rollWidthMm: 420, maxLengthMm: 297 })
     expect(be.parseStickerPrint(payload, [5, 8]).profiles).toEqual(payload.profiles) // the server stores what the form sends
     expect(toStickerPrint({ sizes: [5, 8], profiles: [v2, a3], defaultProfileId: 'shop-a3' }).profiles.map((p) => [p.media, p.rollWidthMm])).toEqual([['ROLL', 1200], ['SHEET', 420]])
+  })
+})
+
+describe('VC-ADR-076 cutter presets', () => {
+  it('SP-W-10 the presets equal the backend; applying one fills its fields only; a 0.9.55 profile reads as GENERIC, opaque, one file', async () => {
+    const be = await import('../../backend/core/src/lib/domain/policies/StickerPrintPolicy.js')
+    expect(CUTTERS).toEqual(be.CUTTERS)
+    expect(JSON.parse(JSON.stringify(CUTTER_PRESETS))).toEqual(JSON.parse(JSON.stringify(be.CUTTER_PRESETS)))
+    const m = applyCutter({ ...base, marginMm: 4 }, 'MIMAKI')
+    expect(m).toMatchObject({ cutter: 'MIMAKI', cutLine: 'SPOT', spotName: 'CutContour', pagePerFile: true, flatten: true, registrationMarks: false, marginMm: 4 })
+    expect(profileProblems(m)).toEqual([])
+    expect(applyCutter(base, 'NOPE').cutter).toBe('GENERIC')
+    const old = Object.fromEntries(Object.entries(base).filter(([k]) => !['cutter', 'flatten', 'pagePerFile'].includes(k)))
+    expect(upgradeProfile(old)).toEqual(be.upgradeProfile(old))
+    expect(profileProblems({ ...base, cutter: 'HP', flatten: 'yes' })).toEqual(['cutter', 'flatten'])
   })
 })
 
@@ -114,5 +129,22 @@ describe('VC-ADR-070 qr.export carries the print setting', () => {
     callOperation.mockResolvedValue({ data: { items: data.items } })
     expect((await repo.exportSheet(['v1'])).stickerPrint).toBe(STICKER_PRINT_DEFAULTS)
     expect((await repo.exportCodes(['v1']))[0].vehicleId).toBe('v1')
+  })
+})
+
+describe('VC-ADR-076 digital press papers', () => {
+  it('SP-W-11 SRA3, 13 x 19 in and a custom sheet equal the backend; a custom sheet keeps its typed size within its own ranges', async () => {
+    const be = await import('../../backend/core/src/lib/domain/policies/StickerPrintPolicy.js')
+    expect(JSON.parse(JSON.stringify(PAPERS))).toEqual(JSON.parse(JSON.stringify(be.PAPERS)))
+    expect(PAPER_NAMES).toEqual(be.PAPER_NAMES)
+    expect(CUSTOM_SHEET_RANGES).toEqual(be.CUSTOM_SHEET_RANGES)
+    const office = STICKER_PRINT_DEFAULTS.profiles[1]
+    const long = { ...office, id: 'press-long', paper: 'CUSTOM', rollWidthMm: 330, maxLengthMm: 1300 }
+    expect(profileProblems(long)).toEqual([])
+    expect(withPaperSize(long)).toMatchObject({ rollWidthMm: 330, maxLengthMm: 1300 })
+    expect(profileProblems({ ...long, rollWidthMm: 99 })).toEqual(['rollWidthMm'])
+    expect(withPaperSize({ ...office, paper: 'SRA3PLUS' })).toMatchObject({ rollWidthMm: 330, maxLengthMm: 483 })
+    const payload = stickerPrintPayload({ sizes: [5, 8, 10], profiles: [base, long], defaultProfileId: 'roll-120' })
+    expect(be.parseStickerPrint(payload, [5, 8]).profiles[1]).toMatchObject({ paper: 'CUSTOM', rollWidthMm: 330, maxLengthMm: 1300, separateCutFile: false })
   })
 })

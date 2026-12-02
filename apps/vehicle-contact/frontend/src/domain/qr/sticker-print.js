@@ -17,9 +17,31 @@ export const MEDIA = Object.freeze(['ROLL', 'SHEET'])
 export const ORIENTATIONS = Object.freeze(['PORTRAIT', 'LANDSCAPE'])
 // ISO 216 paper sizes, mm (portrait: width × height)
 export const PAPERS = Object.freeze({ A0: Object.freeze([841, 1189]), A1: Object.freeze([594, 841]), A2: Object.freeze([420, 594]),
-  A3: Object.freeze([297, 420]), A4: Object.freeze([210, 297]), A5: Object.freeze([148, 210]) })
-export const paperMm = (paper, orientation) => { const [w, h] = PAPERS[paper]; return orientation === 'LANDSCAPE' ? [h, w] : [w, h] }
+  A3: Object.freeze([297, 420]), A4: Object.freeze([210, 297]), A5: Object.freeze([148, 210]),
+  // digital presses (e.g. Konica Minolta AccurioPress): SRA3 and 13 × 19 in (SRA3+)
+  SRA3: Object.freeze([320, 450]), SRA3PLUS: Object.freeze([330, 483]) })
+// CUSTOM: a sheet of any size the shop gives (a press's long sheet) — width × length typed, in these ranges (= backend)
+export const CUSTOM_PAPER = 'CUSTOM'
+export const PAPER_NAMES = Object.freeze([...Object.keys(PAPERS), CUSTOM_PAPER])
+export const CUSTOM_SHEET_RANGES = Object.freeze({ rollWidthMm: [100, 1600, 1], maxLengthMm: [100, 5000, 1] })
+export const PAPER_LABELS = Object.freeze({ SRA3: 'SRA3', SRA3PLUS: '13 × 19 นิ้ว (SRA3+)', CUSTOM: 'กำหนดขนาดเอง' })
+export const paperMm = (paper, orientation) => { if (!PAPERS[paper]) return [NaN, NaN]; const [w, h] = PAPERS[paper]; return orientation === 'LANDSCAPE' ? [h, w] : [w, h] }
 export const ROLL_EDGE_MM = 5 // the edge a roll file always had (v2)
+// the shop's cutter software (= backend CUTTERS / CUTTER_PRESETS): a preset only FILLS the fields in the form
+// DIGITAL_PRESS: a sheet press (e.g. Konica Minolta AccurioPress C84hc) + a separate cutter — the cut path in its OWN file
+export const CUTTERS = Object.freeze(['GENERIC', 'ROLAND', 'MIMAKI', 'SUMMA', 'GRAPHTEC', 'FLEXI', 'DIGITAL_PRESS'])
+export const CUTTER_PRESETS = Object.freeze({
+  GENERIC: Object.freeze({ cutLine: 'NONE', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: false }),
+  ROLAND: Object.freeze({ cutLine: 'SPOT', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: false }),
+  MIMAKI: Object.freeze({ cutLine: 'SPOT', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: true, separateCutFile: false }),
+  SUMMA: Object.freeze({ cutLine: 'SPOT', spotName: 'Kiss-cut', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: false }),
+  GRAPHTEC: Object.freeze({ cutLine: 'SPOT', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: false }),
+  FLEXI: Object.freeze({ cutLine: 'SPOT', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: false }),
+  DIGITAL_PRESS: Object.freeze({ cutLine: 'SPOT', spotName: 'CutContour', registrationMarks: false, flatten: true, pagePerFile: false, separateCutFile: true }),
+})
+export const CUTTER_LABELS = Object.freeze({ GENERIC: 'ทั่วไป (ร้านทำเส้นตัดเอง)', ROLAND: 'Roland (VersaWorks)', MIMAKI: 'Mimaki (RasterLink)',
+  SUMMA: 'Summa (GoSign)', GRAPHTEC: 'Graphtec (Cutting Master)', FLEXI: 'SAi Flexi / Onyx',
+  DIGITAL_PRESS: 'เครื่องพิมพ์ดิจิทัล (เช่น Konica Minolta AccurioPress) + เครื่องตัดแยก' })
 export const PROFILE_RANGES = Object.freeze({
   rollWidthMm: [300, 1600, 1], maxLengthMm: [200, 5000, 1], marginMm: [0, 20, 0.5], paddingMm: [0, 10, 0.5], bleedMm: [0, 5, 0.5],
   cornerRadiusMm: [0, 10, 0.5], lineWidthPt: [0.1, 2, 0.05], borderMm: [0, 3, 0.25], frameBorderMm: [0, 3, 0.05], frameRadiusMm: [0, 20, 0.5],
@@ -31,7 +53,8 @@ const DEFAULT_PROFILE = Object.freeze({ id: 'roll-120', name: 'ม้วน 120 
   cutLine: 'NONE', spotName: 'CutContour', lineStyle: 'SOLID', lineWidthPt: 0.25,
   frame: true, frameBorderMm: 0.25, frameHex: '#b0b8c4', frameRadiusMm: 5, frameCut: false,
   registrationMarks: false, pricePerSqm: null,
-  media: 'ROLL', paper: 'A4', orientation: 'PORTRAIT', edgeMm: ROLL_EDGE_MM })
+  media: 'ROLL', paper: 'A4', orientation: 'PORTRAIT', edgeMm: ROLL_EDGE_MM,
+  cutter: 'GENERIC', flatten: true, pagePerFile: false, separateCutFile: false })
 // the office printer (VC-ADR-076): the same sticker layout as the shop's roll, on A4, with the edge office printers leave
 const OFFICE_PROFILE = Object.freeze({ ...DEFAULT_PROFILE, id: 'office-a4', name: 'พิมพ์เอง A4', media: 'SHEET', paper: 'A4', orientation: 'PORTRAIT',
   rollWidthMm: 210, maxLengthMm: 297, edgeMm: 8 })
@@ -59,7 +82,9 @@ export function profileProblems(p) {
   if (!text(p.name, 40)) bad.push('name')
   const sheet = p.media === 'SHEET'
   if (!MEDIA.includes(p.media)) bad.push('media')
-  if (sheet && !Object.prototype.hasOwnProperty.call(PAPERS, p.paper)) bad.push('paper')
+  if (sheet && !PAPER_NAMES.includes(p.paper)) bad.push('paper')
+  const custom = sheet && p.paper === CUSTOM_PAPER
+  if (custom) for (const k of ['rollWidthMm', 'maxLengthMm']) { const [lo, hi, step] = CUSTOM_SHEET_RANGES[k]; if (!(typeof p[k] === 'number' && p[k] >= lo && p[k] <= hi && onStep(p[k], step))) bad.push(k) }
   if (!ORIENTATIONS.includes(p.orientation)) bad.push('orientation')
   // a sheet's width × length is its paper's (set by the server), a roll's is checked
   if (!sheet) for (const k of ['rollWidthMm', 'maxLengthMm']) if (!inRange(k, p[k])) bad.push(k)
@@ -71,7 +96,8 @@ export function profileProblems(p) {
   if (!LINE_STYLES.includes(p.lineStyle)) bad.push('lineStyle')
   if (!CUT_POSITIONS.includes(p.cutPosition)) bad.push('cutPosition')
   for (const k of ['borderHex', 'frameHex']) if (!HEX.test(String(p[k] || ''))) bad.push(k)
-  for (const k of ['frame', 'frameCut', 'registrationMarks']) if (typeof p[k] !== 'boolean') bad.push(k)
+  if (!CUTTERS.includes(p.cutter)) bad.push('cutter')
+  for (const k of ['frame', 'frameCut', 'registrationMarks', 'flatten', 'pagePerFile', 'separateCutFile']) if (typeof p[k] !== 'boolean') bad.push(k)
   if (p.frameCut === true && p.frame === false) bad.push('frameCut')
   return bad
 }
@@ -80,7 +106,7 @@ export const validSizes = (sizes) => Array.isArray(sizes) && sizes.length >= 1 &
 
 // a v1 profile (gapMm; no border / frame / padding) → v2, printing as before; a v2 one (no media …) → a ROLL with the
 // 5 mm edge (= backend upgradeProfile)
-const V3_KEYS = ['media', 'paper', 'orientation', 'edgeMm']
+const V3_KEYS = ['media', 'paper', 'orientation', 'edgeMm'], OUTPUT_KEYS = ['cutter', 'flatten', 'pagePerFile', 'separateCutFile']
 export function upgradeProfile(p) {
   if (!p || typeof p !== 'object') return p
   let out = p
@@ -89,6 +115,7 @@ export function upgradeProfile(p) {
     out = { ...DEFAULT_PROFILE, ...rest, marginMm: gapMm, paddingMm: 0, borderMm: 0, frame: false, frameCut: false }
   }
   if (V3_KEYS.every((k) => !Object.prototype.hasOwnProperty.call(out, k))) out = { ...out, media: 'ROLL', paper: 'A4', orientation: 'PORTRAIT', edgeMm: ROLL_EDGE_MM }
+  if (OUTPUT_KEYS.every((k) => !Object.prototype.hasOwnProperty.call(out, k))) out = { ...out, cutter: 'GENERIC', flatten: true, pagePerFile: false, separateCutFile: false }
   return out
 }
 // a sheet profile's width × length = its paper (the server sets them the same way on save)
@@ -115,4 +142,6 @@ export const stickerPrintPayload = (s) => ({
   sizes: [...s.sizes], defaultProfileId: s.defaultProfileId, logo: LOGO_PLACEMENTS.includes(s.logo) ? s.logo : 'HEADER',
   profiles: s.profiles.map((p) => Object.fromEntries(PROFILE_KEYS.map((k) => [k, withPaperSize(p)[k]]))),
 })
+// a cutter preset applied to a profile: its fields, and which preset it came from
+export const applyCutter = (p, cutter) => ({ ...p, ...(CUTTER_PRESETS[cutter] || {}), cutter: CUTTERS.includes(cutter) ? cutter : p.cutter })
 export const newProfileId = (taken) => { let n = taken.length + 1; while (taken.includes(`shop-${n}`)) n++; return `shop-${n}` }
