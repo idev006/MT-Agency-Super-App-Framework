@@ -15,6 +15,7 @@ import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker, stickerCateg
   from '../lib/domain/policies/StickerCategoryPolicy.js';
 import {REJECTED_DAYS_KEY, readRejectedDays, rejectedExpireAt} from '../lib/domain/policies/RejectedRetentionPolicy.js';
 import {parseRejectReason} from '../lib/domain/policies/RejectReasons.js';
+import {RECEIPT} from '../lib/domain/policies/PublicRegistrationPolicy.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const REVIEW = 'registrations.review';
@@ -28,19 +29,38 @@ const reviewAction = decision => (decision === 'APPROVE' ? 'REGISTRATION_APPROVE
 const stickerRead = {kind: 'one', name: 'vc_settings', filter: {key: STICKER_SETTING_KEY}};
 const choices = list => list.map(c => ({...c, ink: stickerInk(c.hex)})).filter(c => c.active);
 
+// MASTER_PLAN 2026-12-02 phase 1.2 (SOP-PUB-01/02): find a pending request by its receipt (exact, the receipt_code index)
+// or by plate (part of it, e.g. "9471" or "ทด 9471"; matched over the pending queue, at most SEARCH_SCAN rows → truncated)
+export const SEARCH_SCAN = 500;
+const searchPlate = s => String(s).normalize('NFKC').replace(/[\s​‌‍\-]/g, '').toUpperCase();
 export async function registrationsListPending(p, _actor, {store}) {
   const window = pageWindow(p, PAGE_OPTIONS);
   const filter = {status: 'PENDING_APPROVAL'};
+  const receipt = typeof p.receiptCode === 'string' && p.receiptCode.trim() ? p.receiptCode.trim().toUpperCase() : '';
+  const plate = typeof p.plate === 'string' && p.plate.trim() ? searchPlate(p.plate) : '';
+  if (receipt && plate) throw new Error('INVALID_REQUEST');
+  if (receipt && !RECEIPT.test(receipt)) throw new Error('INVALID_REQUEST');
+  if (plate && plate.length > 24) throw new Error('INVALID_REQUEST');
+  // UAT F5: the queue shows the plate + province code (from the application the row already holds; no extra read)
+  const plateOf = r => { try { const a = JSON.parse(r.application_json); return {plate: String(a.plate_normalized || ''), provinceCode: String(a.province_code || '')}; } catch { return {plate: '', provinceCode: ''}; } };
+  // VC-ADR-071: who submitted (STAFF | PUBLIC; a row before 0.9.95 = STAFF) and the public path's possible-duplicate flag
+  const item = r => ({requestId: r.request_id, vehicleId: r.vehicle_id, submittedAt: r.submitted_at, status: r.status, ...plateOf(r),
+    source: r.source === 'PUBLIC' ? 'PUBLIC' : 'STAFF', possibleDuplicate: r.possible_duplicate === true});
+  if (receipt || plate) {
+    const [rows] = await store.readMany([receipt
+      ? {kind: 'list', name: 'vc_registration_requests', filter: {receipt_code: receipt}, limit: 2}
+      : {kind: 'list', name: 'vc_registration_requests', filter, limit: SEARCH_SCAN}]);
+    const all = (rows || []).filter(r => r.status === 'PENDING_APPROVAL').map(item);
+    const hits = plate ? all.filter(x => searchPlate(x.plate).includes(plate)) : all;
+    const page = pageOf(hits, hits.length, window);
+    const truncated = !receipt && (rows || []).length >= SEARCH_SCAN;
+    return Array.isArray(page) ? page : {...page, truncated};
+  }
   const [rows, total] = await store.readMany([
     {kind: 'list', name: 'vc_registration_requests', filter, limit: window.n},
     {kind: 'count', name: 'vc_registration_requests', filter}
   ]);
-  // UAT F5: the queue shows the plate + province code (from the application the row already holds; no extra read)
-  const plateOf = r => { try { const a = JSON.parse(r.application_json); return {plate: String(a.plate_normalized || ''), provinceCode: String(a.province_code || '')}; } catch { return {plate: '', provinceCode: ''}; } };
-  // VC-ADR-071: who submitted (STAFF | PUBLIC; a row before 0.9.95 = STAFF) and the public path's possible-duplicate flag
-  const items = (rows || []).map(r => ({requestId: r.request_id, vehicleId: r.vehicle_id, submittedAt: r.submitted_at, status: r.status, ...plateOf(r),
-    source: r.source === 'PUBLIC' ? 'PUBLIC' : 'STAFF', possibleDuplicate: r.possible_duplicate === true}));
-  return pageOf(items, Number(total), window);
+  return pageOf((rows || []).map(item), Number(total), window);
 }
 
 export async function registrationsDetail(p, _actor, {store}) {

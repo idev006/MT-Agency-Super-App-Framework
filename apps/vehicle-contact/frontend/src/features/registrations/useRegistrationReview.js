@@ -1,5 +1,6 @@
 import { computed, ref, unref } from 'vue'
 import { assertRegistrationReviewRepository } from '../../application/registrations/registration-review-port.js'
+import { isSearching, parseQueueSearch } from '../../domain/review/queue-search.js'
 
 const WRITE_UNCERTAIN = new Set(['TIMEOUT', 'NETWORK_ERROR'])
 
@@ -30,11 +31,18 @@ export function useRegistrationReview({ repository, permissions }) {
         : WRITE_UNCERTAIN.has(error?.code) ? 'uncertain' : 'error'
   }
 
+  // MASTER_PLAN phase 1.2: one search box — a receipt number or part of a plate (domain/review/queue-search.js)
+  const search = ref('')
+  const query = computed(() => parseQueueSearch(search.value))
+  const searching = computed(() => isSearching(query.value))
+  const truncated = ref(false)
+
   async function load() {
     if (!canReview.value) { phase.value = 'forbidden'; return false }
     phase.value = 'loading'; failure.value = null
     try {
-      const result = await source.listPending({ page: page.value, pageSize: pageSize.value })
+      const result = await source.listPending({ page: page.value, pageSize: pageSize.value, ...query.value })
+      truncated.value = result.truncated === true
       if (result.pagination.totalPages > 0 && page.value > result.pagination.totalPages) {
         page.value = result.pagination.totalPages
         return load()
@@ -142,7 +150,9 @@ export function useRegistrationReview({ repository, permissions }) {
 
   return {
     phase, actionPhase, registrations, selected, failure, page, pageSize, pagination, oneTimeQr, canReview,
-    photoStates, activePhotoId,
+    photoStates, activePhotoId, search, query, searching, truncated,
+    applySearch: (text) => { search.value = String(text ?? ''); page.value = 1; selected.value = null; resetPhotos(); return load() },
+    clearSearch: () => { search.value = ''; page.value = 1; return load() },
     lastDecision, load, inspect, review, selectPhoto, retryPhoto, photoFailed,
     resendDecision: () => (lastDecision.value ? review(lastDecision.value) : Promise.resolve(false)),
     clearOneTimeQr: () => { oneTimeQr.value = null },

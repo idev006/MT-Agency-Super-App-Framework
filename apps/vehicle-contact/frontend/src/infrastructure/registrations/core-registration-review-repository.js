@@ -74,10 +74,12 @@ function mapDetail(value) {
 export function createCoreRegistrationReviewRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
   return Object.freeze({
-    async listPending({ page = 1, pageSize = 10 } = {}) {
-      const response = await callPaginatedOperation({ callOperation, operation: 'registrations.listPending', page, pageSize })
+    async listPending({ page = 1, pageSize = 10, receiptCode = '', plate = '' } = {}) {
+      // MASTER_PLAN phase 1.2: a search sends only the field it has (the backend refuses both at once)
+      const payload = receiptCode ? { receiptCode } : plate ? { plate } : {}
+      const response = await callPaginatedOperation({ callOperation, operation: 'registrations.listPending', payload, page, pageSize })
       const result = mapPaginatedData(response.data, mapPending)
-      return { registrations: result.items, pagination: result.pagination, requestId: response.requestId }
+      return { registrations: result.items, pagination: result.pagination, truncated: response.data?.truncated === true, requestId: response.requestId }
     },
     async detail(requestId) {
       const response = await callOperation('registrations.detail', { requestId })
