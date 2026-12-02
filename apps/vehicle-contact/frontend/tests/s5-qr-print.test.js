@@ -69,8 +69,8 @@ describe('S5 QR link, export and print', () => {
     expect(all5).toMatch(/data-sticker="r" data-size="5"/)
     expect(all5).toContain('qr-sheet--single')
     const css = readFileSync(new URL('../src/features/qr-governance/components/QrStickerSheet.vue', import.meta.url), 'utf8')
-    expect(css).toContain('.qr-sticker--5 { width: 50mm; height: 50mm;')
-    expect(css).toContain('.qr-sticker--8 { width: 80mm; height: 80mm;')
+    expect(all5).toContain('width:50mm;height:50mm;') // VC-ADR-075: the face sizes itself (StickerFace)
+    expect(byCat).toContain('width:80mm;height:80mm;')
     expect(css).toContain('@page qr5 { size: 56mm 56mm;') // 3 mm bleed each side
   })
 
@@ -83,7 +83,8 @@ describe('S5 QR link, export and print', () => {
     expect(await renderToString(ssrApp(QrStickerSheet, { items, mode: 'office' }))).not.toContain('<line ')
     const css = read('../src/features/qr-governance/components/QrStickerSheet.vue')
     expect(css).toMatch(/\.qr-sticker \{[^}]*background: var\(--band\)/) // colour covers the sticker
-    expect(css).toMatch(/\.qr-sticker__tile \{[^}]*background: #fff/) // quiet zone for the scanner
+    expect(css).toMatch(/\.qr-sticker__tile, \.qr-sticker \.sticker-face__tile \{[^}]*background: #fff/) // quiet zone for the scanner
+    expect(read('../src/features/qr-governance/components/StickerFace.vue')).toMatch(/\.sticker-face__tile \{[^}]*background: #fff/)
     expect(css).toContain('@page sheetA4 { size: A4; margin: 8mm; }')
     expect(css).toContain('body:has(> .qr-print-root) > *:not(.qr-print-root) { display: none !important; }')
   })

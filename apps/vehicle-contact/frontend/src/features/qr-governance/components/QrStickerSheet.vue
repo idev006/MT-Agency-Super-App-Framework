@@ -3,14 +3,15 @@ import { computed, inject, onBeforeUnmount, watchEffect } from 'vue'
 import { assertQrImageRenderer, qrImageKey } from '../../../application/qr/qr-image-port.js'
 import { stickerShortCode, vehicleQrLink } from '../../../domain/qr/vehicle-qr-link.js'
 import { provinceLabel } from '../../../domain/reference/provinces.js'
-import { LOGO_FILE, needsHalo } from '../../../domain/qr/sticker-logo.js'
 import { stickerOf } from '../../../domain/reference/sticker-categories.js'
 import { PAPERS, sheetCapacity } from '../../../domain/qr/sticker-layout.js'
+import StickerFace from './StickerFace.vue'
 
 const qrRenderer = assertQrImageRenderer(inject(qrImageKey))
 // S5 sticker at its REAL size: 5 × 5 cm or 8 × 8 cm, colour by the vehicle user's category (StickerCategoryPolicy).
 // Owner 2026-11-26: the WHOLE sticker is the colour so a guard sees it from far away. Only a white tile sits
-// behind the QR (a QR needs a light quiet zone to scan); the plate is printed large on the colour.
+// behind the QR (a QR needs a light quiet zone to scan). VC-ADR-075: the face is StickerFace (picture background, Pridi,
+// badge, QR at 60 % of the width) — the same design for every size.
 //   mode 'office': on the chosen paper with dashed cut guides (print and cut in the office)
 //   mode 'sheet' : print shop — many per sheet, each with 3 mm bleed + crop marks
 //   mode 'single': print shop — one per page, page = sticker + 3 mm bleed
@@ -21,10 +22,9 @@ const props = defineProps({
   sizeMode: { type: String, default: 'category' }, // 'category' | a size in cm ('5', '8', '10', … — the sizes setting, VC-ADR-070)
   paper: { type: String, default: 'A4' }, // A3 | A4 | A5 (office / sheet)
   unitMark: { type: String, default: 'ตำรวจภูธรภาค 6' },
-  logo: { type: String, default: 'HEADER' }, // owner 2026-12-02 design A: the badge at the top left (HEADER) | NONE (sticker_print setting)
+  logo: { type: String, default: 'HEADER' }, // the badge at the top left (HEADER) | NONE (sticker_print setting, VC-ADR-074)
 })
 const showLogo = computed(() => props.logo === 'HEADER')
-const logoUrl = `${import.meta.env.BASE_URL}${LOGO_FILE}`
 const paperName = computed(() => (PAPERS[props.paper] ? props.paper : 'A4'))
 const stickers = computed(() => props.items
   .map((x) => ({ x, cat: x.sticker || stickerOf(x.stickerCategory) })) // VC-ADR-038: the configured colour/size from the server
@@ -35,11 +35,10 @@ const stickers = computed(() => props.items
       shortCode: stickerShortCode(x.qrId), image: qrRenderer.dataUrl(vehicleQrLink(x.token), { cellSize: 10, margin: 2 }) }
   })
   .sort((a, b) => b.size - a.size || a.cat.label.localeCompare(b.cat.label, 'th') || a.plate.localeCompare(b.plate, 'th')))
-// VC-ADR-070: any size (biggest first); 5 and 8 keep their tuned CSS, other sizes scale the 8 cm design (--f = size / 8)
+// VC-ADR-070: any size (biggest first)
 const sizes = computed(() => [...new Set(stickers.value.map((s) => s.size))].sort((a, b) => b - a))
 const groups = computed(() => sizes.value.map((size) => ({ size, list: stickers.value.filter((s) => s.size === size) })))
-const TUNED = new Set([5, 8])
-const scaled = (size) => (TUNED.has(size) ? {} : { '--f': size / 8, width: `${size * 10}mm`, height: `${size * 10}mm` })
+const TUNED = new Set([5, 8]) // sizes with a static @page rule below
 // one-per-page pages for the sizes without a static @page rule
 let pageStyle = null
 watchEffect(() => {
@@ -74,20 +73,10 @@ const marks = (size) => {
           <line v-for="(m, i) in marks(s.size).lines" :key="i" :x1="m[0]" :y1="m[1]" :x2="m[2]" :y2="m[3]" stroke="#000" stroke-width="0.15" />
         </svg>
         <div class="qr-bleed">
-          <article class="qr-sticker" :class="TUNED.has(s.size) ? `qr-sticker--${s.size}` : 'qr-sticker--scaled'" :style="{ '--band': s.cat.hex, '--ink': s.ink, ...scaled(s.size) }" :data-sticker="s.vehicleId" :data-size="s.size" :data-category="s.cat.code">
-            <div class="qr-sticker__head" :class="{ 'qr-sticker__head--logo': showLogo }">
-              <img v-if="showLogo" :src="logoUrl" alt="" class="qr-sticker__logo" :class="{ 'qr-sticker__logo--halo': needsHalo(s.ink) }" data-sticker-logo />
-              <div class="qr-sticker__text">
-                <strong class="qr-sticker__plate">{{ s.plate }}</strong>
-                <span class="qr-sticker__province">{{ s.provinceName }}</span>
-              </div>
-            </div>
-            <div class="qr-sticker__tile">
-              <img :src="s.image" :alt="`QR ยานพาหนะ ${s.plate}`" class="qr-sticker__qr" />
-              <span class="qr-sticker__code">{{ s.shortCode }}</span>
-            </div>
-            <p class="qr-sticker__foot">{{ unitMark }} · {{ s.cat.label }}</p>
-          </article>
+          <StickerFace class="qr-sticker" :style="{ '--band': s.cat.hex, '--ink': s.ink }" :sticker="s.cat" :size="s.size" :plate="s.plate" :province-name="s.provinceName"
+            :short-code="s.shortCode" :unit-mark="unitMark" :show-logo="showLogo" :data-sticker="s.vehicleId" :data-size="s.size" :data-category="s.cat.code">
+            <template #qr><img :src="s.image" :alt="`QR ยานพาหนะ ${s.plate}`" class="qr-sticker__qr" /></template>
+          </StickerFace>
         </div>
       </div>
     </div>
@@ -95,52 +84,14 @@ const marks = (size) => {
 </template>
 
 <style>
-/* Real-world units (mm). Whole sticker = category colour; white tile only behind the QR.
-   5 cm: padding 2.2, plate 5.6, QR 26 on a 28 mm tile. 8 cm: padding 3.5, plate 9.5, QR 44 on a 47 mm tile. */
+/* VC-ADR-075: the face (StickerFace.vue) draws itself at its real size; the sheet only places it. The colour stays the
+   sticker's fallback (a type without a picture) and runs into the bleed. White tile behind the QR = its quiet zone. */
 .qr-sheet { color: #000; }
 .qr-page { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 3mm; }
 .qr-page + .qr-page { margin-top: 6mm; padding-top: 6mm; border-top: 1px dashed #9ca3af; } /* screen: where a new printed page starts */
 .qr-cell { position: relative; flex: none; }
-.qr-sticker { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; background: var(--band); color: var(--ink); overflow: hidden; break-inside: avoid; line-height: 1.1; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.qr-sticker--5 { width: 50mm; height: 50mm; padding: 2.2mm; }
-.qr-sticker--8 { width: 80mm; height: 80mm; padding: 3.5mm; }
-.qr-sticker__head { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; }
-.qr-sticker__text { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; }
-/* owner 2026-12-02 design A: the badge left of the plate + province (domain/qr/sticker-logo.js holds the same proportions) */
-.qr-sticker__head--logo { flex-direction: row; align-self: stretch; gap: 0.6mm; }
-.qr-sticker__head--logo .qr-sticker__text { flex: 1; }
-.qr-sticker__logo { flex: none; display: block; object-fit: contain; }
-.qr-sticker__logo--halo { background: #fff; }
-.qr-sticker--5 .qr-sticker__logo { height: 8.8mm; width: 8.6mm; border-radius: 1.6mm; }
-.qr-sticker--8 .qr-sticker__logo { height: 14.8mm; width: 14.5mm; border-radius: 2.6mm; }
-.qr-sticker--scaled .qr-sticker__logo { height: calc(14.8mm * var(--f)); width: calc(14.5mm * var(--f)); border-radius: calc(2.6mm * var(--f)); }
-.qr-sticker__logo--halo { padding: 0.5mm; box-sizing: border-box; }
-.qr-sticker__plate { font-weight: 800; letter-spacing: 0.1mm; white-space: nowrap; }
-.qr-sticker--5 .qr-sticker__plate { font-size: 5.6mm; }
-.qr-sticker--8 .qr-sticker__plate { font-size: 9.5mm; }
-.qr-sticker__province { font-weight: 600; white-space: nowrap; }
-.qr-sticker--5 .qr-sticker__province { font-size: 2.6mm; }
-.qr-sticker--8 .qr-sticker__province { font-size: 4.2mm; }
-.qr-sticker__tile { display: flex; flex-direction: column; align-items: center; background: #fff; color: #333; }
-.qr-sticker--5 .qr-sticker__tile { padding: 1mm 1mm 0.4mm; border-radius: 1mm; }
-.qr-sticker--8 .qr-sticker__tile { padding: 1.5mm 1.5mm 0.5mm; border-radius: 1.5mm; }
-.qr-sticker__qr { display: block; image-rendering: pixelated; }
-.qr-sticker--5 .qr-sticker__qr { width: 26mm; height: 26mm; }
-.qr-sticker--8 .qr-sticker__qr { width: 44mm; height: 44mm; }
-.qr-sticker__code { font-family: ui-monospace, monospace; }
-/* VC-ADR-070: any other size = the 8 cm design × --f */
-.qr-sticker--scaled { padding: calc(3.5mm * var(--f)); }
-.qr-sticker--scaled .qr-sticker__plate { font-size: calc(9.5mm * var(--f)); }
-.qr-sticker--scaled .qr-sticker__province { font-size: calc(4.2mm * var(--f)); }
-.qr-sticker--scaled .qr-sticker__tile { padding: calc(1.5mm * var(--f)) calc(1.5mm * var(--f)) calc(0.5mm * var(--f)); border-radius: calc(1.5mm * var(--f)); }
-.qr-sticker--scaled .qr-sticker__qr { width: calc(44mm * var(--f)); height: calc(44mm * var(--f)); }
-.qr-sticker--scaled .qr-sticker__code { font-size: calc(3mm * var(--f)); }
-.qr-sticker--scaled .qr-sticker__foot { font-size: calc(4mm * var(--f)); }
-.qr-sticker--5 .qr-sticker__code { font-size: 2mm; }
-.qr-sticker--8 .qr-sticker__code { font-size: 3mm; }
-.qr-sticker__foot { margin: 0; max-width: 100%; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.qr-sticker--5 .qr-sticker__foot { font-size: 2.4mm; }
-.qr-sticker--8 .qr-sticker__foot { font-size: 4mm; }
+.qr-sticker { background: var(--band); break-inside: avoid; }
+.qr-sticker__tile, .qr-sticker .sticker-face__tile { background: #fff; }
 
 /* office: dashed cut guide on the trim line, colour runs to the guide */
 .qr-sheet--office .qr-cell { outline: 0.2mm dashed #6b7280; }

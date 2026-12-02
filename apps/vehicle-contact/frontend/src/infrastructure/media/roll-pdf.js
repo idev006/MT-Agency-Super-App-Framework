@@ -1,7 +1,8 @@
 // VC-ADR-070 PR 3: the print-shop roll as a PDF the app builds itself (the browser's own print cannot name a spot colour and
 // prints RGB). Same positions as the print preview (layoutRoll), profile v2:
 //   - one page per file of layoutRoll, the roll width × the file length
-//   - each sticker: its colour (CMYK) under the artwork; the face (text, white tile) as a high-resolution image drawn by the
+//   - each sticker: its colour (CMYK) under the artwork (+ the bleed); its background picture (VC-ADR-075, embedded once per
+//     picture, clipped to the artwork's corners); the face (text, white tile) as a high-resolution image drawn by the
 //     browser (Thai text shaped correctly — pdf-lib does not position Thai marks); the QR as vector modules (100% K)
 //   - the printed black border OUTSIDE the artwork (borderHex as CMYK; black = 100% K) — the shop die-cuts along it
 //   - the frame: a CSS-like box (frameBorderMm, frameHex, frameRadiusMm) — or a cut path when frameCut
@@ -10,7 +11,7 @@
 //   - optional registration marks (100% K) in the four corners
 // pdf-lib is loaded only when this module is (the print page imports it on the button press).
 import {
-  PDFDocument, PDFName, PDFNumber, PDFOperator, appendBezierCurve, closePath, fill, lineTo, moveTo, popGraphicsState,
+  PDFDocument, PDFName, PDFNumber, PDFOperator, appendBezierCurve, clip, closePath, endPath, fill, lineTo, moveTo, popGraphicsState,
   pushGraphicsState, rectangle, setDashPattern, setFillingCmykColor, setLineWidth, setStrokingCmykColor, stroke,
 } from 'pdf-lib'
 import { MARK_MM, borderRing, cutRect, frameRect, grownRect, outsetOf } from '../../domain/qr/roll-layout.js'
@@ -43,13 +44,20 @@ function spotColourSpace(doc, name) {
 }
 
 // layout: layoutRoll(...) · byKey: Map key → { sticker: {hex}, ... } · face(item) → { png: Uint8Array, qrBox: {x, y, size} mm in the artwork }
-// qr(item) → { size, d } (module path, qr-image.js qrSvgPath)
-export async function buildRollPdf({ profile, layout, byKey, face, qr, title = 'P6 stickers' }) {
+// qr(item) → { size, d } (module path, qr-image.js qrSvgPath) · background(item) → JPEG bytes of the type's picture, or null
+// (a type without a picture); called once per picture — the same bytes are embedded once and drawn under every face
+export async function buildRollPdf({ profile, layout, byKey, face, qr, background = async () => null, title = 'P6 stickers' }) {
   const doc = await PDFDocument.create()
   doc.setTitle(title); doc.setCreator('P6 Vehicle Contact'); doc.setProducer('P6 Vehicle Contact (pdf-lib)')
   const hasCut = profile.cutLine !== 'NONE' || (profile.frame && profile.frameCut)
   const spot = hasCut && profile.cutLine === 'SPOT' ? doc.context.register(spotColourSpace(doc, profile.spotName)) : null
   const ring = borderRing(profile), outset = outsetOf(profile)
+  const pictures = new Map() // the type's code → the embedded picture (or null)
+  const pictureOf = async (item) => {
+    const code = item.sticker.code || ''
+    if (!pictures.has(code)) { const bytes = await background(item); pictures.set(code, bytes ? await doc.embedJpg(bytes) : null) }
+    return pictures.get(code)
+  }
   for (const file of layout.files) {
     const W = pt(file.widthMm), H = pt(file.lengthMm)
     const page = doc.addPage([W, H])
@@ -60,10 +68,17 @@ export async function buildRollPdf({ profile, layout, byKey, face, qr, title = '
       // colour under the artwork (+ the bleed without a border)
       page.pushOperators(pushGraphicsState(), setFillingCmykColor(...hexToCmyk(item.sticker.hex)),
         ...roundRect(...box(cell, grownRect(profile, cell.size, outset))), fill(), popGraphicsState())
+      const s = cell.size * 10
+      // the background picture, clipped to the artwork (its rounded corners)
+      const picture = await pictureOf(item)
+      if (picture) {
+        page.pushOperators(pushGraphicsState(), ...roundRect(...box(cell, grownRect(profile, cell.size, 0))), clip(), endPath())
+        page.drawImage(picture, { x: pt(cell.x), y: H - pt(cell.y + s), width: pt(s), height: pt(s) })
+        page.pushOperators(popGraphicsState())
+      }
       // the face (text + white tile, corners clipped to the artwork radius) as an image, then the QR as vector modules
       const f = await face(item)
       const img = await doc.embedPng(f.png)
-      const s = cell.size * 10
       page.drawImage(img, { x: pt(cell.x), y: H - pt(cell.y + s), width: pt(s), height: pt(s) })
       const code = qr(item)
       if (code) {
