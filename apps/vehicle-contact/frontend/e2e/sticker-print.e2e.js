@@ -65,13 +65,15 @@ test('SP-E2E-03 a system admin adds a print shop (spot CutContour, dashed, squar
   await expect(card.locator('[data-sticker-print-saved]')).toBeVisible()
   const sent = api.calls.filter((c) => c.op === 'system.config.update').at(-1).payload.values.sticker_print
   expect(sent.profiles.at(-1)).toMatchObject({ name: 'ร้าน B แผ่น A3', rollWidthMm: 330, cutLine: 'SPOT', spotName: 'CutContour', lineStyle: 'DASHED', corner: 'SQUARE', cornerRadiusMm: 0, pricePerSqm: 180, borderMm: 1, frame: true, frameCut: true, paddingMm: 2, marginMm: 3 })
-  await expect(card.locator('[data-print-profile="shop-2"]')).toContainText('สีพิเศษ CutContour')
+  const newId = sent.profiles.at(-1).id // after the two default profiles (VC-ADR-076: + office-a4)
+  expect(newId).toBe('shop-3')
+  await expect(card.locator(`[data-print-profile="${newId}"]`)).toContainText('สีพิเศษ CutContour')
   // a size an active person type uses (8 cm) has no remove button; 10 cm (unused) does
   await expect(card.getByRole('button', { name: 'เอาขนาด 8 ซม. ออก' })).toHaveCount(0)
   await expect(card.getByRole('button', { name: 'เอาขนาด 10 ซม. ออก' })).toHaveCount(1)
   // the print page offers the new profile
   await rollSheet(page, { signedIn: true })
-  await page.getByRole('combobox', { name: 'ชุดค่าของร้าน' }).selectOption('shop-2')
+  await page.getByRole('combobox', { name: 'ชุดค่าของร้าน' }).selectOption(newId)
   await expect(page.locator('[data-sheet-layout]')).toContainText('ม้วนกว้าง 33 ซม.')
   await expect(page.locator('[data-sheet-layout]')).toContainText('ค่าพิมพ์ประมาณ')
   await expect(page.locator('.qr-print-area [data-cut-line="sticker"]')).toHaveAttribute('stroke-dasharray', '2 1')
