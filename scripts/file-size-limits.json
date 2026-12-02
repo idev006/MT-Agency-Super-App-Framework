@@ -1,0 +1,20 @@
+{
+  "note": "VC-ADR-077 (owner 2026-12-02: one job per file, files stay small). Checked by scripts/check-file-size.mjs in CI. Raise a limit only with a decision-log entry; baseline entries may only shrink (node scripts/check-file-size.mjs --write-baseline lowers them).",
+  "roots": [
+    "apps/vehicle-contact/frontend/src",
+    "apps/vehicle-contact/frontend/tests",
+    "apps/vehicle-contact/frontend/e2e",
+    "apps/vehicle-contact/backend",
+    "scripts"
+  ],
+  "warn": { "lines": 300, "chars": 20000 },
+  "fail": { "lines": 400, "chars": 30000 },
+  "exempt": {
+    "apps/vehicle-contact/backend/core/src/lib/domain/reference/ReferenceSeedV1.js": "reference data (provinces, units), not logic"
+  },
+  "baseline": {
+    "apps/vehicle-contact/backend/gas/tests/actor-usecase-acceptance.test.mjs": { "lines": 399, "chars": 37780 },
+    "apps/vehicle-contact/backend/gas/scripts/run-live-owner-dev-regression.mjs": { "lines": 462, "chars": 31397 },
+    "apps/vehicle-contact/frontend/src/styles.css": { "lines": 405, "chars": 13506 }
+  }
+}

@@ -41,6 +41,9 @@ jobs:
           node scripts/validate-usecase-ssot.mjs
           # generated system maps must match the code (regenerate: node scripts/gen-system-maps.mjs)
           node scripts/gen-system-maps.mjs --check
+          # VC-ADR-077: every source file stays small (lines and characters); see scripts/file-size-limits.json
+          node --test scripts/check-file-size.test.mjs
+          node scripts/check-file-size.mjs
       - name: Test and build frontend for GitHub Pages
         working-directory: apps/vehicle-contact/frontend
         env:
