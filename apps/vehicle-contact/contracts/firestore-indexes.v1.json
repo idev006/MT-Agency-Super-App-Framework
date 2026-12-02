@@ -49,6 +49,20 @@
       "purpose": "existing (live READY 2026-11-25)"
     },
     {
+      "collection": "vc_operation_journal",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "ASCENDING"
+        }
+      ],
+      "purpose": "photo housekeeping rule 3: file-cleanup requests by status (2026-12-02)"
+    },
+    {
       "collection": "vc_photo_staging",
       "fields": [
         {

@@ -78,7 +78,8 @@ function runFlow(gen, {staging, photos, requests, files = []}) {
   let step = gen.next();
   while (!step.done) {
     const e = step.value;
-    if (e.reads) step = gen.next([staging, photos, requests]);
+    if (e.reads && e.reads[0].name === 'vc_operation_journal') step = gen.next(e.reads.map(() => []));
+    else if (e.reads) step = gen.next([staging, photos, requests]);
     else if (e.mediaTrash) { trashed.push(e.mediaTrash.ref); step = gen.next(); }
     else if (e.remove) { removed.push(e.remove.filter.photo_id); step = gen.next(); }
     else if (e.mediaList) step = gen.next({files, nextPageToken: null});

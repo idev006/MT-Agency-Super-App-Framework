@@ -92,6 +92,15 @@ if(!requireDataProof){
  dataProof=await runStage('DATA_PROOF','firestore-readback-proof.mjs','p6vc-firestore-readback-proof.json',['--since',suite.startedAt]);
 }
 
+// 2026-12-02 owner (ข) — a dedicated suite account + delete what the run created, every run: after DATA_PROOF has read the
+// rows back, purge exactly the ids the run recorded (report.created); a run that wrote anything must be purged, or the suite fails
+let purge;
+if(authenticated.status==='PASS'||authenticated.status==='FAIL'){
+ purge=process.env.P6VC_ALLOW_SUITE_PURGE==='PURGE_SUITE_RUN_ROWS'
+  ?await runStage('SUITE_PURGE','../../core/scripts/purge-live-suite-run.mjs','p6vc-live-suite-purge.json',['--apply'])
+  :skippedStage('SUITE_PURGE','BLOCKED_CONFIGURATION','MISSING_PURGE_GATE');
+}else purge=skippedStage('SUITE_PURGE','SKIPPED_PURGE','NOTHING_WRITTEN');
+
 const ownerReport=readReport('p6vc-live-owner-dev-regression.json');
 let baseline=null;
 try{baseline=JSON.parse(fs.readFileSync(join(scriptsRoot,'latency-baseline.json'),'utf8'));}catch{}
@@ -105,7 +114,8 @@ suite.cleanup=(authenticated.status==='PASS'||authenticated.status==='FAIL')&&ow
 suite.finishedAt=new Date().toISOString();
 suite.passed=suite.stages.reduce((n,x)=>n+x.passed,0);
 suite.failed=suite.stages.reduce((n,x)=>n+x.failed,0);
-suite.status=!preflightPassed||authenticated.status==='FAIL'||authenticated.status.startsWith('BLOCKED')||(requireDataProof&&dataProof.status!=='PASS')?'FAIL':
+suite.status=!preflightPassed||authenticated.status==='FAIL'||authenticated.status.startsWith('BLOCKED')||(requireDataProof&&dataProof.status!=='PASS')
+ ||purge.status==='FAIL'||purge.status.startsWith('BLOCKED')?'FAIL':
  // SIVP: an authenticated run is PASS only with the independent Firestore read-back (DATA_PROOF);
  // without it the API results are a claim, not proof -> UNVERIFIED (non-zero exit).
  authenticated.status==='PASS'?(dataProof.status==='PASS'?'PASS':'UNVERIFIED'):'PASS_PUBLIC_ONLY';

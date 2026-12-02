@@ -9,7 +9,8 @@
 //     upload in flight is never touched) is trashed.
 // Files go to the Drive TRASH (recoverable for 30 days), never a permanent delete. Dry run unless apply. At most
 // MAX_TRASH_PER_RUN files per run and MAX_FOLDER_SCAN files scanned. Reports counters + short id prefixes only.
-// Effects (FlowRunner): reads, remove, mediaList (one page of the folder), mediaTrash.
+//  3. a file-cleanup request in the operation journal (rule 3 below).
+// Effects (FlowRunner): reads, remove, patch, mediaList (one page of the folder), mediaTrash.
 export const STAGING_TTL_DAYS = 7;
 export const MIN_ORPHAN_AGE_HOURS = 24;
 export const MAX_FOLDER_SCAN = 5000;
@@ -26,7 +27,7 @@ function refsIn(json) {
 
 export function* drivePhotoHousekeepingFlow({apply = false, nowMs}) {
   if (!Number.isFinite(nowMs)) throw new Error('INVALID_CLOCK');
-  const out = {mode: apply ? 'APPLY' : 'DRY_RUN', expiredStaging: 0, expiredStagingRemoved: 0, unclaimedUsed: 0, unclaimedUsedRemoved: 0, orphanFiles: 0, trashed: 0, trashFailed: 0,
+  const out = {mode: apply ? 'APPLY' : 'DRY_RUN', expiredStaging: 0, expiredStagingRemoved: 0, unclaimedUsed: 0, unclaimedUsedRemoved: 0, orphanFiles: 0, cleanupRequests: 0, cleanupDone: 0, trashed: 0, trashFailed: 0,
     scanned: 0, truncated: false, sample: [], rule: {stagingTtlDays: STAGING_TTL_DAYS, minOrphanAgeHours: MIN_ORPHAN_AGE_HOURS}};
   let budget = MAX_TRASH_PER_RUN;
   function* trash(ref) {
@@ -83,6 +84,23 @@ export function* drivePhotoHousekeepingFlow({apply = false, nowMs}) {
     pageToken = page.nextPageToken || null;
     if (pageToken && out.scanned >= MAX_FOLDER_SCAN) { out.truncated = true; break; }
   } while (pageToken);
+  // Rule 3 (2026-12-02): file-cleanup requests in the operation journal — a replaced vehicle photo whose old file could not be
+  // trashed at the time (OLD_FILE_CLEANUP_REQUIRED, photos.replace) and the files of a purged live-suite run
+  // (FILE_CLEANUP_REQUIRED). Those files may sit in a vehicle's own folder, which rule 2 does not scan. A file that any row
+  // still references is never trashed (the request is closed as STILL_REFERENCED).
+  const requested = yield {reads: JOURNAL_CLEANUP_STATUSES.map(status => ({kind: 'list', name: 'vc_operation_journal', filter: {status}}))};
+  for (const row of requested.flat()) {
+    let ref = '';
+    try { ref = String(JSON.parse(row.detail_json || '{}').storageRef || ''); } catch { ref = ''; }
+    out.cleanupRequests++;
+    const still = ref && referenced.has(ref);
+    if (ref && !still && !(yield* trash(ref))) continue; // keep the request open while its file could not be trashed
+    if (apply) {
+      yield {patch: {table: 'vc_operation_journal', filter: {event_id: row.event_id}, fields: {status: still ? 'FILE_CLEANUP_STILL_REFERENCED' : 'FILE_CLEANUP_DONE'}}};
+      out.cleanupDone++;
+    }
+  }
   out.status = out.trashFailed ? 'PARTIAL' : 'PASS';
   return Object.freeze(out);
 }
+export const JOURNAL_CLEANUP_STATUSES = Object.freeze(['OLD_FILE_CLEANUP_REQUIRED', 'FILE_CLEANUP_REQUIRED']);
