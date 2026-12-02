@@ -7,7 +7,7 @@ import {planPurge, purgeOps, KEPT_TABLES} from '../scripts/purge-live-suite-run.
 const TAG = 'mabc123';
 function world(over = {}) {
   const t = {
-    vc_users: [{user_id: 'u1', username: 'p6vc_reg_' + TAG}, {user_id: 'u2', username: 'p6vc_staff_' + TAG}, {user_id: 'admin', username: 'p6vc-live-suite'}],
+    vc_users: [{user_id: 'u1', username_normalized: 'p6vc_reg_' + TAG}, {user_id: 'u2', username_normalized: 'p6vc_staff_' + TAG}, {user_id: 'admin', username_normalized: 'p6vc-live-suite'}],
     vc_user_roles: [{assignment_id: 'a1', user_id: 'u1'}, {assignment_id: 'a-admin', user_id: 'admin'}],
     vc_sessions: [{session_id: 's1', user_id: 'u1'}, {session_id: 's-admin', user_id: 'admin'}],
     vc_user_identities: [], vc_user_permissions: [],
@@ -39,7 +39,7 @@ test('PURGE-01 deletes exactly the run\'s rows and their children; never the adm
 });
 
 test('PURGE-02 a root row without the synthetic signature refuses the WHOLE purge', async () => {
-  const notSuiteUser = world({vc_users: [{user_id: 'u1', username: 'somchai'}]});
+  const notSuiteUser = world({vc_users: [{user_id: 'u1', username_normalized: 'somchai'}]});
   assert.match((await planPurge(created, notSuiteUser.list)).refused, /^USER_NOT_SUITE/);
   const realOrg = world({vc_organizations: [{organization_id: 'o1', name: 'สภ.จริง'}]});
   assert.equal((await planPurge(created, realOrg.list)).refused, 'ORGANIZATION_NOT_SUITE');
