@@ -12,7 +12,7 @@ sequenceDiagram
   else Counted
     Core->>DB: per-IP lookup counters +1 (even when nothing matches)
     alt Receipt found AND the phone ends with the 4 digits
-      Core-->>FE: status PENDING / APPROVED / REJECTED (+ reason code), dates — no name, phone, plate or photo
+      Core-->>FE: status PENDING / APPROVED / REJECTED (+ reason code) / EXPIRED (VC-ADR-073), dates — no name, phone, plate or photo
     else Unknown receipt OR wrong digits OR the rejected request was already deleted
       Core-->>FE: RECEIPT_NOT_FOUND (one answer for every miss: no oracle)
     end

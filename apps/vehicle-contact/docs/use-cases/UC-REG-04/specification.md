@@ -12,7 +12,7 @@
 A receipt code from a submit (format `P6-XXXX-XX`) and the last 4 digits of the primary contact phone given in that request.
 
 ## 3. Successful outcome / postconditions
-The status only: PENDING / APPROVED / REJECTED (+ the reject reason code), the submit and review dates. No name, phone, plate or photo. One per-IP lookup is counted.
+The status only: PENDING / APPROVED / REJECTED (+ the reject reason code) / EXPIRED (nobody reviewed it in time, VC-ADR-073), the submit and review dates. No name, phone, plate or photo. One per-IP lookup is counted.
 
 ## 4. Failure and alternate paths
 Malformed input → `INVALID_REQUEST`. Unknown receipt, wrong digits, or a rejected request already deleted after its retention days (VC-ADR-065) → the same `RECEIPT_NOT_FOUND` (no oracle). Over the per-IP lookup limit (the submit limits × 5) → `RATE_LIMITED`, nothing counted.
@@ -49,7 +49,7 @@ sequenceDiagram
   else Counted
     Core->>DB: per-IP lookup counters +1 (even when nothing matches)
     alt Receipt found AND the phone ends with the 4 digits
-      Core-->>FE: status PENDING / APPROVED / REJECTED (+ reason code), dates — no name, phone, plate or photo
+      Core-->>FE: status PENDING / APPROVED / REJECTED (+ reason code) / EXPIRED (VC-ADR-073), dates — no name, phone, plate or photo
     else Unknown receipt OR wrong digits OR the rejected request was already deleted
       Core-->>FE: RECEIPT_NOT_FOUND (one answer for every miss: no oracle)
     end

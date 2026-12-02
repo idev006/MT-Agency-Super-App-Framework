@@ -43,7 +43,7 @@ export function createCoreRegistrationIntakeRepository({ callPublicOperation }) 
     async checkStatus({ receiptCode, phoneLast4 }) {
       const response = await callPublicOperation('registrations.status', { receiptCode, phoneLast4 })
       const d = response.data
-      if (!d || !['PENDING', 'APPROVED', 'REJECTED'].includes(d.status)) throw new RegistrationIntakeContractError()
+      if (!d || !['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'].includes(d.status)) throw new RegistrationIntakeContractError()
       return { receiptCode: text(d.receiptCode), status: d.status, submittedAt: typeof d.submittedAt === 'string' ? d.submittedAt : '',
         reviewedAt: typeof d.reviewedAt === 'string' ? d.reviewedAt : '', reason: typeof d.reason === 'string' ? d.reason : '' }
     },

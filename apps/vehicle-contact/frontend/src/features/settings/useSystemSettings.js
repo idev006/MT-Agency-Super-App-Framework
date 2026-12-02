@@ -66,6 +66,15 @@ export function useSystemSettings({ repository, permissions }) {
     try { settings.value = (await source.updateRejectedDays({ days })).settings; rejectedPhase.value = 'success'; return true }
     catch (error) { rejectedFailure.value = failureOf(error); rejectedPhase.value = UNCERTAIN_FAILURES.has(rejectedFailure.value.code) ? 'uncertain' : 'error'; return false }
   }
+  // VC-ADR-073: save the data lifecycle (pending requests expire; system admin)
+  const lifecyclePhase = ref('idle'), lifecycleFailure = ref(null)
+  async function saveDataLifecycle(value) {
+    lifecycleFailure.value = null
+    if (!canManage.value || typeof source.updateDataLifecycle !== 'function') { lifecyclePhase.value = 'forbidden'; return false }
+    lifecyclePhase.value = 'submitting'
+    try { settings.value = (await source.updateDataLifecycle({ value })).settings; lifecyclePhase.value = 'success'; return true }
+    catch (error) { lifecycleFailure.value = failureOf(error); lifecyclePhase.value = UNCERTAIN_FAILURES.has(lifecycleFailure.value.code) ? 'uncertain' : 'error'; return false }
+  }
   // VC-ADR-055: save the photo rules (system admin)
   const photoPhase = ref('idle'), photoFailure = ref(null)
   async function savePhotoPolicy(policy) {
@@ -107,6 +116,6 @@ export function useSystemSettings({ repository, permissions }) {
   }
 
   return { phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
-    logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays,
+    logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays, lifecyclePhase, lifecycleFailure, saveDataLifecycle,
     limitsPhase, limitsFailure, saveLifecycleLimits, printPhase, printFailure, saveStickerPrint, publicPhase, publicFailure, savePublicRegistration }
 }

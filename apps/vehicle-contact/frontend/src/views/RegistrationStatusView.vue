@@ -14,7 +14,7 @@ const result = ref(null)
 const failure = ref('')
 const RECEIPT = /^P6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{2}$/
 const valid = computed(() => RECEIPT.test(receipt.value.trim().toUpperCase()) && /^\d{4}$/.test(last4.value.trim()))
-const STATUS_TEXT = Object.freeze({ PENDING: ['รอเจ้าหน้าที่ตรวจสอบ', 'badge-info'], APPROVED: ['อนุมัติแล้ว', 'badge-success'], REJECTED: ['ไม่อนุมัติ', 'badge-error'] })
+const STATUS_TEXT = Object.freeze({ PENDING: ['รอเจ้าหน้าที่ตรวจสอบ', 'badge-info'], APPROVED: ['อนุมัติแล้ว', 'badge-success'], REJECTED: ['ไม่อนุมัติ', 'badge-error'], EXPIRED: ['หมดอายุ (ไม่ได้รับการตรวจ)', 'badge-warning'] })
 const REASON_TEXT = Object.freeze({ PHOTO_UNCLEAR: 'ภาพไม่ชัดหรือไม่ครบ', PLATE_MISMATCH: 'ทะเบียนในภาพไม่ตรงกับที่กรอก', INCOMPLETE: 'ข้อมูลไม่ครบ', DUPLICATE: 'มีการลงทะเบียนรถคันนี้แล้ว', NOT_ELIGIBLE: 'ไม่อยู่ในเกณฑ์', OTHER: 'เหตุผลอื่น (ติดต่อเจ้าหน้าที่)' })
 const ERROR_TEXT = Object.freeze({ RECEIPT_NOT_FOUND: 'ไม่พบคำขอตามเลขรับและเบอร์โทรที่กรอก ตรวจสอบอีกครั้ง (คำขอที่ไม่อนุมัติจะถูกลบเมื่อครบกำหนด)', RATE_LIMITED: 'ตรวจสอบถี่เกินไปจากเครือข่ายนี้ กรุณาลองใหม่ภายหลัง' })
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '')

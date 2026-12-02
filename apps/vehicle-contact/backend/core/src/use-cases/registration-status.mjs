@@ -6,7 +6,7 @@
 //   a rejected request is deleted after the days the admin set (VC-ADR-065): then RECEIPT_NOT_FOUND too
 import {RECEIPT, publicRegistrationRead, readPublicRegistration, rateBuckets, rateReads, rateCheck, isRateRace, RATE_RETRY_ATTEMPTS} from '../lib/domain/policies/PublicRegistrationPolicy.js';
 
-const STATUS_OF = Object.freeze({PENDING_APPROVAL: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED'});
+const STATUS_OF = Object.freeze({PENDING_APPROVAL: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED', EXPIRED: 'EXPIRED'}); // EXPIRED: VC-ADR-073
 export const STATUS_LOOKUPS_PER_SUBMIT = 5; // a submitter may look a few times per allowed submit
 
 export async function registrationsStatus(p, _principal, {store, now, ipDigest}) {
