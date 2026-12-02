@@ -54,11 +54,11 @@ describe('VC-ADR-070 PR 3: the app-built roll PDF', () => {
     expect(hexToCmyk('#ffffff')).toEqual([0, 0, 0, 0])
     expect(hexToCmyk('#000000')).toEqual([0, 0, 0, 1])
     expect(hexToCmyk('#ff00ff')).toEqual([0, 1, 0, 0])
-    const g = faceGeometry(8) // VC-ADR-075: 60 % of the width, centred
-    expect(g.qrBox.size).toBeCloseTo(48, 9)
-    expect(g.qrBox.x).toBeCloseTo(16, 9)
+    const g = faceGeometry(8) // VC-ADR-075: 55 % of the width, centred
+    expect(g.qrBox.size).toBeCloseTo(44, 9)
+    expect(g.qrBox.x).toBeCloseTo(18, 9)
     expect(g.qrBox.y + g.qrBox.size).toBeLessThan(g.band.y)
-    expect(faceGeometry(10).qrBox.size).toBeCloseTo(60, 9)
+    expect(faceGeometry(10).qrBox.size).toBeCloseTo(55, 9)
   })
   it('SP-PDF-04 VC-ADR-075: each type\'s picture is fetched and embedded ONCE, drawn under every face of that type, clipped to the artwork', async () => {
     const asked = []

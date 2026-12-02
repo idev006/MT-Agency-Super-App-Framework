@@ -7,19 +7,19 @@ import { DEFAULT_STICKER_CATEGORIES as STICKER_CATEGORIES } from '../src/domain/
 import fs from 'node:fs'
 
 const right = (r) => r.x + r.width, bottom = (r) => r.y + r.height
-describe('VC-ADR-075 the sticker design (mock-up v5): picture background, Pridi, badge, QR 60 %', () => {
-  it('DESIGN-01 every size is the same design scaled; the QR is 60 % of the width, centred, on its white tile', () => {
+describe('VC-ADR-075 the sticker design (mock-up v5): picture background, Pridi, badge, QR 55 %', () => {
+  it('DESIGN-01 every size is the same design scaled; the QR is 55 % of the width, centred, on its white tile', () => {
     for (const cm of [4, 5, 8, 10, 15]) {
       const g = faceLayout(cm), W = cm * 10
       expect(g.W).toBe(W)
-      expect(g.qrBox.size).toBeCloseTo(0.6 * W, 9)
+      expect(g.qrBox.size).toBeCloseTo(0.55 * W, 9)
       expect(g.qrBox.x + g.qrBox.size / 2).toBeCloseTo(W / 2, 9)
       expect(g.qrBox.x).toBeGreaterThan(g.tile.x); expect(g.qrBox.y).toBeGreaterThan(g.tile.y)
       expect(g.qrBox.x + g.qrBox.size).toBeLessThan(right(g.tile)); expect(g.qrBox.y + g.qrBox.size).toBeLessThan(bottom(g.tile))
       expect(faceLayout(cm).plate.size / W).toBeCloseTo(faceLayout(5).plate.size / 50, 9) // proportional
     }
-    expect(faceLayout(5).qrBox.size).toBeCloseTo(30, 9)
-    expect(faceLayout(8).qrBox.size).toBeCloseTo(48, 9)
+    expect(faceLayout(5).qrBox.size).toBeCloseTo(27.5, 9)
+    expect(faceLayout(8).qrBox.size).toBeCloseTo(44, 9)
   })
   it('DESIGN-02 everything fits in the square, top to bottom: head → tile (QR + code) → band (plate → level)', () => {
     for (const cm of [5, 8, 10]) {
