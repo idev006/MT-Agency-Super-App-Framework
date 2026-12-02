@@ -92,7 +92,8 @@ describe('S5 QR link, export and print', () => {
   })
 
   it('the print page: pick vehicles (max 100), export, pick where to print → the app PDF (VC-ADR-076: no browser print); QR card in the vehicle detail', () => {
-    const page = read('../src/pages/QrPrintPage.vue')
+    // VC-ADR-077: the page wires the picker (step 1) and the sheet panel (steps 2-4)
+    const page = ['../src/pages/QrPrintPage.vue', '../src/features/qr-governance/components/QrPrintPicker.vue', '../src/features/qr-governance/components/QrPrintSheetPanel.vue'].map(read).join('\n')
     expect(page).toContain('qrRepository.exportCodes(')
     expect(page).toContain('const MAX = 100')
     expect(page).toContain('<QrRollSheet')
