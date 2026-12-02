@@ -1,13 +1,20 @@
-// VC-ADR-073 PR 1 (owner 2026-12-02 "รับทั้งหมด"): pending registration requests of a long-closed campaign expire. The server
-// owns the rule (setting data_lifecycle: OFF by default, 7–365 days, default 30) and runs it in the nightly job.
+// VC-ADR-073 (owner 2026-12-02 "รับทั้งหมด"): the server owns the rules (setting data_lifecycle, run by the nightly job):
+//   PR 1 pending requests of a long-closed campaign expire (OFF by default, 7–365 days, default 30)
+//   PR 2 approved requests drop the applicant's personal data after N days (OFF by default, 7–365, default 30)
 export const DATA_LIFECYCLE_KEY = 'data_lifecycle'
 export const PENDING_DAYS_MIN = 7
 export const PENDING_DAYS_MAX = 365
+export const TRIM_DAYS_MIN = 7
+export const TRIM_DAYS_MAX = 365
 
 export const validPendingDays = (value) => Number.isSafeInteger(value) && value >= PENDING_DAYS_MIN && value <= PENDING_DAYS_MAX
+export const validTrimDays = (value) => Number.isSafeInteger(value) && value >= TRIM_DAYS_MIN && value <= TRIM_DAYS_MAX
 
-// server value → setting; anything else (older backend) → null, so the card is hidden
+// server value → setting; anything else (older backend) → null, so the card is hidden. A backend with PR 1 only (no trim
+// fields) reads as trim OFF / 30 days.
 export function toDataLifecycle(value) {
   if (!value || typeof value !== 'object' || typeof value.pendingExpireEnabled !== 'boolean' || !validPendingDays(value.pendingExpireDays)) return null
-  return Object.freeze({ pendingExpireEnabled: value.pendingExpireEnabled, pendingExpireDays: value.pendingExpireDays })
+  const trimEnabled = typeof value.approvedTrimEnabled === 'boolean' ? value.approvedTrimEnabled : false
+  const trimDays = validTrimDays(value.approvedTrimDays) ? value.approvedTrimDays : 30
+  return Object.freeze({ pendingExpireEnabled: value.pendingExpireEnabled, pendingExpireDays: value.pendingExpireDays, approvedTrimEnabled: trimEnabled, approvedTrimDays: trimDays })
 }

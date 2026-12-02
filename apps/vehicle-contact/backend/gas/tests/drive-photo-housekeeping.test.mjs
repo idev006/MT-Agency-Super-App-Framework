@@ -78,10 +78,11 @@ test('HK-05 the core job (async, through the SIGNED bridge to the GAS bridge ser
   const ops = [];
   const http = {request: async ({body}) => { const req = JSON.parse(body); ops.push(req.op); return {json: server.handle(req)}; }};
   const media = createMediaBridgeGateway({http, secret: SECRET});
-  const {requestExpiry, ...got} = await JOBS['drive-photo-housekeeping']({store: coreRun.asyncStore, media, apply: true, nowMs: NOW});
+  const {requestExpiry, requestTrim, ...got} = await JOBS['drive-photo-housekeeping']({store: coreRun.asyncStore, media, apply: true, nowMs: NOW});
   assert.deepEqual(got, want);
   // VC-ADR-073: the job also runs the pending-request expiry first; no setting stored → OFF → counts only
   assert.deepEqual([requestExpiry.enabled, requestExpiry.mode, requestExpiry.expired], [false, 'COUNT_ONLY', 0]);
+  assert.deepEqual([requestTrim.enabled, requestTrim.mode, requestTrim.trimmed], [false, 'COUNT_ONLY', 0]);
   assert.deepEqual(trashedIds(coreRun.files), trashedIds(gasRun.files));
   assert.deepEqual(coreRun.tables, gasRun.tables);
   assert.deepEqual([...new Set(ops)].sort(), ['list', 'trash'], 'the job uses only the bridge ops list + trash');

@@ -24,7 +24,8 @@ export async function registrationsStatus(p, _principal, {store, now, ipDigest})
     try { await store.writeMany(writes); rows = found; break; }
     catch (e) { if (!isRateRace(e) || attempt >= RATE_RETRY_ATTEMPTS) throw e; }
   }
-  const phoneOf = r => { try { return String(JSON.parse(r.application_json).contactPhone || ''); } catch { return ''; } };
+  // VC-ADR-073 PR 2: a trimmed approved request keeps only the last 4 digits (contactPhoneLast4)
+  const phoneOf = r => { try { const a = JSON.parse(r.application_json); return String(a.contactPhone || a.contactPhoneLast4 || ''); } catch { return ''; } };
   const row = (rows || []).find(r => phoneOf(r).endsWith(last4));
   if (!row || !STATUS_OF[row.status]) throw new Error('RECEIPT_NOT_FOUND');
   return {receiptCode: receipt, status: STATUS_OF[row.status], submittedAt: thaiDay(row.submitted_at),

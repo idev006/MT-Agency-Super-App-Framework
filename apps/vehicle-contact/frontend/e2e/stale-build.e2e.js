@@ -26,6 +26,9 @@ test('SBR-E2E-02 a chunk that stays missing: one reload only, no loop', async ({
   let loads = 0
   page.on('load', () => { loads++ })
   await page.evaluate(() => { location.hash = '#/register/status' })
-  await page.waitForTimeout(4000)
+  // wait for the one reload itself (a busy machine can take longer than a fixed sleep — the 2026-12-02 full-suite flake),
+  // then give a loop time to show itself
+  await expect.poll(() => loads, { timeout: 15000 }).toBe(1)
+  await page.waitForTimeout(3000)
   expect(loads, 'one reload, then the guard holds').toBe(1)
 })

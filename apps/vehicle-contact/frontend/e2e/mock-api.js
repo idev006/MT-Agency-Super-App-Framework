@@ -32,7 +32,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   let stickerPrint = STICKER_PRINT_DEFAULTS
   let publicRegistration = { ...PUBLIC_DEFAULTS }
   const publicRequests = []
-  let dataLifecycle = { pendingExpireEnabled: false, pendingExpireDays: 30 }
+  let dataLifecycle = { pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30 }
   let uploads = 0
   const PUBLIC_REFERENCES = { mode: 'ADVISORY', version: 'ref-e2e', organizations: [{ code: 'org-1', label: 'สภ.เมืองนครราชสีมา' }],
     lists: { provinces: [{ code: '30', label: 'นครราชสีมา' }], plateTypes: [{ code: 'PRIVATE', label: 'รถส่วนบุคคล' }], vehicleTypes: [{ code: 'SEDAN', label: 'รถเก๋ง' }],
@@ -133,8 +133,9 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       if (p.values && 'sticker_print' in p.values) { try { stickerPrint = parseStickerPrint(p.values.sticker_print, [...new Set(stickerConfig.filter((c) => c.active).map((c) => c.size))]) } catch { return { error: 'INVALID_REQUEST' } } }
       // VC-ADR-073: the data lifecycle (pending requests expire), same ranges as the server
       if (p.values && 'data_lifecycle' in p.values) { const v = p.values.data_lifecycle
-        if (!v || typeof v.pendingExpireEnabled !== 'boolean' || !Number.isSafeInteger(v.pendingExpireDays) || v.pendingExpireDays < 7 || v.pendingExpireDays > 365 || Object.keys(v).length !== 2) return { error: 'INVALID_REQUEST' }
-        dataLifecycle = { pendingExpireEnabled: v.pendingExpireEnabled, pendingExpireDays: v.pendingExpireDays } }
+        const w = { approvedTrimEnabled: false, approvedTrimDays: 30, ...v }
+        if (!v || typeof w.pendingExpireEnabled !== 'boolean' || typeof w.approvedTrimEnabled !== 'boolean' || ![w.pendingExpireDays, w.approvedTrimDays].every((d) => Number.isSafeInteger(d) && d >= 7 && d <= 365) || Object.keys(w).length !== 4) return { error: 'INVALID_REQUEST' }
+        dataLifecycle = w }
       if (p.values && 'rejected_request_days' in p.values) { try { rejectedDays = parseRejectedDays(p.values.rejected_request_days) } catch { return { error: 'INVALID_REQUEST' } } }
       return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle }
     },
