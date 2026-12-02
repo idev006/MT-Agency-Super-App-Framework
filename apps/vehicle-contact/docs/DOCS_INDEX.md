@@ -22,7 +22,7 @@
 | [generated/CHANGE_CHECKLIST.md](generated/CHANGE_CHECKLIST.md) | (generated, CI-checked) ไฟล์ที่ต้องแตะเมื่อเพิ่ม operation + สิ่งที่ต้อง deploy |
 | [CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md](CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md) | ขั้นตอน release / rollback ของ Cloud Run |
 
-## 2. เอกสารทั้งหมด (165 ไฟล์)
+## 2. เอกสารทั้งหมด (166 ไฟล์)
 
 | เอกสาร | หมวด | อัปเดต (git) | วันที่ในไฟล์ | สถานะ / หมายเหตุ |
 |---|---|---|---|---|
@@ -191,6 +191,7 @@
 | [SYSTEM_ANALYSIS_V2.md](SYSTEM_ANALYSIS_V2.md) — P6 Vehicle Contact — System Analysis & Design v2.0 | Reference | 2026-11-16 | 2026-10-31 |  |
 | [TEAM_UPSKILL_RESEARCH_2026-10-31.md](TEAM_UPSKILL_RESEARCH_2026-10-31.md) — MT Vehicle Contact — Team Upskill / Reskill Research | Engineering reference | 2026-11-16 | 2026-10-31 | **Research date:** 31 ตุลาคม 2569 |
 | [WORKFLOW_AND_MEDIA_PIPELINE.md](WORKFLOW_AND_MEDIA_PIPELINE.md) — MT Vehicle Contact v1.0 — Workflow & Photo Pipeline | Plan / process | 2026-11-16 | 2026-10-30 | PROPOSED / Implementation-ready design draft |
+| [PRINT_FILE_TEST_CASES.md](PRINT_FILE_TEST_CASES.md) — Test cases: preparing the print-shop file (QR stickers) | Engineering reference | — | 2026-12-02 |  |
 
 ## 3. กติกาความสด (freshness rules)
 
