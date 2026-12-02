@@ -17,9 +17,9 @@ test('LC-EXP-01 the setting: OFF by default; a system admin changes it in range,
   const next = {pendingExpireEnabled: true, pendingExpireDays: 45};
   // PR 1 shape (2 keys, sent by FE ≤0.9.49) still accepted: the PR 2 keys keep their defaults
   assert.deepEqual(assertOk(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: next}}), 'save')[DATA_LIFECYCLE_KEY],
-    {...next, approvedTrimEnabled: false, approvedTrimDays: 30});
+    {...next, approvedTrimEnabled: false, approvedTrimDays: 30, cancelledDeleteEnabled: false});
   assert.match(h.read('vc_change_audit').find(a => a.action === 'DATA_LIFECYCLE_UPDATED').redacted_summary,
-    /pendingExpire=off,days=30,approvedTrim=off,trimDays=30 -> pendingExpire=on,days=45,approvedTrim=off,trimDays=30/);
+    /pendingExpire=off,days=30,approvedTrim=off,trimDays=30,cancelledDelete=off -> pendingExpire=on,days=45,approvedTrim=off,trimDays=30,cancelledDelete=off/);
   for (const bad of [{...next, pendingExpireDays: 6}, {...next, pendingExpireDays: 366}, {...next, pendingExpireEnabled: 'yes'}, {pendingExpireEnabled: true}, {...next, extra: 1}])
     assertError(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: bad}}), 'INVALID_REQUEST', JSON.stringify(bad));
   assertError(assert, await h.as('reg', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: next}}), 'FORBIDDEN');
@@ -103,7 +103,7 @@ import {dueApprovedRequests, trimmedApplication} from '../src/lib/domain/policie
 test('LC-TRIM-01 the trim settings: range 7–365, OFF by default; unknown keys or a missing PR 1 key refused', async () => {
   const h = createAcceptanceHarness();
   const all = {pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: true, approvedTrimDays: 60};
-  assert.deepEqual(assertOk(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: all}}), 'save')[DATA_LIFECYCLE_KEY], all);
+  assert.deepEqual(assertOk(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: all}}), 'save')[DATA_LIFECYCLE_KEY], {...all, cancelledDeleteEnabled: false});
   for (const bad of [{...all, approvedTrimDays: 6}, {...all, approvedTrimDays: 366}, {...all, approvedTrimEnabled: 1}, {approvedTrimEnabled: true, approvedTrimDays: 30}])
     assertError(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: bad}}), 'INVALID_REQUEST', JSON.stringify(bad));
 });
@@ -147,4 +147,58 @@ test('LC-TRIM-03 end to end: OFF counts only; ON trims; the applicant still chec
   const st = assertOk(assert, await h.call('registrations.status', {receiptCode: out.receiptCode, phoneLast4: before.contactPhone.replace(/\D/g, '').slice(-4)}, null, {anonymous: true}), 'status');
   assert.equal(st.status, 'APPROVED', 'the last 4 digits still answer the status lookup');
   assert.equal((await runFlowAsync(approvedTrimFlow({apply: true, nowMs: later, id: ids}), {store})).due, 0, 'run again: nothing more');
+});
+
+// ---- PR 3: the nightly job carries out APPROVED deletions of cancelled vehicles (setting ON); OFF = counts ----
+import {runApprovedVehicleDeletes} from '../src/facade/jobs.mjs';
+
+
+test('LC-DEL-02 the decision table on retention jobs (fake store; execution through retention.execute)', async () => {
+  const day = 86400000, now = Date.parse('2027-12-31T00:00:00.000Z'), past = iso(now - day), future = iso(now + 30 * day);
+  const rows = {
+    vc_settings: [], vc_change_audit: [], vc_vehicle_photos: [{photo_id: 'p1', vehicle_id: 'v-ok', storage_ref: 'f1'}],
+    vc_vehicle_contacts: [], vc_qr_tokens: [], vc_change_requests: [], vc_registration_requests: [],
+    vc_vehicles: [{vehicle_id: 'v-ok'}, {vehicle_id: 'v-wait'}, {vehicle_id: 'v-hold'}, {vehicle_id: 'v-future'}],
+    vc_retention_jobs: [
+      {job_id: 'j-ok', vehicle_id: 'v-ok', status: 'DELETION_APPROVED', approved_by: 'u1', due_at: past, attempts: 0},
+      {job_id: 'j-wait', vehicle_id: 'v-wait', status: 'WAITING_RETENTION', approved_by: '', due_at: past, attempts: 0},
+      {job_id: 'j-hold', vehicle_id: 'v-hold', status: 'DELETION_APPROVED', approved_by: 'u1', due_at: past, legal_hold: true, attempts: 0},
+      {job_id: 'j-future', vehicle_id: 'v-future', status: 'DELETION_APPROVED', approved_by: 'u1', due_at: future, attempts: 0}]
+  };
+  const match = (r, f) => Object.entries(f || {}).every(([k, v]) => r[k] === v);
+  const trashed = [];
+  const store = {
+    readMany: async reqs => reqs.map(q => q.kind === 'one' ? (rows[q.name] || []).find(r => match(r, q.filter)) || null : (rows[q.name] || []).filter(r => match(r, q.filter))),
+    one: async (t, f) => (rows[t] || []).find(r => match(r, f)) || null,
+    list: async (t, f) => (rows[t] || []).filter(r => match(r, f)),
+    update: async (t, f, fields) => { Object.assign(rows[t].find(r => match(r, f)), fields); return true; },
+    remove: async (t, f) => { rows[t] = rows[t].filter(r => !match(r, f)); return true; },
+    writeMany: async ops => { for (const o of ops) { if (o.op === 'update') Object.assign(rows[o.table].find(r => match(r, o.key)), o.fields); else rows[o.table].push(o.data); } return true; }
+  };
+  const media = {trash: async ref => { trashed.push(ref); return true; }};
+  let n = 0; const id = () => 'z'.repeat(30) + (++n);
+  const off = await runApprovedVehicleDeletes({store, media, apply: true, nowMs: now, id});
+  assert.deepEqual([off.enabled, off.mode, off.executable, off.waitingApproval, off.onHold, off.deleted], [false, 'COUNT_ONLY', 1, 1, 1, 0]);
+  assert.equal(rows.vc_vehicles.length, 4, 'OFF: nothing deleted');
+  rows.vc_settings.push({key: DATA_LIFECYCLE_KEY, value: JSON.stringify({pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30, cancelledDeleteEnabled: true})});
+  const dry = await runApprovedVehicleDeletes({store, media, apply: false, nowMs: now, id});
+  assert.equal(dry.mode, 'COUNT_ONLY'); assert.equal(rows.vc_vehicles.length, 4, 'dry run: nothing deleted');
+  const on = await runApprovedVehicleDeletes({store, media, apply: true, nowMs: now, id});
+  assert.deepEqual([on.mode, on.deleted, on.failed, on.status], ['APPLY', 1, 0, 'PASS']);
+  assert.deepEqual(rows.vc_vehicles.map(v => v.vehicle_id).sort(), ['v-future', 'v-hold', 'v-wait'], 'only the approved, due, not held vehicle is gone');
+  assert.deepEqual(trashed, ['f1'], 'its photo went to the Drive trash');
+  assert.equal(rows.vc_retention_jobs.find(j => j.job_id === 'j-ok').status, 'DELETION_COMPLETED');
+  assert.ok(rows.vc_change_audit.some(a => a.action === 'DELETION_COMPLETED' && a.actor_id === 'SYSTEM_RETENTION'));
+  assert.equal((await runApprovedVehicleDeletes({store, media, apply: true, nowMs: now, id})).executable, 0, 'run again: nothing more');
+});
+
+test('LC-DEL-03 the setting: cancelledDeleteEnabled is a boolean, OFF by default; older 2- and 4-key values still accepted', async () => {
+  const h = createAcceptanceHarness();
+  assert.equal(assertOk(assert, await h.as('sys', 'system.config.get', {}), 'get')[DATA_LIFECYCLE_KEY].cancelledDeleteEnabled, false);
+  const all = {pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30, cancelledDeleteEnabled: true};
+  assert.equal(assertOk(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: all}}), 'on')[DATA_LIFECYCLE_KEY].cancelledDeleteEnabled, true);
+  assert.match(h.read('vc_change_audit').filter(a => a.action === 'DATA_LIFECYCLE_UPDATED').at(-1).redacted_summary, /cancelledDelete=off -> .*cancelledDelete=on/);
+  assertError(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: {...all, cancelledDeleteEnabled: 'yes'}}}), 'INVALID_REQUEST');
+  const four = {pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30};
+  assert.equal(assertOk(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: four}}), 'four')[DATA_LIFECYCLE_KEY].cancelledDeleteEnabled, false);
 });

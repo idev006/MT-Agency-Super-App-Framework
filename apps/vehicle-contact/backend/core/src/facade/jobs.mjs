@@ -5,6 +5,8 @@ import {drivePhotoHousekeepingFlow} from '../lib/application/flows/DrivePhotoHou
 import {drivePhotoAuditFlow} from '../lib/application/flows/DrivePhotoAuditFlow.js';
 import {pendingExpiryFlow, approvedTrimFlow} from '../lib/application/flows/RequestLifecycleFlow.js';
 import {randomBytes} from 'node:crypto';
+import {retentionExecute} from '../use-cases/photos-retention-audit.mjs';
+import {DATA_LIFECYCLE_KEY, readDataLifecycle, DELETE_PER_RUN, RETENTION_ACTOR} from '../lib/domain/policies/DataLifecyclePolicy.js';
 import {runReferenceSeedJob} from './reference-seed.mjs';
 import {runAdminTool} from './admin-tools.mjs';
 import {runSystemInit} from '../use-cases/system-init.mjs';
@@ -36,6 +38,29 @@ export async function runLifecycleWithFacade({store, media, lifecycle}) {
   }
 }
 
+// VC-ADR-073 PR 3 (owner "ลบรถต้องมีผู้อนุมัติ"): the nightly job carries out the deletions of cancelled vehicles that a person
+// APPROVED (retention.approve), that are due and not on legal hold — through retention.execute itself, so every rule of it
+// holds. retention.execute stays OFF on the service; only this job, with the setting ON, may run it. OFF / dry run = counts.
+export async function runApprovedVehicleDeletes({store, media, apply, nowMs, id}) {
+  const [settingRow, listed] = await store.readMany([{kind: 'one', name: 'vc_settings', filter: {key: DATA_LIFECYCLE_KEY}},
+    {kind: 'list', name: 'vc_retention_jobs', limit: 5000}]);
+  const setting = readDataLifecycle(settingRow);
+  const at = new Date(nowMs).toISOString();
+  const jobs = listed || [];
+  const held = j => j.legal_hold === true || String(j.legal_hold) === 'true';
+  const due = j => Date.parse(j.due_at) <= nowMs && !held(j);
+  const executable = jobs.filter(j => ['DELETION_APPROVED', 'DELETION_FAILED'].includes(j.status) && j.approved_by && due(j));
+  const out = {rule: 'cancelled-vehicle-delete', enabled: setting.cancelledDeleteEnabled, mode: apply && setting.cancelledDeleteEnabled ? 'APPLY' : 'COUNT_ONLY',
+    waitingApproval: jobs.filter(j => j.status === 'WAITING_RETENTION' && due(j)).length, onHold: jobs.filter(held).length,
+    executable: executable.length, deleted: 0, failed: 0, truncated: executable.length > DELETE_PER_RUN, sample: executable.slice(0, 10).map(j => String(j.job_id).slice(0, 8))};
+  if (out.mode !== 'APPLY') return Object.freeze({...out, status: 'PASS'});
+  for (const j of executable.slice(0, DELETE_PER_RUN)) {
+    try { await retentionExecute({jobId: j.job_id}, RETENTION_ACTOR, {store, now: () => at, id, media, retentionExecuteEnabled: true}); out.deleted++; }
+    catch { out.failed++; } // the job row says DELETION_FAILED + last_error; the next night retries it
+  }
+  return Object.freeze({...out, status: out.failed ? 'PARTIAL' : 'PASS'});
+}
+
 // name -> ({store, media, apply, nowMs}) -> report
 export const JOBS = Object.freeze({
   // daily: (VC-ADR-073) pending requests of long-closed campaigns expire — counted only while the setting is off — then
@@ -43,9 +68,10 @@ export const JOBS = Object.freeze({
   'drive-photo-housekeeping': async ({store, media, apply = false, nowMs = Date.now(), id = () => randomBytes(32).toString('hex')}) => {
     const requestExpiry = await runFlowAsync(pendingExpiryFlow({apply, nowMs, id}), {store});
     const requestTrim = await runFlowAsync(approvedTrimFlow({apply, nowMs, id}), {store}); // VC-ADR-073 PR 2
+    const vehicleDelete = await runApprovedVehicleDeletes({store, media, apply, nowMs, id}); // VC-ADR-073 PR 3
     const photos = await runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store, media});
-    return {...photos, requestExpiry, requestTrim,
-      status: [photos, requestExpiry, requestTrim].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
+    return {...photos, requestExpiry, requestTrim, vehicleDelete,
+      status: [photos, requestExpiry, requestTrim, vehicleDelete].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
   },
   // on demand, read-only: Firestore photo rows <-> files in the Drive photo folder (L4 SSOT file proof)
   'drive-photo-audit': ({store, media}) => runFlowAsync(drivePhotoAuditFlow(), {store, media}),
