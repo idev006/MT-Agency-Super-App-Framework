@@ -9,7 +9,7 @@ const qrRenderer = assertQrImageRenderer(inject(qrImageKey))
 // QR holds exactly the 64-character code the scanner accepts. Printing files are S5.
 const props = defineProps({ token: { type: String, required: true }, label: { type: String, default: '' } })
 // VC-ADR-032 (A): the QR is a link to this app (#/q/<code>) so any phone camera opens it; the app's own
-// scanner reads the same link. Printed stickers use the same content (QrStickerSheet).
+// scanner reads the same link. Printed stickers use the same content (QrRollSheet + the app PDF, VC-ADR-076).
 const image = computed(() => { const link = vehicleQrLink(props.token); return link ? qrRenderer.dataUrl(link, { cellSize: 8 }) : '' })
 </script>
 
