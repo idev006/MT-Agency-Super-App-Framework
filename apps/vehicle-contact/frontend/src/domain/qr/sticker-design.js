@@ -1,6 +1,6 @@
 // VC-ADR-075 (owner 2026-12-02, mock-up v5 approved: "เริ่มเขียนโค้ด"): the sticker design — a glossy background picture
 // per type of vehicle user, the Pridi font, the Police Region 6 badge at the top left, "ตำรวจภูธรภาค 6" centred on top,
-// the QR on a white tile at 60 % of the width, then "plate province" on one line and "ระดับ <type>" under it, both on a
+// the QR on a white tile at 55 % of the width (60 % in v5; owner: smaller, clear of the text), then "plate province" on one line and "ระดับ <type>" under it, both on a
 // translucent band. ONE geometry for the three renderers (A4 sheet, roll preview, the print-shop PDF), in mm from the
 // artwork's top-left corner; every length is a fraction of the sticker's width, so every size is the same design scaled.
 import { LOGO_ASPECT } from './sticker-logo.js'
@@ -15,8 +15,8 @@ export const backgroundFile = (code) => (BACKGROUNDS[code] ? `sticker-bg/${BACKG
 
 // fractions of the width W (mock-up v5)
 export const DESIGN = Object.freeze({
-  pad: 0.03, headRow: 0.105, head: 0.066, logo: 0.15, logoGap: 0.012, gap: 0.012,
-  qr: 0.60, tilePad: 0.018, tileRadius: 0.025, code: 0.03, plate: 0.082, level: 0.05,
+  pad: 0.03, headRow: 0.105, head: 0.066, logo: 0.15, logoGap: 0.012, gap: 0.02, bandGap: 0.04,
+  qr: 0.55, tilePad: 0.018, tileRadius: 0.025, code: 0.03, plate: 0.082, level: 0.05,
 })
 
 const light = (ink) => String(ink || '').trim().toLowerCase() === '#ffffff'
@@ -32,7 +32,7 @@ export function faceLayout(sizeCm, { logo = true } = {}) {
   const tp = u(D.tilePad), qr = u(D.qr), tileW = qr + 2 * tp
   const tileX = (W - tileW) / 2, tileY = pad + u(D.headRow) + u(D.gap)
   const tileH = tp + qr + u(D.code) * 1.3 + tp * 0.5
-  const y0 = tileY + tileH + u(D.gap)
+  const y0 = tileY + tileH + u(D.bandGap) // owner 2026-12-02: QR 55 %, more room above the text band
   const textW = W - 5 * pad
   return Object.freeze({
     W, radius: u(D.tileRadius),
