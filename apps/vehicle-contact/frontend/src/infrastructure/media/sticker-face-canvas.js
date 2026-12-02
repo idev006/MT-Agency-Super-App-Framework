@@ -5,7 +5,8 @@
 // (a picture per face would make the file huge). The QR is NOT drawn either: the PDF draws it as vector modules in qrBox.
 import { STICKER_FONT, faceLayout, inkStyle, levelLine, plateLine } from '../../domain/qr/sticker-design.js'
 
-export const FACE_DPI = 600
+export { FACE_DPI } from '../../domain/qr/sticker-design.js' // the face picture's resolution (one value for the canvas and the print page)
+import { FACE_DPI } from '../../domain/qr/sticker-design.js'
 
 export const faceGeometry = (sizeCm, opts) => faceLayout(sizeCm, opts)
 

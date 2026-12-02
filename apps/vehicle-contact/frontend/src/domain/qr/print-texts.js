@@ -18,6 +18,12 @@ export function rollText(r, p) {
 
 export const fileStepText = (p) => (p.media === 'SHEET' ? `ไฟล์ขนาดกระดาษ ${paperText(p)} หน้าละแผ่น` : 'ไฟล์ขนาดตามม้วน (1 หน้า = 1 ไฟล์ของร้าน)')
 
+// step 1: what in the file is CMYK and what is a picture (live check 2026-12-02: a browser cannot make a CMYK picture, so the
+// face is an RGB image; only the colour layer, QR, border and cut line are CMYK vectors). dpi = the face picture's resolution.
+export const colourText = (p, dpi) => (p.flatten === false
+  ? `สีพื้น QR ขอบดำ และเส้นตัดเป็นเวกเตอร์ CMYK · ลายบนสติกเกอร์เป็นภาพ RGB ${dpi} dpi (ร้านแปลงเป็น CMYK เอง)`
+  : `QR ขอบดำ และเส้นตัดเป็นเวกเตอร์ CMYK · หน้าสติกเกอร์เป็นภาพ RGB ${dpi} dpi (ร้านแปลงเป็น CMYK เอง สีอาจต่างจากจอเล็กน้อย)`)
+
 // step 2: border, cut line, spacing, cutter and file split of this profile
 export function cutStepText(p) {
   const border = p.borderMm ? `ขอบดำ ${p.borderMm} มม. อยู่นอกลายของทุกดวง = แนวไดคัท` : `ไม่มีขอบดำ สีพื้นเลยลาย ${p.bleedMm} มม.`

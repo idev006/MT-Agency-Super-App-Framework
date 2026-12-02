@@ -7,6 +7,7 @@ import { LOGO_ASPECT } from './sticker-logo.js'
 
 export const STICKER_FONT = 'Pridi' // static SemiBold (600) + Bold (700), SIL OFL — public/fonts/
 export const STICKER_FONT_FILES = Object.freeze({ 600: 'fonts/Pridi-SemiBold.ttf', 700: 'fonts/Pridi-Bold.ttf' })
+export const FACE_DPI = 600 // the print-file face picture's resolution (the canvas in infrastructure/media and the print page's words)
 
 // the owner's pictures (assets/<colour>.png → public/sticker-bg/<colour>.jpg), by the type's code. A type an admin adds
 // later has no picture: its sticker is its plain colour (the colour setting), with the same layout.
