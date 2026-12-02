@@ -3,7 +3,7 @@
 import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
 import {drivePhotoHousekeepingFlow} from '../lib/application/flows/DrivePhotoHousekeepingFlow.js';
 import {drivePhotoAuditFlow} from '../lib/application/flows/DrivePhotoAuditFlow.js';
-import {pendingExpiryFlow} from '../lib/application/flows/RequestLifecycleFlow.js';
+import {pendingExpiryFlow, approvedTrimFlow} from '../lib/application/flows/RequestLifecycleFlow.js';
 import {randomBytes} from 'node:crypto';
 import {runReferenceSeedJob} from './reference-seed.mjs';
 import {runAdminTool} from './admin-tools.mjs';
@@ -42,8 +42,10 @@ export const JOBS = Object.freeze({
   // abandoned uploads + unreferenced files of the photo folder to the Drive trash (30-day undo)
   'drive-photo-housekeeping': async ({store, media, apply = false, nowMs = Date.now(), id = () => randomBytes(32).toString('hex')}) => {
     const requestExpiry = await runFlowAsync(pendingExpiryFlow({apply, nowMs, id}), {store});
+    const requestTrim = await runFlowAsync(approvedTrimFlow({apply, nowMs, id}), {store}); // VC-ADR-073 PR 2
     const photos = await runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store, media});
-    return {...photos, requestExpiry, status: photos.status === 'PASS' && requestExpiry.status === 'PASS' ? 'PASS' : 'PARTIAL'};
+    return {...photos, requestExpiry, requestTrim,
+      status: [photos, requestExpiry, requestTrim].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
   },
   // on demand, read-only: Firestore photo rows <-> files in the Drive photo folder (L4 SSOT file proof)
   'drive-photo-audit': ({store, media}) => runFlowAsync(drivePhotoAuditFlow(), {store, media}),

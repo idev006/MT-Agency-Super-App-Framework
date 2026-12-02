@@ -15,8 +15,11 @@ test('LC-EXP-01 the setting: OFF by default; a system admin changes it in range,
   const h = createAcceptanceHarness();
   assert.deepEqual(assertOk(assert, await h.as('sys', 'system.config.get', {}), 'get')[DATA_LIFECYCLE_KEY], LIFECYCLE_DEFAULTS);
   const next = {pendingExpireEnabled: true, pendingExpireDays: 45};
-  assert.deepEqual(assertOk(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: next}}), 'save')[DATA_LIFECYCLE_KEY], next);
-  assert.match(h.read('vc_change_audit').find(a => a.action === 'DATA_LIFECYCLE_UPDATED').redacted_summary, /pendingExpire=off,days=30 -> pendingExpire=on,days=45/);
+  // PR 1 shape (2 keys, sent by FE ≤0.9.49) still accepted: the PR 2 keys keep their defaults
+  assert.deepEqual(assertOk(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: next}}), 'save')[DATA_LIFECYCLE_KEY],
+    {...next, approvedTrimEnabled: false, approvedTrimDays: 30});
+  assert.match(h.read('vc_change_audit').find(a => a.action === 'DATA_LIFECYCLE_UPDATED').redacted_summary,
+    /pendingExpire=off,days=30,approvedTrim=off,trimDays=30 -> pendingExpire=on,days=45,approvedTrim=off,trimDays=30/);
   for (const bad of [{...next, pendingExpireDays: 6}, {...next, pendingExpireDays: 366}, {...next, pendingExpireEnabled: 'yes'}, {pendingExpireEnabled: true}, {...next, extra: 1}])
     assertError(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: bad}}), 'INVALID_REQUEST', JSON.stringify(bad));
   assertError(assert, await h.as('reg', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: next}}), 'FORBIDDEN');
@@ -91,4 +94,57 @@ test('LC-EXP-05 an expired request: the status page says EXPIRED; the reviewer c
   assert.equal(assertOk(assert, await h.call('registrations.status', {receiptCode: out.receiptCode, phoneLast4: phone.slice(-4)}, null, {anonymous: true}), 'status').status, 'EXPIRED');
   assertError(assert, await h.as('reg', 'registrations.review', {requestId: out.requestId, decision: 'APPROVE', stickerCategory: 'NCO', platePhotoVerified: true}), 'INVALID_REQUEST_STATE');
   assert.equal(assertOk(assert, await h.as('reg', 'registrations.listPending', {page: 1, pageSize: 10}), 'queue').items.some(x => x.requestId === out.requestId), false);
+});
+
+// ---- PR 2: approved requests drop the applicant's personal data after N days (the vehicle holds it) ----
+import {approvedTrimFlow} from '../src/lib/application/flows/RequestLifecycleFlow.js';
+import {dueApprovedRequests, trimmedApplication} from '../src/lib/domain/policies/DataLifecyclePolicy.js';
+
+test('LC-TRIM-01 the trim settings: range 7–365, OFF by default; unknown keys or a missing PR 1 key refused', async () => {
+  const h = createAcceptanceHarness();
+  const all = {pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: true, approvedTrimDays: 60};
+  assert.deepEqual(assertOk(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: all}}), 'save')[DATA_LIFECYCLE_KEY], all);
+  for (const bad of [{...all, approvedTrimDays: 6}, {...all, approvedTrimDays: 366}, {...all, approvedTrimEnabled: 1}, {approvedTrimEnabled: true, approvedTrimDays: 30}])
+    assertError(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: bad}}), 'INVALID_REQUEST', JSON.stringify(bad));
+});
+
+test('LC-TRIM-02 due: APPROVED, reviewed more than N days ago, not trimmed yet; the summary keeps no personal data', () => {
+  const app = {plate_normalized: 'กข1234', province_code: '10', make: 'TOYOTA', model: 'X', color: 'WHITE', organization_id: 'org', relationship: 'OWNER',
+    contactName: 'สมชาย ใจดี', contactPhone: '081-234-5678', sticker_category: 'NCO', photos: [{slot: 'FRONT', photoId: 'p1', storageRef: 'f1'}]};
+  const rows = [{request_id: 'old', status: 'APPROVED', reviewed_at: iso(NOW - 40 * DAY), application_json: JSON.stringify(app)},
+    {request_id: 'new', status: 'APPROVED', reviewed_at: iso(NOW - 5 * DAY), application_json: JSON.stringify(app)},
+    {request_id: 'done', status: 'APPROVED', reviewed_at: iso(NOW - 90 * DAY), application_json: JSON.stringify(trimmedApplication(app, 'T'))},
+    {request_id: 'rej', status: 'REJECTED', reviewed_at: iso(NOW - 90 * DAY), application_json: JSON.stringify(app)},
+    {request_id: 'bad', status: 'APPROVED', reviewed_at: iso(NOW - 90 * DAY), application_json: '{broken'}];
+  assert.deepEqual(dueApprovedRequests(rows, NOW, 30).map(r => r.request_id), ['old']);
+  const t = trimmedApplication(app, 'T');
+  assert.deepEqual(Object.keys(t).sort(), ['contactPhoneLast4', 'photos', 'sticker_category', 'trimmed', 'trimmedAt']);
+  assert.deepEqual([t.contactPhoneLast4, t.sticker_category, t.photos], ['5678', 'NCO', app.photos]);
+  assert.ok(!/สมชาย|กข1234|TOYOTA|081/.test(JSON.stringify(t)), 'no name, plate, vehicle or full phone');
+});
+
+test('LC-TRIM-03 end to end: OFF counts only; ON trims; the applicant still checks the status; the photos stay in use', async () => {
+  const h = createAcceptanceHarness();
+  const org = await h.createOrganization();
+  const c = assertOk(assert, await h.as('sys', 'campaigns.create', {name: 'ตัดข้อมูล', startsAt: '2026-11-17T00:00:00.000Z', endsAt: '2026-11-20T00:00:00.000Z', maxSubmissions: 5, publicIntake: true}), 'campaign');
+  assertOk(assert, await h.as('sys', 'system.config.update', {values: {public_registration: {enabled: true, perIpPerHour: 10, perIpPerDay: 50, noticeText: 'ข้อความ'}}}), 'public on');
+  const photos = [];
+  for (const slot of ['FRONT', 'REAR', 'LEFT', 'RIGHT', 'FRONT_ANGLE']) photos.push({slot, photoId: assertOk(assert, await h.call('photos.upload', {campaignToken: c.campaignToken, slot, base64Image: 'AAAA-binary-fake', mimeType: 'image/png'}, null, {anonymous: true}), 'up').photoId});
+  const out = assertOk(assert, await h.call('registrations.submit', h.registrationPayload(c.campaignToken, org, photos, {idempotencyKey: 'trim-1'}), null, {anonymous: true}), 'submit');
+  assertOk(assert, await h.as('reg', 'registrations.review', {requestId: out.requestId, decision: 'APPROVE', stickerCategory: 'NCO', platePhotoVerified: true}), 'approve');
+  const before = JSON.parse(h.read('vc_registration_requests').find(r => r.request_id === out.requestId).application_json);
+  const later = Date.parse('2027-06-01T00:00:00.000Z'), store = asyncStoreOver(h.store), ids = () => 'y'.repeat(32) + Math.random().toString(16).slice(2);
+  const off = await runFlowAsync(approvedTrimFlow({apply: true, nowMs: later, id: ids}), {store});
+  assert.deepEqual([off.mode, off.due, off.trimmed], ['COUNT_ONLY', 1, 0]);
+  assertOk(assert, await h.as('sys', 'system.config.update', {values: {[DATA_LIFECYCLE_KEY]: {pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: true, approvedTrimDays: 30}}}), 'trim on');
+  const on = await runFlowAsync(approvedTrimFlow({apply: true, nowMs: later, id: ids}), {store});
+  assert.deepEqual([on.mode, on.trimmed, on.status], ['APPLY', 1, 'PASS']);
+  const after = JSON.parse(h.read('vc_registration_requests').find(r => r.request_id === out.requestId).application_json);
+  assert.equal(after.trimmed, true);
+  assert.equal(after.contactName, undefined); assert.equal(after.plate_normalized, undefined);
+  assert.deepEqual(after.photos, before.photos, 'photo list kept (housekeeping still sees the files in use)');
+  assert.ok(h.read('vc_change_audit').some(a => a.action === 'REGISTRATION_TRIMMED' && a.entity_id === out.requestId));
+  const st = assertOk(assert, await h.call('registrations.status', {receiptCode: out.receiptCode, phoneLast4: before.contactPhone.replace(/\D/g, '').slice(-4)}, null, {anonymous: true}), 'status');
+  assert.equal(st.status, 'APPROVED', 'the last 4 digits still answer the status lookup');
+  assert.equal((await runFlowAsync(approvedTrimFlow({apply: true, nowMs: later, id: ids}), {store})).due, 0, 'run again: nothing more');
 });

@@ -3,7 +3,8 @@ import { toDataLifecycle, validPendingDays, PENDING_DAYS_MIN, PENDING_DAYS_MAX }
 
 describe('data lifecycle setting (VC-ADR-073 PR 1)', () => {
   it('DL-01 a valid server value maps; anything else (older backend, bad data) → null so the card hides', () => {
-    expect(toDataLifecycle({ pendingExpireEnabled: false, pendingExpireDays: 30 })).toEqual({ pendingExpireEnabled: false, pendingExpireDays: 30 })
+    expect(toDataLifecycle({ pendingExpireEnabled: false, pendingExpireDays: 30 })).toEqual({ pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30 })
+    expect(toDataLifecycle({ pendingExpireEnabled: true, pendingExpireDays: 45, approvedTrimEnabled: true, approvedTrimDays: 60 })).toEqual({ pendingExpireEnabled: true, pendingExpireDays: 45, approvedTrimEnabled: true, approvedTrimDays: 60 })
     for (const bad of [undefined, null, {}, { pendingExpireEnabled: 'no', pendingExpireDays: 30 }, { pendingExpireEnabled: true, pendingExpireDays: 6 }, { pendingExpireEnabled: true, pendingExpireDays: 366 }])
       expect(toDataLifecycle(bad)).toBeNull()
   })
