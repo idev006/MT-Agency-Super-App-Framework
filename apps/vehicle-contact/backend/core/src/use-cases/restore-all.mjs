@@ -59,7 +59,9 @@ export function tableDiff(table, setRows, now, me) {
 // VC-ADR-081: the set is downloaded to the core first (withStagedSet), the plan reads it from disk, the folder is deleted
 export async function restoreAllPlan(ctx, setId, me) {
   if (!isSetId(setId)) fail('INVALID_REQUEST');
-  return withStagedSet(ctx, setId, staged => planFrom(staged, setId, me));
+  // only the manifest + the tables a restore writes (live 0.9.120: the history tables made the download the slow part)
+  const used = name => name === `p6vc-${setId}-manifest.json` || RESTORE_TABLES.some(t => name.startsWith(`p6vc-${setId}-${t}-`));
+  return withStagedSet(ctx, setId, staged => planFrom(staged, setId, me), {pick: used});
 }
 async function planFrom(ctx, setId, me) {
   const files = await listBackupFiles(ctx.media);

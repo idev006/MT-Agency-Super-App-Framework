@@ -12,6 +12,7 @@ import {listBackupFiles} from './backup-writer.mjs';
 export const STAGE_MAX_BYTES = 64 * 1024 * 1024;
 const OLD_BRIDGE = 'BRIDGE_BAD_REQUEST'; // a bridge without backupReadMany
 const FALLBACK_PARALLEL = 6;              // per-file reads at a time through an older bridge
+const DOWNLOAD_PARALLEL = 4;              // readMany calls at a time (live: one call for the whole set was slower)
 
 export const memoryStage = Object.freeze({open: async () => {
   const files = new Map();
@@ -22,16 +23,34 @@ export const memoryStage = Object.freeze({open: async () => {
 
 // the wanted files onto the stage: backupReadMany in batches; an older bridge → backupRead per file. A file that cannot
 // be read is not staged — the pipeline then reports it as before (FILE_UNREADABLE)
-async function download(media, wanted, stage) {
-  let ids = wanted.map(f => f.id), many = typeof media.backupReadMany === 'function';
-  while (ids.length && many) {
-    let got;
-    try { got = await media.backupReadMany(ids.slice(0, READ_MANY_MAX)); }
-    catch (e) { if (e && e.message === OLD_BRIDGE) { many = false; break; } throw e; }
+// live 0.9.120: ONE readMany for the whole set made the plan slower (one Apps Script run reads file after file), so the
+// files are dealt into DOWNLOAD_PARALLEL groups of about the same size, each read by its own calls at the same time
+async function readGroup(media, ids, stage) {
+  while (ids.length) {
+    const got = await media.backupReadMany(ids.slice(0, READ_MANY_MAX));
     const done = new Set();
     for (const f of got.files) { await stage.put(f.id, f.name, f.base64); done.add(f.id); }
     if (!done.size) throw new Error('BACKUP_STAGE_FAILED'); // the bridge returns at least one file per call
     ids = ids.filter(id => !done.has(id));
+  }
+}
+export function dealGroups(files, n = DOWNLOAD_PARALLEL) {
+  const groups = Array.from({length: Math.min(n, files.length)}, () => ({bytes: 0, ids: []}));
+  for (const f of [...files].sort((a, b) => (Number(b.size) || 0) - (Number(a.size) || 0))) {
+    const g = groups.reduce((min, x) => (x.bytes < min.bytes ? x : min), groups[0]); // biggest file to the lightest group
+    g.ids.push(f.id); g.bytes += Number(f.size) || 0;
+  }
+  return groups.map(g => g.ids);
+}
+async function download(media, wanted, stage) {
+  let ids = wanted.map(f => f.id);
+  if (typeof media.backupReadMany === 'function') {
+    // allSettled: no group is still writing when the stage is closed
+    const failed = (await Promise.allSettled(dealGroups(wanted).map(g => readGroup(media, g, stage)))).filter(r => r.status === 'rejected');
+    const other = failed.find(r => !r.reason || r.reason.message !== OLD_BRIDGE);
+    if (other) throw other.reason;
+    if (!failed.length) ids = [];
+    else { const have = new Set(); for (const id of ids) if (await stage.get(id)) have.add(id); ids = ids.filter(id => !have.has(id)); } // older bridge
   }
   for (let i = 0; i < ids.length; i += FALLBACK_PARALLEL) {
     const got = await Promise.all(ids.slice(i, i + FALLBACK_PARALLEL).map(id => media.backupRead(id).catch(() => null)));

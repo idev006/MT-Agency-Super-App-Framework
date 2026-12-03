@@ -24,10 +24,11 @@ export function createDiskStage({dir = tmpdir(), nowMs = () => Date.now()} = {})
     await sweep();
     const folder = await mkdtemp(path.join(dir, STAGE_PREFIX));
     const files = new Map();
+    let n = 0; // taken before any await: parallel puts never share a file
     return Object.freeze({
       folder,
       put: async (id, name, base64) => {
-        const p = path.join(folder, String(files.size + 1).padStart(4, '0'));
+        const p = path.join(folder, String(++n).padStart(4, '0'));
         await writeFile(p, Buffer.from(String(base64 || ''), 'base64'), {mode: 0o600});
         files.set(String(id), {p, name: String(name)});
       },

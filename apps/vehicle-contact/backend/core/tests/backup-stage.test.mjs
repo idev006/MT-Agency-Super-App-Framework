@@ -42,7 +42,7 @@ async function nightWorld(opts) {
 }
 const tempDir = () => mkdtemp(path.join(tmpdir(), 'p6vc-stage-test-'));
 
-test('ST-01 the set is downloaded first (one list + one readMany), read from the stage, and the stage deleted — also on error', async () => {
+test('ST-01 the set is downloaded first (one list + readMany, parallel puts never collide), read from the stage, and the stage deleted — also on error', async () => {
   const w = await nightWorld(), dir = await tempDir(), stage = createDiskStage({dir});
   let seen = null;
   const got = await withStagedSet({...w.ctx, backupStage: stage}, SET, async c => {
@@ -53,7 +53,7 @@ test('ST-01 the set is downloaded first (one list + one readMany), read from the
   });
   assert.equal(got, SET);
   assert.equal(seen, 1);
-  assert.deepEqual(w.calls, ['list', 'readMany']); // no per-file bridge read
+  assert.deepEqual([w.calls[0], w.calls.includes('read')], ['list', false]); // readMany only, no per-file bridge read
   assert.deepEqual(await readdir(dir), []);          // deleted afterwards
   await assert.rejects(withStagedSet({...w.ctx, backupStage: stage}, SET, async () => { throw new Error('BOOM'); }), /BOOM/);
   assert.deepEqual(await readdir(dir), []);          // deleted on error too
@@ -87,19 +87,49 @@ test('ST-03 a set over 64 MB or a set not in the folder is not staged: the pipel
 test('ST-04 an older bridge (no backupReadMany) → the files are read one by one, and the result is the same', async () => {
   const w = await nightWorld({readMany: false});
   const r = await backupCompare({date: SET, table: 'vc_vehicles'}, ADMIN, w.ctx);
-  assert.equal(w.calls.filter(c => c === 'readMany').length, 1);
+  assert.ok(w.calls.filter(c => c === 'readMany').length >= 1); // each group finds the older bridge
   assert.ok(w.calls.filter(c => c === 'read').length >= 2); // manifest + part
   assert.deepEqual([r.verified, r.backupRows, r.same, r.changed], [true, 2, 2, 0]);
 });
 
-test('ST-05 compare stages only the manifest + that table (one readMany) and answers as before; a bad file still says why', async () => {
+test('ST-05 compare stages only the manifest + that table (readMany only) and answers as before; a bad file still says why', async () => {
   const w = await nightWorld();
   const r = await backupCompare({date: SET, table: 'vc_vehicles'}, ADMIN, w.ctx);
-  assert.deepEqual(w.calls, ['list', 'readMany']);
+  assert.deepEqual([w.calls[0], w.calls.includes('read'), w.calls.filter(c => c === 'readMany').length], ['list', false, 2]); // manifest + 1 part, 2 groups
   assert.deepEqual([r.verified, r.backupRows, r.currentRows, r.same, r.problems.length], [true, 2, 2, 2, 0]);
   // a part changed in Drive: the check against the manifest still catches it from the stage
   const part = [...w.media.files.values()].find(f => f.name === `p6vc-${SET}-vc_vehicles-01.jsonl`);
   part.base64 = b64('{"id":"v1","data":{}}\n{"id":"v2","data":{}}\n');
   const bad = await backupCompare({date: SET, table: 'vc_vehicles'}, ADMIN, w.ctx);
   assert.deepEqual([bad.verified, bad.problems[0].code], [false, 'CHECKSUM_MISMATCH']);
+});
+
+test('ST-06 the files are dealt into up to 4 groups of about the same size (read at the same time)', async () => {
+  const {dealGroups} = await import('../src/use-cases/backup-stage.mjs');
+  const files = [9, 1, 1, 1, 5, 4, 3, 2].map((size, i) => ({id: 'f' + i, size}));
+  const groups = dealGroups(files);
+  assert.equal(groups.length, 4);
+  assert.deepEqual(groups.flat().sort(), files.map(f => f.id).sort());
+  const bytes = groups.map(g => g.reduce((n, id) => n + files.find(f => f.id === id).size, 0));
+  assert.ok(Math.max(...bytes) - Math.min(...bytes) <= 4, String(bytes));
+  assert.equal(dealGroups(files.slice(0, 2)).length, 2);
+});
+
+test('ST-07 the restore plan stages only the manifest + the restorable tables (never the history tables), in parallel calls', async () => {
+  const {restoreAllPlan} = await import('../src/use-cases/restore-all.mjs');
+  const w = await nightWorld();
+  const names = new Map([...w.media.files.values()].map(f => [f.id, f.name])), asked = [];
+  let inFlight = 0, most = 0;
+  const many = w.media.backupReadMany;
+  w.media.backupReadMany = async ids => {
+    asked.push(...ids.map(id => names.get(id))); inFlight++; most = Math.max(most, inFlight);
+    await new Promise(r => setTimeout(r, 5));
+    try { return await many(ids); } finally { inFlight--; }
+  };
+  const plan = await restoreAllPlan(w.ctx, SET, 'a1');
+  assert.ok(plan.tables.some(t => t.table === 'vc_vehicles'));
+  assert.ok(asked.includes(`p6vc-${SET}-manifest.json`));
+  assert.ok(!asked.some(n => /vc_(change_audit|lookup_audit|operation_journal|security_events|retention_jobs)-/.test(n)), asked.join());
+  assert.ok(most > 1, 'more than one readMany at a time');
+  assert.equal(w.calls.filter(c => c === 'read').length, 0);
 });

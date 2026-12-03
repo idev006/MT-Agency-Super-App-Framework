@@ -39,7 +39,8 @@ async function conflictOf(ctx, row) {
 }
 
 // VC-ADR-081: the set (the table and its linked tables) is downloaded to the core first, then read from disk
-const buildPlan = (ctx, req) => withStagedSet(ctx, req.date, staged => planOf(staged, req));
+const buildPlan = (ctx, req) => withStagedSet(ctx, req.date, staged => planOf(staged, req), {pick: name =>
+  name === `p6vc-${req.date}-manifest.json` || [req.table, ...(RESTORE_LINKED[req.table] || [])].some(t => name.startsWith(`p6vc-${req.date}-${t}-`))});
 async function planOf(ctx, {date, table, ids}) {
   const files = await listFiles(ctx.media);
   const main = await loadTableSet(ctx, date, table, files);
