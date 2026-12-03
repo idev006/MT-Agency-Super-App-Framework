@@ -1054,6 +1054,34 @@
       "liveVerified": false
     },
     {
+      "id": "VC-SYSTEM-016",
+      "group": "system",
+      "action": "backup.restorePreview",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": true,
+      "requestSchemaRef": "#/definitions/requests/system.backup.restorePreview",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
+    },
+    {
+      "id": "VC-SYSTEM-017",
+      "group": "system",
+      "action": "backup.restoreRows",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": true,
+      "requestSchemaRef": "#/definitions/requests/system.backup.restoreRows",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
+    },
+    {
       "id": "VC-REGISTRATIONS-006",
       "group": "registrations",
       "action": "status",

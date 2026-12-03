@@ -37,6 +37,7 @@ import {vehiclesUpdate, vehiclesCancel, contactsUpdate, changesSubmit, changesLi
   from '../use-cases/vehicle-admin.mjs';
 import {qrIssue, qrRevoke, qrReplace, qrExport} from '../use-cases/qr-manage.mjs';
 import {backupList, backupCompare} from '../use-cases/backup-review.mjs';
+import {backupRestorePreview, backupRestoreRows} from '../use-cases/backup-restore.mjs';
 import {systemMode, lifecyclePreview, lifecycleRequestCode, lifecycleStart, lifecycleStatus, ownerEmailGet, ownerEmailRequestChange,
   ownerEmailConfirmChange} from '../use-cases/system-lifecycle.mjs';
 import {photosList, photosReplace, retentionListDue, retentionListExecutable, retentionApprove, retentionJobStatus, retentionExecute,
@@ -91,6 +92,9 @@ export const USE_CASES = Object.freeze({
   // VC-ADR-078 PR 3: the nightly backup sets, read only (data owner)
   'system.backup.list': backupList,
   'system.backup.compare': backupCompare,
+  // VC-ADR-078 PR 4: put chosen rows back from a set (UC-ADMIN-09)
+  'system.backup.restorePreview': backupRestorePreview,
+  'system.backup.restoreRows': backupRestoreRows,
   // N1b PR 1: QR history uses the core's async Firestore store.
   'qr.history': qrHistory,
   // N1b PR 2: owner-scoped vehicle list, page/count/sticker setting in one read round.
@@ -148,7 +152,7 @@ const MEDIA_OPERATIONS = new Set(['vehicles.photo', 'photos.upload', 'system.res
   // VC-ADR-068 B3: the e-mail code goes through the bridge (mailOwner)
   'system.lifecycle.requestCode', 'system.lifecycle.start', 'system.ownerEmail.requestChange', 'system.ownerEmail.confirmChange',
   // VC-ADR-078 PR 3: the backup files are read through the bridge
-  'system.backup.list', 'system.backup.compare']);
+  'system.backup.list', 'system.backup.compare', 'system.backup.restorePreview', 'system.backup.restoreRows']);
 // a process memo (key → value, expires): the 645 reference rows change only through the seed installer (as the legacy, 5 min)
 export function createMemo(ttlMs = REFERENCE_CACHE_MS, nowMs = () => Date.now()) {
   const m = new Map();

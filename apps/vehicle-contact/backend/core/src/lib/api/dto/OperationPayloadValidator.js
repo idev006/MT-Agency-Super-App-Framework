@@ -15,6 +15,9 @@ const SCHEMAS={
  // VC-ADR-078 PR 3: the backup sets (data owner, read only)
  'system.backup.list':[{},{}],
  'system.backup.compare':[{date:'s',table:'s'},{}],
+ // VC-ADR-078 PR 4: put chosen rows back from a set (data owner; password on the write)
+ 'system.backup.restorePreview':[{date:'s',table:'s',ids:'a'},{}],
+ 'system.backup.restoreRows':[{date:'s',table:'s',ids:'a',planDigest:'s',password:'x'},{}],
  'system.ownerEmail.requestChange':[{password:'x',newEmail:'s'},{}],
  'system.ownerEmail.confirmChange':[{oldCode:'s',newCode:'s'},{}],
  'auth.login':[{username:'s',password:'x'},{}],

@@ -29,6 +29,7 @@
 | [UC-ADMIN-06](UC-ADMIN-06/specification.md) | Init for presentation (demo data, repeatable; job `system-lifecycle`) | 8 (`system.mode` + `system.lifecycle.*` + `system.ownerEmail.*`) | [sequence](./UC-ADMIN-06/sequence.mmd) | API built (0.9.84); job + screen pending |
 | [UC-ADMIN-07](UC-ADMIN-07/specification.md) | Init for real use (clean for go-live; job `system-lifecycle`) | 0 (planned, shared with UC-ADMIN-06) | [sequence](./UC-ADMIN-07/sequence.mmd) | Design approved (VC-ADR-068), not built |
 | [UC-ADMIN-08](UC-ADMIN-08/specification.md) | Review the nightly backup sets (check a set, compare a table with now) | 2 (`system.backup.*`) | [sequence](./UC-ADMIN-08/sequence.mmd) | Built (0.9.112), offline verified; live proof open |
+| [UC-ADMIN-09](UC-ADMIN-09/specification.md) | Restore chosen rows from a nightly backup set (preview, then password) | 2 (`system.backup.restore*`) | [sequence](./UC-ADMIN-09/sequence.mmd) | Built (0.9.114), offline verified; live proof open |
 | [UC-CAMP-01](UC-CAMP-01/specification.md) | Create, list and revoke registration campaigns | 3 | [sequence](./UC-CAMP-01/sequence.mmd) | Live API; browser/business UAT open |
 | [UC-CAMP-02](UC-CAMP-02/specification.md) | Validate a public registration campaign token | 1 | [sequence](./UC-CAMP-02/sequence.mmd) | Live through p6vc-core; browser/business UAT open |
 | [UC-PHOTO-01](UC-PHOTO-01/specification.md) | Upload five staged vehicle photos | 1 | [sequence](./UC-PHOTO-01/sequence.mmd) | Live API; device/browser media UAT open |

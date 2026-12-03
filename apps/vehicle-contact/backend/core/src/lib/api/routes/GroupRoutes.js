@@ -1,7 +1,7 @@
 // Explicit per-group v1 operation allowlist. Each group owns a bounded business capability.
 const GROUPS=Object.freeze({
  system:Object.freeze(['health','config.get','config.update','reset.preview','reset.execute','mode','lifecycle.preview','lifecycle.requestCode',
-  'lifecycle.start','lifecycle.status','ownerEmail.get','ownerEmail.requestChange','ownerEmail.confirmChange','backup.list','backup.compare']),
+  'lifecycle.start','lifecycle.status','ownerEmail.get','ownerEmail.requestChange','ownerEmail.confirmChange','backup.list','backup.compare','backup.restorePreview','backup.restoreRows']),
  auth:Object.freeze(['login','googleLogin','changePassword','logout','session','linkGoogle']),
  users:Object.freeze(['create','list','update','suspend','reactivate','resetPassword','assignRoles']),
  organizations:Object.freeze(['list','create','update','disable','enable']),

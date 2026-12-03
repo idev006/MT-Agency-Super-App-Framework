@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import BackupRestoreForm from './BackupRestoreForm.vue'
 import { BACKUP_PROBLEMS, backupDateText, backupErrorText, backupSizeText, drillSummary, failedResult } from '../../../domain/settings/backup-review.js'
 
 // VC-ADR-078 PR 3 (UC-ADMIN-08): the data owner looks into the nightly backup sets — READ ONLY. "ตรวจชุดนี้" checks every
@@ -9,6 +10,8 @@ const props = defineProps({ repository: { type: Object, required: true } })
 const sets = ref([])
 const tables = ref([])
 const keep = ref(14)
+const restorable = ref([])
+const restoring = ref('') // the table whose restore form is open (VC-ADR-078 PR 4)
 const loadError = ref('')
 const loading = ref(true)
 const date = ref('')
@@ -30,19 +33,25 @@ async function load() {
   loading.value = true; loadError.value = ''
   try {
     const r = await props.repository.backupList()
-    sets.value = r.sets; tables.value = r.tables; keep.value = r.keep || 14
+    sets.value = r.sets; tables.value = r.tables; keep.value = r.keep || 14; restorable.value = r.restorable || []
     date.value = completeSets.value[0]?.date || ''
   } catch (error) { loadError.value = message(error?.code) }
   finally { loading.value = false }
 }
 async function check() {
   if (!date.value || running.value) return
-  running.value = true; done.value = false; results.value = []
+  running.value = true; done.value = false; results.value = []; restoring.value = ''
   for (const table of tables.value) {
     try { results.value.push(await props.repository.backupCompare({ date: date.value, table })) }
     catch (error) { results.value.push(failedResult(table, error?.code)) }
   }
   running.value = false; done.value = true
+}
+const canRestore = (r) => r.verified && restorable.value.includes(r.table) && (r.missingNow > 0 || r.changed > 0)
+// after a restore the table is compared again, so the numbers show what is now true
+async function recheck(table) {
+  const i = results.value.findIndex((r) => r.table === table)
+  try { results.value[i] = await props.repository.backupCompare({ date: date.value, table }) } catch (error) { results.value[i] = failedResult(table, error?.code) }
 }
 onMounted(load)
 </script>
@@ -88,20 +97,23 @@ onMounted(load)
         <div v-if="results.length" class="p6-table-wrap" tabindex="0" role="region" aria-label="ผลตรวจรายตาราง (เลื่อนได้)">
           <table class="p6-table" aria-label="ผลตรวจและเทียบรายตาราง">
             <thead><tr><th>ตาราง</th><th class="text-right">ในชุดสำรอง</th><th class="text-right">ตอนนี้</th><th class="text-right">เหมือนเดิม</th>
-              <th class="text-right">เปลี่ยน</th><th class="text-right">หายไป</th><th class="text-right">ใหม่</th><th>ผลตรวจไฟล์</th></tr></thead>
+              <th class="text-right">เปลี่ยน</th><th class="text-right">หายไป</th><th class="text-right">ใหม่</th><th>ผลตรวจไฟล์</th><th><span class="sr-only">กู้</span></th></tr></thead>
             <tbody>
               <tr v-for="r in results" :key="r.table">
                 <td><code>{{ r.table }}</code></td>
-                <template v-if="r.failed"><td colspan="6" :class="r.notInSet ? 'text-base-content/70' : 'text-error'">{{ r.failed }}</td><td>{{ r.notInSet ? '— ข้าม' : '✖' }}</td></template>
+                <template v-if="r.failed"><td colspan="6" :class="r.notInSet ? 'text-base-content/70' : 'text-error'">{{ r.failed }}</td><td>{{ r.notInSet ? '— ข้าม' : '✖' }}</td><td></td></template>
                 <template v-else>
                   <td class="text-right">{{ r.backupRows }}</td><td class="text-right">{{ r.currentRows }}</td><td class="text-right">{{ r.same }}</td>
                   <td class="text-right">{{ r.changed }}</td><td :class="['text-right', r.missingNow ? 'font-semibold text-warning' : '']">{{ r.missingNow }}</td><td class="text-right">{{ r.newSince }}</td>
                   <td>{{ r.verified ? '✔ ถูกต้อง' : '✖ ' + r.problems.map((p) => PROBLEM[p.code] || p.code).join(', ') }}</td>
+                  <td><button v-if="canRestore(r)" class="btn btn-sm btn-outline min-h-11 whitespace-nowrap" type="button" :aria-label="`กู้แถวของ ${r.table}`" @click="restoring = r.table">กู้แถว…</button></td>
                 </template>
               </tr>
             </tbody>
           </table>
         </div>
+        <BackupRestoreForm v-if="restoring && results.find((r) => r.table === restoring)" :key="restoring" :repository="repository" :date="date"
+          :result="results.find((r) => r.table === restoring)" @restored="recheck" @close="restoring = ''" />
       </template>
     </div>
   </section>
