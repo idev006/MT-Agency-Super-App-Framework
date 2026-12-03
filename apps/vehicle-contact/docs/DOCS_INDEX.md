@@ -26,8 +26,9 @@
 
 | เอกสาร | หมวด | อัปเดต (git) | วันที่ในไฟล์ | สถานะ / หมายเหตุ |
 |---|---|---|---|---|
+| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-03 | 2026-12-03 |  |
+| [SCRIPT_PROPERTIES.md](SCRIPT_PROPERTIES.md) — P6VC — GAS Script Properties catalog | Reference | 2026-12-03 | **⚠ ไม่ระบุ** |  |
 | [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-02 | 2026-12-02 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
-| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-02 | 2026-12-03 |  |
 | [GO_LIVE_CHECKLIST.md](GO_LIVE_CHECKLIST.md) — เช็กลิสต์ก่อนใช้งานจริง (Go-live) — P6 Vehicle Contact | Reference | 2026-12-02 | 2026-12-02 |  |
 | [LIFECYCLE_DESIGN_BRIEF_20261202.md](LIFECYCLE_DESIGN_BRIEF_20261202.md) — บรีฟ: วงจรชีวิตของคำขอ รถ และรูปภาพ (ยังไม่เขียนโค้ด) | Reference | 2026-12-02 | 2026-12-02 |  |
 | [MASTER_PLAN_20261202.md](MASTER_PLAN_20261202.md) — แผนดำเนินการทั้งหมด (ฉบับทบทวนแล้ว) — 2026-12-02 | Plan / process | 2026-12-02 | 2026-12-02 |  |
@@ -49,7 +50,6 @@
 | [PDPA_GOVERNANCE_PACK.md](PDPA_GOVERNANCE_PACK.md) — MT Vehicle Contact — PDPA Governance Pack (Draft) | Standard / architecture | 2026-11-29 | 2026-11-29 |  |
 | [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) — P6 Vehicle Contact — Project Handover / Next AI | Navigation / current | 2026-11-29 | 2026-11-28 | current. Read CURRENT_DELIVERY_STATUS.md (what runs, last proof) with this page (how to wo |
 | [ROADMAP.md](ROADMAP.md) — P6 Vehicle Contact — roadmap to finish (tracked) | Plan / process | 2026-11-29 | 2026-11-29 |  |
-| [SCRIPT_PROPERTIES.md](SCRIPT_PROPERTIES.md) — P6VC — GAS Script Properties catalog | Reference | 2026-11-29 | **⚠ ไม่ระบุ** |  |
 | [SHEETS_DATA_AUDIT_EVIDENCE_20261122.md](SHEETS_DATA_AUDIT_EVIDENCE_20261122.md) — P6 Vehicle Contact — Independent Sheets SSOT Data Audit | Evidence | 2026-11-29 | 2026-11-26 |  |
 | [SYSTEM_AUDIT_EMPTY_REVIEW_QUEUE_20261121.md](SYSTEM_AUDIT_EMPTY_REVIEW_QUEUE_20261121.md) — System audit — empty registration-review queue (correct-empty, not a bug) | Reference | 2026-11-29 | 2026-11-22 |  |
 | [WORLD_CLASS_TEST_SUITE_PLAN_20261122.md](WORLD_CLASS_TEST_SUITE_PLAN_20261122.md) — P6 Vehicle Contact — World-Class Test Suite Master Plan | Plan / process | 2026-11-29 | 2026-11-26 |  |

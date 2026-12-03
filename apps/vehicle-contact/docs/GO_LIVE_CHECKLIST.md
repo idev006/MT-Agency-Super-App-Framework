@@ -27,8 +27,8 @@
 ## B. ข้อมูลและการสำรอง
 | # | งาน | ใคร | หลักฐานที่ต้องได้ |
 |---|---|---|---|
-| [ ] B1 | เปิด Firestore PITR + backup รายวัน (ค่าใช้จ่าย — owner อนุมัติ) | O → C | `gcloud firestore databases describe` แสดง PITR ENABLED + ตาราง backup |
-| [ ] B2 | ซ้อมกู้คืน 1 ครั้งไปยังฐานชั่วคราว | C | นับแถวตรงกับต้นฉบับ |
+| [ ] B1 | สำรองทุกคืนแบบฟรีเป็นไฟล์ `.jsonl` ลง Drive ส่วนตัว (VC-ADR-078, [บรีฟ](briefs/BRIEF_FREE_BACKUP_20261203.md); แทน PITR ที่มีค่าใช้จ่าย) — owner ตั้งโฟลเดอร์ + Script Property `VEHICLE_BACKUP_FOLDER_ID` | O → C | ชุดไฟล์ + manifest ใน Drive; จำนวนแถวใน manifest ตรงกับ Firestore COUNT |
+| [ ] B2 | ซ้อมกู้คืน 1 ครั้ง: ตรวจ sha256 + นับแถวของชุดล่าสุด แล้วเทียบกับตอนนี้ (VC-ADR-078 PR 3) | C | ทุกไฟล์ sha256 ตรง manifest; นับแถวตรง |
 | [ ] B3 | ตัดสินว่า live suite ยังรันบนระบบจริงหรือย้ายไปฐานทดสอบแยก (VC-ADR-072 ตอนนี้รันบนฐานเดียวกัน + ล้างทุกรอบ) | O | ข้อตัดสินใน DECISION_LOG |
 | [ ] B4 | กด **Init ใช้งานจริง** (UC-ADMIN-07) ล้างข้อมูลทดสอบทั้งหมด — ดูตัวอย่างก่อน (preview), owner ยืนยันเอง | O | Firestore read-back: ตารางใช้งาน 0 แถว, บัญชีเหลือผู้ดูแลที่ตั้งชื่อ |
 | [ ] B5 | หลัง B4: รัน preview log retention อีกครั้ง (คาด missingExpiry 0) | C | ผลสคริปต์ |

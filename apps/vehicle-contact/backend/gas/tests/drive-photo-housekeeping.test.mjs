@@ -78,15 +78,19 @@ test('HK-05 the core job (async, through the SIGNED bridge to the GAS bridge ser
   const ops = [];
   const http = {request: async ({body}) => { const req = JSON.parse(body); ops.push(req.op); return {json: server.handle(req)}; }};
   const media = createMediaBridgeGateway({http, secret: SECRET});
-  const {requestExpiry, requestTrim, vehicleDelete, ...got} = await JOBS['drive-photo-housekeeping']({store: coreRun.asyncStore, media, apply: true, nowMs: NOW});
-  assert.deepEqual(got, want);
+  const {requestExpiry, requestTrim, vehicleDelete, backup, status, ...got} = await JOBS['drive-photo-housekeeping']({store: coreRun.asyncStore, media, apply: true, nowMs: NOW});
+  const {status: wantStatus, ...wantRest} = want;
+  assert.deepEqual(got, wantRest); assert.equal(wantStatus, 'PASS');
+  // VC-ADR-078: the backup step runs first; this test store cannot count → the step fails with a fixed code before any
+  // read or write, the cleanups still run and the job says PARTIAL (the owner mail is tried; no mail app in this test)
+  assert.deepEqual([backup.code, backup.complete, status], ['BACKUP_FAILED', false, 'PARTIAL']);
   // VC-ADR-073: the job also runs the pending-request expiry first; no setting stored → OFF → counts only
   assert.deepEqual([requestExpiry.enabled, requestExpiry.mode, requestExpiry.expired], [false, 'COUNT_ONLY', 0]);
   assert.deepEqual([requestTrim.enabled, requestTrim.mode, requestTrim.trimmed], [false, 'COUNT_ONLY', 0]);
   assert.deepEqual([vehicleDelete.enabled, vehicleDelete.mode, vehicleDelete.deleted], [false, 'COUNT_ONLY', 0]);
   assert.deepEqual(trashedIds(coreRun.files), trashedIds(gasRun.files));
   assert.deepEqual(coreRun.tables, gasRun.tables);
-  assert.deepEqual([...new Set(ops)].sort(), ['list', 'trash'], 'the job uses only the bridge ops list + trash');
+  assert.deepEqual([...new Set(ops)].sort(), ['list', 'mailOwner', 'trash'], 'photo ops list + trash; the backup failure mail');
 });
 
 test('HK-06 bridge list: bad page token refused with a fixed code; flow refuses without a clock', async () => {

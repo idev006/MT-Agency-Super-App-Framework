@@ -76,6 +76,13 @@ test('BK-02b a backup op never touches a photo: trash refuses files outside the 
   await assert.rejects(gateway.backupTrash('missing'), /BRIDGE_DRIVE_FAILED/, 'internal Drive errors never leak');
 });
 
+test('BK-02d brief v2: a plain-text .jsonl part is accepted as newline-delimited JSON (readable in Drive / Notepad)', async () => {
+  const {gateway, drive} = setup();
+  const r = await gateway.backupPut('p6vc-20261203-vc_vehicles-01.jsonl', b64('{"id":"v1","data":{"plate":"กข 1234"}}\n'));
+  assert.equal(drive.files.get(r.id).mime, 'application/x-ndjson');
+  assert.deepEqual((await gateway.backupList()).files.map((x) => x.name), ['p6vc-20261203-vc_vehicles-01.jsonl']);
+});
+
 test('BK-02c bad names and data are refused; the folder must be set and must not sit in the photo folder', async () => {
   const {gateway, drive} = setup();
   for (const name of ['vc_users.json', 'p6vc-2026120-x.json', 'p6vc-20261203-../x.json', 'p6vc-20261203-X.json', 'p6vc-20261203-x.txt', 'p6vc-20261203-x.jpg'])
