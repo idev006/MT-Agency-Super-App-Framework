@@ -1083,7 +1083,12 @@
         "RA-05",
         "RA-06",
         "RA-07",
-        "RA-08"
+        "RA-08",
+        "RA-UI-01",
+        "RA-UI-02",
+        "RA-UI-03",
+        "RA-UI-04",
+        "BRV-E2E-03"
       ],
       "pre": "The session user is the data owner; a complete set (nightly YYYYMMDD or pre-restore YYYYMMDDTHHMM) whose every file checks out against its manifest; press limits (3 a day, 10 minutes apart); the 4 confirmations of UC-ADMIN-06 with kind RESTORE (plan, password, e-mail code bound to the set and digest, phrase).",
       "success": "Every restorable table equals the set: rows gone since come back, changed rows overwritten, rows created after the set DELETED; the data owner's own account rows and the lifecycle / owner e-mail / limits / init-marker settings kept as now; a table not in the set left as it is. Before writing: every other session revoked and the data as it is written to a pre-restore Drive set (newest 5 kept; restoring it = undo). Then each table counted, a history row, vc_change_audit BACKUP_RESTORE_ALL, an e-mail.",
@@ -1106,8 +1111,8 @@
         "vc_change_audit",
         "vc_sessions"
       ],
-      "notes": "VC-ADR-078 PR 5 (owner 2026-12-03 \"อนุมัติตามแนะนำ\"). History tables (vc_change_audit, vc_lookup_audit, vc_operation_journal, vc_retention_jobs, vc_security_events) are never rewritten; photo FILES are not restored. The screen is PR 5b.",
-      "kind": "JOB_BUILT_SCREEN_PENDING",
+      "notes": "VC-ADR-078 PR 5 (owner 2026-12-03 \"อนุมัติตามแนะนำ\"). History tables (vc_change_audit, vc_lookup_audit, vc_operation_journal, vc_retention_jobs, vc_security_events) are never rewritten; photo FILES are not restored. Screen (PR 5b): settings → ข้อมูลระบบ → สำรองข้อมูล → after a set checks out \"กู้ทั้งระบบจากชุดนี้…\" (RestoreAllDialog); the run is followed on the lifecycle card. Backend deployed 0.9.115 (GAS @170), live suite 125/125.",
+      "kind": "API_AND_SCREEN_BUILT",
       "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [
