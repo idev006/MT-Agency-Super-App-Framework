@@ -1,6 +1,9 @@
 # P6 Vehicle Contact — Current Delivery Status / Resume Here
 
-**Last verified:** 2026-12-03 (Asia/Bangkok) — backend **0.9.121** (GAS bridge @176) + FE **0.9.68** live.
+**Last verified:** 2026-12-04 (Asia/Bangkok) — backend **0.9.122** (GAS bridge @177) + FE **0.9.69** live.
+**VC-ADR-082 (0.9.122 / FE 0.9.69): back up now (UC-ADMIN-11)** — settings → ข้อมูลระบบ → สำรองข้อมูล → "สำรองข้อมูลตอนนี้…" (any SYSTEM_ADMIN, no password; 6 a day, 10 min apart; newest 10 T sets kept).
+- Live 2026-12-04 (backend 0.9.122 / GAS @177, FE 0.9.69): pressed in the web app as p6vc-live-suite → set 20261204T0612 DONE, 4,534 rows, 17 files, complete; check: 19/19 tables valid, 3 rows differ (the run's own settings rows + 1 audit row); whole-system restore from it: plan 0 back / 0 overwrite / 0 delete, phrase + password + e-mail code, DONE 1,790 written, 0 deleted, undo set 20261204T0618; read-back compare: every data table 0 changed / 0 missing (only vc_change_audit +3 and the lifecycle settings rows kept as now). Live suite 129/129 + DATA_PROOF 7/7 + SUITE_PURGE on 0.9.122.
+
 **VC-ADR-081 (0.9.119–0.9.121):** the files a restore uses are downloaded to the core first: one list + parallel `backupReadMany` calls, into a private temp folder that is always deleted afterwards. The plan, the restore job, the row restore and compare then read them from there.
 - Live timing: the plan took 13.7–15 s (16.4 s before), and compare took 5.5–10 s per table.
 - Live suite 128/128 + DATA_PROOF 7/7 + SUITE_PURGE on 0.9.121.
