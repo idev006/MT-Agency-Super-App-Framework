@@ -33,7 +33,7 @@ Before any table is written: every session except the data owner's is revoked, a
 
 ## 6. Acceptance trace
 - Test case IDs: `RA-01`..`RA-08` (`backend/core/tests/restore-all.test.mjs`), `RA-UI-01`..`RA-UI-04` (frontend), `BRV-E2E-03` (e2e, desktop + phone).
-- Live (2026-12-03, backend 0.9.115, GAS @170): live suite 125/125 + DATA_PROOF; the owner-only probes refuse `kind: RESTORE` for an admin who is not the data owner.
+- Live (2026-12-03, backend 0.9.115, GAS @170): live suite 125/125 + DATA_PROOF after the deploy; with the 3 new owner-only probes (`kind: RESTORE` preview / requestCode / start refused for an admin who is not the data owner) 128/128.
 - Live proof: the preview on a real set (read only); a refused start. A real restore needs the data owner's sign-in and e-mail code.
 
 ## 7. Development notes / explicit gaps
