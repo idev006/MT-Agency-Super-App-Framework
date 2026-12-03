@@ -10,7 +10,8 @@ import { useSessionStore } from '../../../stores/session.js'
 // VC-ADR-068 B5: UC-ADMIN-06 / UC-ADMIN-07 for the data owner only (another admin sees nothing: the server answers
 // FORBIDDEN). The run being followed is remembered in this browser (localStorage, the run id only) so closing the page
 // and coming back still shows it (U8); its state is read from system.lifecycle.status every 5 seconds until it ends.
-const props = defineProps({ repository: { type: Object, required: true } })
+// VC-ADR-079: a SYSTEM_ADMIN who is not the data owner sees only the progress of a whole-system restore started here
+const props = defineProps({ repository: { type: Object, required: true }, systemAdmin: Boolean })
 const emit = defineEmits(['access']) // 'owner' | 'hidden' | 'not-configured' — the page shows the press-limits card to the owner only
 const auth = useSessionStore()
 const RUN_KEY = 'p6vc-lifecycle-run'
@@ -31,7 +32,7 @@ const at = computed(() => Math.max(0, steps.value.indexOf(run.value?.status === 
 
 async function load() {
   try { await props.repository.ownerEmail(); access.value = 'owner'; emit('access', 'owner') }
-  catch (error) { access.value = error?.code === 'LIFECYCLE_NOT_CONFIGURED' ? 'not-configured' : 'hidden'; emit('access', access.value); return }
+  catch (error) { access.value = error?.code === 'LIFECYCLE_NOT_CONFIGURED' ? 'not-configured' : 'hidden'; emit('access', access.value); if (!props.systemAdmin) return }
   const saved = readSaved()
   if (saved) { backup.value = saved.backup === true; await follow(saved.runId) }
 }
@@ -43,7 +44,8 @@ async function follow(runId) {
     if (runFinished(run.value)) { auth.loadSystemMode(); return }
   } catch (error) {
     runError.value = error?.code || 'UNEXPECTED_ERROR'
-    if (error?.code === 'NOT_FOUND') { localStorage.removeItem(RUN_KEY); run.value = null; runError.value = ''; return }
+    // FORBIDDEN: an Init run, which only the data owner follows (VC-ADR-079)
+    if (['NOT_FOUND', 'FORBIDDEN'].includes(error?.code)) { localStorage.removeItem(RUN_KEY); run.value = null; runError.value = ''; return }
   }
   poll = setTimeout(() => follow(runId), POLL_MS)
 }
@@ -64,8 +66,8 @@ onBeforeUnmount(() => clearTimeout(poll))
   <section v-if="access === 'not-configured'" class="card card-border bg-base-200/60 shadow-none" data-lifecycle-off>
     <div class="card-body"><p class="text-sm">Init สำหรับนำเสนอ / ใช้งานจริง: ยังไม่ได้ตั้งผู้มีสิทธิ์ลบข้อมูลที่เซิร์ฟเวอร์</p></div>
   </section>
-  <div v-else-if="access === 'owner'" class="space-y-6" data-lifecycle-panel>
-    <p class="flex items-center gap-2 text-sm">สถานะระบบตอนนี้: <span class="badge" :class="label.badgeClass" data-system-mode-badge>{{ label.badge }}</span></p>
+  <div v-if="access === 'owner' || (systemAdmin && run)" class="space-y-6" :class="{ 'mt-6': access === 'not-configured' }" data-lifecycle-panel>
+    <p v-if="access === 'owner'" class="flex items-center gap-2 text-sm">สถานะระบบตอนนี้: <span class="badge" :class="label.badgeClass" data-system-mode-badge>{{ label.badge }}</span></p>
 
     <section v-if="run" class="card card-border bg-base-100 shadow-none" aria-labelledby="lifecycle-progress-title" data-lifecycle-progress>
       <div class="card-body gap-3">
@@ -97,7 +99,7 @@ onBeforeUnmount(() => clearTimeout(poll))
       </div>
     </section>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div v-if="access === 'owner'" class="grid gap-6 lg:grid-cols-2">
       <section v-for="kind in LIFECYCLE_KINDS" :key="kind" class="card card-border bg-base-100 shadow-none" :class="{ 'border-error/50': kind === 'PRODUCTION' }"
         :aria-labelledby="`lifecycle-${kind}-title`" :data-lifecycle-card="kind">
         <div class="card-body gap-3">
@@ -110,6 +112,6 @@ onBeforeUnmount(() => clearTimeout(poll))
         </div>
       </section>
     </div>
-    <LifecycleInitDialog v-if="dialogKind" :open="Boolean(dialogKind)" :kind="dialogKind" :repository="repository" @close="dialogKind = ''" @started="started" />
+    <LifecycleInitDialog v-if="access === 'owner' && dialogKind" :open="Boolean(dialogKind)" :kind="dialogKind" :repository="repository" @close="dialogKind = ''" @started="started" />
   </div>
 </template>
