@@ -181,13 +181,13 @@ test('RA-07 undo: restoring the pre-restore set brings back the data as it was b
   assert.equal(w.gw.coll('vc_vehicles').get('v2').fields.plate_normalized, 'กข9');
 });
 
-test('RA-08 set names: a pre-restore set never counts as a night; the newest 5 pre-restore sets are kept', () => {
+test('RA-08 set names: a pre-restore set never counts as a night; the newest 10 T sets (pre-restore + back up now) are kept', () => {
   assert.equal(preSetId(Date.parse('2026-12-04T05:07:00Z')), '20261204T1207');
   assert.ok(isSetId('20261204') && isSetId('20261204T1207') && !isSetId('20261204T12') && !isSetId('x'));
   assert.equal(setOf('p6vc-20261204T1207-vc_users-01.jsonl'), '20261204T1207');
   assert.equal(dateOf('p6vc-20261204T1207-vc_users-01.jsonl'), null, 'nightly retention ignores it');
   const f = (set, i) => [{id: set + 'a' + i, name: `p6vc-${set}-vc_users-01.jsonl`}, {id: set + 'm' + i, name: `p6vc-${set}-manifest.json`}];
-  const pres = ['20261201T0100', '20261202T0100', '20261203T0100', '20261204T0100', '20261205T0100', '20261206T0100', '20261207T0100'].flatMap(f);
+  const pres = Array.from({length: 12}, (_, i) => `202612${String(i + 1).padStart(2, '0')}T0100`).flatMap(f);
   const nights = Array.from({length: 3}, (_, i) => f('2026120' + (i + 1), i)).flat();
   assert.deepEqual(preFilesToTrash([...pres, ...nights]).map(x => x.name.slice(5, 18)).sort(), ['20261201T0100', '20261201T0100', '20261202T0100', '20261202T0100']);
   assert.deepEqual(filesToTrash([...pres, ...nights], 2).map(x => x.name.slice(5, 13)), ['20261201', '20261201'], 'nights only');

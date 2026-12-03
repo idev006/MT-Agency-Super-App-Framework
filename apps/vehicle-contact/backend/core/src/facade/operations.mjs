@@ -38,6 +38,7 @@ import {vehiclesUpdate, vehiclesCancel, contactsUpdate, changesSubmit, changesLi
 import {qrIssue, qrRevoke, qrReplace, qrExport} from '../use-cases/qr-manage.mjs';
 import {backupList, backupCompare} from '../use-cases/backup-review.mjs';
 import {backupRestorePreview, backupRestoreRows} from '../use-cases/backup-restore.mjs';
+import {backupNow} from '../use-cases/backup-now.mjs';
 import {systemMode, lifecyclePreview, lifecycleRequestCode, lifecycleStart, lifecycleStatus, ownerEmailGet, ownerEmailRequestChange,
   ownerEmailConfirmChange} from '../use-cases/system-lifecycle.mjs';
 import {photosList, photosReplace, retentionListDue, retentionListExecutable, retentionApprove, retentionJobStatus, retentionExecute,
@@ -96,6 +97,8 @@ export const USE_CASES = Object.freeze({
   // VC-ADR-078 PR 4: put chosen rows back from a set (UC-ADMIN-09)
   'system.backup.restorePreview': backupRestorePreview,
   'system.backup.restoreRows': backupRestoreRows,
+  // VC-ADR-082: back up now — a work order for the system-lifecycle job (UC-ADMIN-11)
+  'system.backup.now': backupNow,
   // N1b PR 1: QR history uses the core's async Firestore store.
   'qr.history': qrHistory,
   // N1b PR 2: owner-scoped vehicle list, page/count/sticker setting in one read round.

@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  actor Admin as systemadmin (SYSTEM_ADMIN, web app)
+  participant Core as p6vc-core
+  participant DB as Firestore
+  participant Job as job system-lifecycle (BACKUP)
+  participant Bridge as GAS media bridge
+  Admin->>Core: system.backup.now {confirm: true}
+  Core->>Core: role SYSTEM_ADMIN, confirm, 6 a day / 10 min apart, no run in progress
+  Core->>DB: single-use work order + run row QUEUED + history + audit BACKUP_NOW_STARTED
+  Core->>Job: start (runId)
+  Core-->>Admin: runId
+  Job->>DB: work order: this run, not used, not expired, mark used
+  Job->>DB: scan every backed-up table (raw, page by page)
+  Job->>Bridge: backupPut each part, then the manifest LAST (set YYYYMMDDTHHMM)
+  Job->>Bridge: trash T sets beyond the newest 10
+  Job->>DB: run row DONE + counts, history DONE, audit BACKUP_NOW_DONE
+  Job->>Bridge: e-mail to the code address (set id + row count)
+  loop until DONE or FAILED
+    Admin->>Core: system.lifecycle.status {runId}
+    Core-->>Admin: phase, setId, counts (no row content)
+  end

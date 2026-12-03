@@ -27,7 +27,8 @@ export const isSetId = s => typeof s === 'string' && SET_ID.test(s);
 export const isPreSet = s => isSetId(s) && s.length > 8;
 export const preSetId = nowMs => new Date(nowMs + 7 * 3600000).toISOString().slice(0, 16).replace(/[-:]/g, '');
 export const setOf = name => (/^p6vc-([0-9]{8}(?:T[0-9]{4})?)-/.exec(String(name)) || [])[1] || null;
-export const BACKUP_KEEP_PRE_SETS = 5;
+// the sets named YYYYMMDDTHHMM: pre-restore sets and back-up-now sets (VC-ADR-082) — the newest 10 complete ones are kept
+export const BACKUP_KEEP_PRE_SETS = 10;
 // the pre-restore sets beyond the newest `keep` complete ones (with their files) → the Drive trash
 export function preFilesToTrash(files, keep = BACKUP_KEEP_PRE_SETS) {
   const complete = [...new Set(files.filter(f => isPreSet(setOf(f.name)) && f.name === manifestName(setOf(f.name))).map(f => setOf(f.name)))].sort().reverse();

@@ -18,6 +18,8 @@ const SCHEMAS={
  // VC-ADR-078 PR 4: put chosen rows back from a set (data owner; password on the write)
  'system.backup.restorePreview':[{date:'s',table:'s',ids:'a'},{}],
  'system.backup.restoreRows':[{date:'s',table:'s',ids:'a',planDigest:'s',password:'x'},{}],
+ // VC-ADR-082: back up now (a job; confirm must be true)
+ 'system.backup.now':[{confirm:'b'},{}],
  'system.ownerEmail.requestChange':[{password:'x',newEmail:'s'},{}],
  'system.ownerEmail.confirmChange':[{oldCode:'s',newCode:'s'},{}],
  'auth.login':[{username:'s',password:'x'},{}],

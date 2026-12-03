@@ -4,7 +4,10 @@
 import {PHOTO_SLOTS} from './VehicleLifecycle.js';
 // RESTORE (VC-ADR-078 PR 5, UC-ADMIN-10): the whole system back to one backup set — the same 4 confirmations and job
 export const KINDS = Object.freeze(['DEMO', 'PRODUCTION', 'RESTORE']);
-export const KIND_LABELS = Object.freeze({DEMO: 'Init สำหรับนำเสนอ', PRODUCTION: 'Init สำหรับใช้งานจริง', RESTORE: 'กู้ข้อมูลทั้งระบบจากชุดสำรอง'});
+export const KIND_LABELS = Object.freeze({DEMO: 'Init สำหรับนำเสนอ', PRODUCTION: 'Init สำหรับใช้งานจริง', RESTORE: 'กู้ข้อมูลทั้งระบบจากชุดสำรอง',
+  BACKUP: 'สำรองข้อมูลตอนนี้'});
+// VC-ADR-082: a run of the same job that only ADDS a backup set (system.backup.now) — not a lifecycle kind (no code, no phrase)
+export const BACKUP_KIND = 'BACKUP';
 export const MODES = Object.freeze(['PREPARED', 'DEMO', 'PRODUCTION']);
 
 export const KEYS = Object.freeze({
@@ -35,6 +38,8 @@ const H = 3600000, DAY = 24 * H, MIN = 60000;
 export const LIMITS_KEY = 'lifecycle_limits';
 // a whole-system restore: at most 3 a day, 10 minutes apart (fixed; the pre-restore set of each one stays in Drive)
 const RESTORE_LIMITS = Object.freeze({perDay: 3, gapMs: 10 * 60000});
+// back up now (VC-ADR-082): at most 6 a day, 10 minutes apart (fixed; each set is ~2 MB in the owner's free Drive)
+const BACKUP_LIMITS = Object.freeze({perDay: 6, gapMs: 10 * 60000});
 export const LIMIT_RANGES = Object.freeze({demoPerDay: [1, 10], demoGapMinutes: [1, 1440], productionPerDay: [1, 3], realUseGapMinutes: [10, 4320]});
 export const LIMIT_DEFAULTS = Object.freeze({demoPerDay: 3, demoGapMinutes: 10, productionPerDay: 1, realUseGapMinutes: 60});
 // admin input → limits (strict: exactly these keys, whole numbers in range)
@@ -48,7 +53,7 @@ export function parseLimits(value) {
 // stored row → limits; missing or unreadable → the defaults
 export function readLimits(row) { try { return parseLimits(JSON.parse(row && row.value || 'null')); } catch { return LIMIT_DEFAULTS; } }
 export const limitsFrom = l => Object.freeze({DEMO: {perDay: l.demoPerDay, gapMs: l.demoGapMinutes * MIN},
-  PRODUCTION: {perDay: l.productionPerDay, gapMs: 0}, RESTORE: RESTORE_LIMITS, productionModeGapMs: l.realUseGapMinutes * MIN});
+  PRODUCTION: {perDay: l.productionPerDay, gapMs: 0}, RESTORE: RESTORE_LIMITS, BACKUP: BACKUP_LIMITS, productionModeGapMs: l.realUseGapMinutes * MIN});
 export const LIMITS = limitsFrom(LIMIT_DEFAULTS);
 
 // the demo set UC-ADMIN-06 inserts (built in B4; the preview shows these numbers)
@@ -79,8 +84,8 @@ export function pressAllowed({history, kind, mode, nowMs, limits = LIMITS}) {
   if (lastDay.length >= limits[kind].perDay) waits.push(at(lastDay[lastDay.length - limits[kind].perDay]) + DAY);
   const last = sameKind.reduce((m, h) => Math.max(m, at(h)), -Infinity);
   if (limits[kind].gapMs && nowMs - last < limits[kind].gapMs) waits.push(last + limits[kind].gapMs);
-  if (mode === 'PRODUCTION') {
-    const any = started.reduce((m, h) => Math.max(m, at(h)), -Infinity);
+  if (mode === 'PRODUCTION' && kind !== BACKUP_KIND) { // a backup changes no data: it neither waits for nor starts the real-use gap
+    const any = started.filter(h => h.kind !== BACKUP_KIND).reduce((m, h) => Math.max(m, at(h)), -Infinity);
     if (nowMs - any < limits.productionModeGapMs) waits.push(any + limits.productionModeGapMs);
   }
   return waits.length ? {allowed: false, nextAllowedAt: new Date(Math.max(...waits)).toISOString()} : {allowed: true, nextAllowedAt: ''};

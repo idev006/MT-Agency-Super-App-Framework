@@ -27,6 +27,7 @@ The permission column is from `contracts/api-permissions.v1.json` and retains **
 | `system.backup.list` | `VC-SYSTEM-014` | [UC-ADMIN-08](use-cases/UC-ADMIN-08/specification.md) | `system.settings.manage + data owner` | BR-01, BR-02 | BUILT (backend 0.9.112, VC-ADR-078 PR 3) — offline only; live proof pending |
 | `system.backup.compare` | `VC-SYSTEM-015` | [UC-ADMIN-08](use-cases/UC-ADMIN-08/specification.md) | `system.settings.manage + data owner` | BR-03..06 | BUILT (backend 0.9.112, VC-ADR-078 PR 3) — offline only; live proof pending |
 | `system.backup.restorePreview` | `VC-SYSTEM-016` | [UC-ADMIN-09](use-cases/UC-ADMIN-09/specification.md) | `system.settings.manage + data owner` | RS-01, RS-04, RS-05 | BUILT (backend 0.9.114, VC-ADR-078 PR 4) — offline only; live proof pending |
+| `system.backup.now` | `VC-SYSTEM-018` | [UC-ADMIN-11](use-cases/UC-ADMIN-11/specification.md) | `system.settings.manage + SYSTEM_ADMIN + confirm` | BN-01..06 | BUILT (backend 0.9.122, VC-ADR-082) — offline only; live proof pending |
 | `system.backup.restoreRows` | `VC-SYSTEM-017` | [UC-ADMIN-09](use-cases/UC-ADMIN-09/specification.md) | `system.settings.manage + data owner + password` | RS-01..06 | BUILT (backend 0.9.114, VC-ADR-078 PR 4) — offline only; live proof pending |
 | `auth.login` | `VC-AUTH-001` | [UC-AUTH-01](use-cases/UC-AUTH-01/specification.md) | PUBLIC | TC-AUTH-01 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); B4 delivered; security signoff open |
 | `auth.googleLogin` | `VC-AUTH-002` | [UC-AUTH-03](use-cases/UC-AUTH-03/specification.md) | PUBLIC | ACTOR-07 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29), invalid-token negative only; real external OIDC provider open |
@@ -93,7 +94,7 @@ The permission column is from `contracts/api-permissions.v1.json` and retains **
 | Job | Owning UC / specification | Trigger | Status |
 |---|---|---|---|
 | `system-init` | [UC-ADMIN-05](use-cases/UC-ADMIN-05/specification.md) | manual workflow `system-init-job.yml` (owner) | Job built (backend 0.9.77), not run on live data; workflow = VC-ADR-062 PR 3 |
-| `system-lifecycle` | [UC-ADMIN-06](use-cases/UC-ADMIN-06/specification.md), [UC-ADMIN-07](use-cases/UC-ADMIN-07/specification.md), [UC-ADMIN-10](use-cases/UC-ADMIN-10/specification.md) | web app (data owner) → core → job | DEMO / PRODUCTION built (VC-ADR-068); RESTORE (UC-ADMIN-10, VC-ADR-078 PR 5) built 0.9.115, offline verified (RA-01..08) |
+| `system-lifecycle` | [UC-ADMIN-06](use-cases/UC-ADMIN-06/specification.md), [UC-ADMIN-07](use-cases/UC-ADMIN-07/specification.md), [UC-ADMIN-10](use-cases/UC-ADMIN-10/specification.md), [UC-ADMIN-11](use-cases/UC-ADMIN-11/specification.md) | web app (data owner) → core → job | DEMO / PRODUCTION built (VC-ADR-068); RESTORE (UC-ADMIN-10, VC-ADR-078 PR 5) built 0.9.115, offline verified (RA-01..08) |
 
 ## Delivery and evidence gates
 - **Business/source traceability:** [Approved baseline](APPROVED_REQUIREMENTS_BASELINE_R01_R26.md), [implementation test matrix](IMPLEMENTATION_TEST_MATRIX_PHASE1.md), Router/Controller, use-case services, SessionService, SheetStore and DrivePhotos remain the authorities; historical reports do not override `bf3553d`.

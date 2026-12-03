@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 77,
-    "sessionProtectedOperations": 69,
+    "operations": 78,
+    "sessionProtectedOperations": 70,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -1091,7 +1091,7 @@
         "BRV-E2E-03"
       ],
       "pre": "The session user is the data owner; a complete set (nightly YYYYMMDD or pre-restore YYYYMMDDTHHMM) whose every file checks out against its manifest; press limits (3 a day, 10 minutes apart); the 4 confirmations of UC-ADMIN-06 with kind RESTORE (plan, password, e-mail code bound to the set and digest, phrase).",
-      "success": "Every restorable table equals the set: rows gone since come back, changed rows overwritten, rows created after the set DELETED; the data owner's own account rows and the lifecycle / owner e-mail / limits / init-marker settings kept as now; a table not in the set left as it is. Before writing: every other session revoked and the data as it is written to a pre-restore Drive set (newest 5 kept; restoring it = undo). Then each table counted, a history row, vc_change_audit BACKUP_RESTORE_ALL, an e-mail.",
+      "success": "Every restorable table equals the set: rows gone since come back, changed rows overwritten, rows created after the set DELETED; the data owner's own account rows and the lifecycle / owner e-mail / limits / init-marker settings kept as now; a table not in the set left as it is. Before writing: every other session revoked and the data as it is written to a pre-restore Drive set (newest 10 T sets kept, shared with UC-ADMIN-11; restoring it = undo). Then each table counted, a history row, vc_change_audit BACKUP_RESTORE_ALL, an e-mail.",
       "failure": "FORBIDDEN / LIFECYCLE_NOT_CONFIGURED; INVALID_REQUEST (bad set id); BACKUP_SET_INCOMPLETE / BACKUP_MANIFEST_INVALID / BACKUP_TABLE_TOO_LARGE / BACKUP_SET_NOT_VERIFIED; RESTORE_TOO_LARGE; as UC-ADMIN-06 for the confirmations. Job: PLAN_STALE or a bad file at CHECK (nothing written); backup failure at BACKUP (no table written); COUNT_MISMATCH at WRITE (undo with the pre-restore set).",
       "tables": [
         "vc_campaigns",
@@ -1123,6 +1123,45 @@
       ],
       "testSources": [
         "backend/core/tests/restore-all.test.mjs"
+      ]
+    },
+    {
+      "id": "UC-ADMIN-11",
+      "title": "Back up now",
+      "actor": "any SYSTEM_ADMIN (the role in the session; VC-ADR-079 / VC-ADR-082), in the web app",
+      "ops": [
+        "system.backup.now"
+      ],
+      "jobs": [
+        "system-lifecycle"
+      ],
+      "tests": [
+        "BN-01",
+        "BN-02",
+        "BN-03",
+        "BN-04",
+        "BN-05",
+        "BN-06",
+        "RA-08"
+      ],
+      "pre": "The session user holds SYSTEM_ADMIN and sends confirm:true; 6 a day, 10 minutes apart; no lifecycle run in progress. No password / code / phrase (nothing in the database changes); in PRODUCTION it neither waits for nor starts the real-use gap.",
+      "success": "The system-lifecycle job (kind BACKUP) writes a complete set YYYYMMDDTHHMM (Bangkok) to the Drive backup folder, manifest last; T sets beyond the newest 10 to the trash; run row DONE with set id + counts, history, vc_change_audit BACKUP_NOW_STARTED / BACKUP_NOW_DONE, an e-mail. The set is a restore source (UC-ADMIN-09 / UC-ADMIN-10).",
+      "failure": "FORBIDDEN; BACKUP_NOW_NOT_CONFIRMED; LIFECYCLE_RATE_LIMIT / LIFECYCLE_IN_PROGRESS / LIFECYCLE_RUNNER_NOT_CONFIGURED / LIFECYCLE_RUNNER_FAILED. Job: FAILED at BACKUP (BACKUP_SET_EXISTS, BACKUP_READ_CAP, Drive error) leaves an incomplete set without a manifest; the database is unchanged.",
+      "tables": [
+        "vc_settings",
+        "vc_change_audit"
+      ],
+      "notes": "VC-ADR-082 (owner 2026-12-03). Reads every backed-up table (as the nightly backup). Progress through system.lifecycle.status. Screen: settings → ข้อมูลระบบ → สำรองข้อมูล → สำรองข้อมูลตอนนี้ (frontend PR).",
+      "kind": "API_BUILT",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
+      "source": [
+        "backend/core/src/use-cases/backup-now.mjs",
+        "backend/core/src/use-cases/backup-writer.mjs",
+        "backend/core/src/use-cases/system-lifecycle-job.mjs"
+      ],
+      "testSources": [
+        "backend/core/tests/backup-now.test.mjs"
       ]
     },
     {
