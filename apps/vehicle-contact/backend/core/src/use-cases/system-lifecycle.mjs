@@ -26,12 +26,19 @@ export async function dropSetting(store, key) { if (await store.one('vc_settings
 const audit = (ctx, actor, action, summary) => ctx.store.insert('vc_change_audit', {audit_id: ctx.id(), actor_id: actor, entity_type: 'administration',
   entity_id: 'GLOBAL', action, redacted_summary: summary, correlation_id: ctx.id().slice(0, 16), created_at: ctx.now()});
 
-// also the gate of the backup review (VC-ADR-078 PR 3): only the data owner may look into the backup sets
+// the gate of the two Init kinds and the owner e-mail: the data owner alone (VC-ADR-068)
 export function owner(actor, ctx) {
   if (!ctx.dataOwnerUserId) throw new Error('LIFECYCLE_NOT_CONFIGURED');
   if (!actor || String(actor.userId) !== String(ctx.dataOwnerUserId)) throw new Error('FORBIDDEN');
   return String(actor.userId);
 }
+// the gate of backup + restore (VC-ADR-079, owner 2026-12-03 "ให้คนที่ backup and restore เป็นระดับ system admin เท่านั้น"):
+// the role SYSTEM_ADMIN, held by the session — not a permission override, not the data owner setting
+export function systemAdmin(actor) {
+  if (!actor || !actor.userId || !Array.isArray(actor.roles) || !actor.roles.includes('SYSTEM_ADMIN')) throw new Error('FORBIDDEN');
+  return String(actor.userId);
+}
+const gateFor = (kind, actor, ctx) => (kind === 'RESTORE' ? systemAdmin(actor) : owner(actor, ctx));
 const kindOf = p => { if (!KINDS.includes(p.kind)) throw new Error('INVALID_REQUEST'); return p.kind; };
 const codeHash = (ctx, purpose, code) => {
   if (typeof ctx.deriveSecret !== 'function') throw new Error('LIFECYCLE_NOT_CONFIGURED');
@@ -106,7 +113,7 @@ async function pressView(kind, me, ctx, {mode, history, get, limits}) {
 }
 
 export async function lifecyclePreview(p, actor, ctx) {
-  const me = owner(actor, ctx), kind = kindOf(p);
+  const kind = kindOf(p), me = gateFor(kind, actor, ctx);
   if (kind === 'RESTORE') {
     const state = await restoreState(p, me, ctx, true);
     return {...await pressView(kind, me, ctx, state), ...planView(state.restore), backup: true};
@@ -121,7 +128,7 @@ export async function lifecyclePreview(p, actor, ctx) {
 const maskOrOwner = address => address ? maskEmail(address) : 'Gmail ของเจ้าของ Apps Script';
 
 export async function lifecycleRequestCode(p, actor, ctx) {
-  const me = owner(actor, ctx), kind = kindOf(p);
+  const kind = kindOf(p), me = gateFor(kind, actor, ctx);
   await checkPassword(actor, p.password, ctx);
   const {mode, history, get, digest, limits, setId} = await planOf(kind, p, me, ctx);
   if (!digest || String(p.planDigest || '') !== digest) throw new Error('LIFECYCLE_PLAN_STALE');
@@ -151,7 +158,7 @@ async function consumeCode(ctx, me, row, purpose, code) {
 }
 
 export async function lifecycleStart(p, actor, ctx) {
-  const me = owner(actor, ctx), kind = kindOf(p);
+  const kind = kindOf(p), me = gateFor(kind, actor, ctx);
   if (!ctx.lifecycleRunner || typeof ctx.lifecycleRunner.run !== 'function') throw new Error('LIFECYCLE_RUNNER_NOT_CONFIGURED'); // before the code is used
   const {mode, history, get, digest, limits, setId} = await planOf(kind, p, me, ctx);
   const nowMs = Date.parse(ctx.now());
@@ -183,9 +190,10 @@ export async function lifecycleStart(p, actor, ctx) {
 }
 
 export async function lifecycleStatus(p, actor, ctx) {
-  owner(actor, ctx);
   const run = readJson(await ctx.store.one('vc_settings', {key: KEYS.run}), null);
-  if (!run || String(run.runId) !== String(p.runId || '')) throw new Error('NOT_FOUND');
+  const found = Boolean(run) && String(run.runId) === String(p.runId || '');
+  gateFor(found ? run.kind : '', actor, ctx); // a restore run: any system admin; an Init run or none: the data owner
+  if (!found) throw new Error('NOT_FOUND');
   const {runId, kind, status, phase, counts = {}, backupUri = '', startedAt = '', finishedAt = '', demoAccounts = [], setId = '', error = ''} = run;
   return {runId, kind, status, phase, counts, backupUri, startedAt, finishedAt, demoAccounts, setId, error};
 }

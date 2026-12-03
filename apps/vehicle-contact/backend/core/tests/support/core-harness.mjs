@@ -43,7 +43,8 @@ export function createAcceptanceHarness(options = {}) {
       stat: async refs => (h.drivePhotos.stat ? h.drivePhotos.stat(refs) : {files: []}),
       trashAll: async () => h.drivePhotos.trashAll(),
       // VC-ADR-068: the owner-mail op of the bridge (tests pass a recorder)
-      mailOwner: async (subject, body, to) => (options.mailOwner ? options.mailOwner(subject, body, to) : {sent: true, to: 'o***@example.org'})},
+      mailOwner: async (subject, body, to) => (options.mailOwner ? options.mailOwner(subject, body, to) : {sent: true, to: 'o***@example.org'}),
+      ...(options.backupMedia || {})}, // VC-ADR-079: the backup ops of the bridge (tests pass fakeDrive())
     passwords: {hash: async p => s.hashPassword(p), verify: async (p, stored) => (stored == null ? false : s.verifyPassword(p, stored))},
     google: {verify: async token => s.verifyGoogle(token)},
     now: () => s.now(), sha256: x => s.sha256(x), id: () => s.secretToken(), deriveSecret: purpose => s.deriveSecret(purpose), retentionExecuteEnabled: true, resetEnabled: options.allowSystemReset === true,

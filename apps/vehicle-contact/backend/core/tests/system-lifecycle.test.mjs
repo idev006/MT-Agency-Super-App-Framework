@@ -195,3 +195,25 @@ test('LC-12 press limits are a setting: the data owner alone changes them, insid
   assert.equal(pressAllowed({history: four, kind: 'DEMO', mode: 'DEMO', nowMs: at}).allowed, false, 'the defaults allow only 3');
   assert.equal(pressAllowed({history: [h('2026-12-01T09:59:00.000Z')], kind: 'DEMO', mode: 'DEMO', nowMs: at, limits: limitsFrom(next)}).nextAllowedAt, '2026-12-01T10:01:00.000Z');
 });
+
+test('LC-13 VC-ADR-079: a whole-system restore is any SYSTEM_ADMIN (the session role); the Init kinds stay the data owner', async () => {
+  const w = world({dataOwnerUserId: 'u-reg'}); // 'sys' is a SYSTEM_ADMIN but not the data owner
+  assertError(assert, await w.h.as('sys', 'system.lifecycle.preview', {kind: 'DEMO'}), 'FORBIDDEN', 'Init: data owner only');
+  assertError(assert, await w.h.as('sys', 'system.ownerEmail.get', {}), 'FORBIDDEN', 'code address: data owner only');
+  assertError(assert, await w.h.as('sys', 'system.lifecycle.preview', {kind: 'RESTORE', setId: '20261203'}), 'BACKUP_NOT_CONFIGURED', 'restore: past the gate');
+  assertError(assert, await w.h.as('sys', 'system.backup.list', {}), 'BACKUP_NOT_CONFIGURED', 'backup list: past the gate');
+  assertError(assert, await w.h.as('reg', 'system.lifecycle.preview', {kind: 'RESTORE', setId: '20261203'}), 'FORBIDDEN', 'the data owner without the role');
+  assertError(assert, await world({dataOwnerUserId: ''}).h.as('sys', 'system.backup.list', {}), 'BACKUP_NOT_CONFIGURED', 'no data owner setting needed');
+});
+
+test('LC-14 the live gate probes answer as the live regression expects (suite admin = SYSTEM_ADMIN, not the data owner)', async () => {
+  const {GATE_PROBES, gateAnswerOk} = await import('../../gas/scripts/owner-only-probes.mjs');
+  const {fakeDrive} = await import('./support/backup-fakes.mjs');
+  const h = createAcceptanceHarness({dataOwnerUserId: 'u-reg', lifecycleRunner: {run: async () => true}, backupMedia: fakeDrive()});
+  const before = JSON.stringify(h.read('vc_settings'));
+  for (const [name, op, payload, accept] of GATE_PROBES) {
+    const r = await h.as('sys', op, payload);
+    assert.ok(gateAnswerOk(r, accept), `${name}: expected ${[].concat(accept).join('|')}, got ${r.error ? r.error.code : r.ok}`);
+  }
+  assert.equal(JSON.stringify(h.read('vc_settings')), before, 'the probes wrote nothing');
+});

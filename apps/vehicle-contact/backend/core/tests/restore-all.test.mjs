@@ -18,7 +18,7 @@ import {fakeGateway, fakeDrive} from './support/backup-fakes.mjs';
 
 const NIGHT = Date.parse('2026-12-03T20:30:00.000Z'), SET = '20261204';
 const sha = t => createHash('sha256').update(String(t), 'utf8').digest('hex');
-const OWNER = {userId: 'owner-1', user: {password_hash: 'H'}};
+const OWNER = {userId: 'owner-1', roles: ['SYSTEM_ADMIN'], user: {password_hash: 'H'}};
 const row = (pk, id, extra = {}) => ({id, fields: {[pk]: id, _seq: 1, ...extra}});
 const setting = (key, value) => row('key', key, {value: JSON.stringify(value), updated_by: 't', updated_at: 't'});
 

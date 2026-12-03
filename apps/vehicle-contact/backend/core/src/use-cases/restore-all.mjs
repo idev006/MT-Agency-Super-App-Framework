@@ -2,7 +2,7 @@
 // The plan (read only) and the table writer the lifecycle job uses after it has backed up the data as it is.
 //   every restorable table (RESTORE_TABLES: never the 5 history / log tables, never the 4 transient ones) becomes exactly the
 //   set: rows gone since come back, changed rows are overwritten, rows created after the set are DELETED
-//   kept as they are NOW (both ways): the data owner's own account rows (user, roles, permissions, identities — the person
+//   kept as they are NOW (both ways): the restoring admin's own account rows (user, roles, permissions, identities — the person
 //   restoring keeps their sign-in) and the lifecycle / owner-e-mail / init settings rows (the run itself lives there)
 //   a table the set does not have (added to the system later) is left as it is
 // Every file of the set must check out (sha256 + rows = the manifest) before anything is planned. The answer holds table

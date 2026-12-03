@@ -11,7 +11,7 @@ import {USE_CASES} from '../src/facade/operations.mjs';
 import {OPERATION_PERMISSIONS, CORE_ONLY_OPERATIONS} from '../src/lib/api/controllers/OperationController.js';
 
 const NOW = Date.parse('2026-12-03T20:30:00.000Z'), DATE = '20261204';
-const OWNER = {userId: 'owner-1'}, ctxBase = {dataOwnerUserId: 'owner-1', sha256: t => createHash('sha256').update(String(t), 'utf8').digest('hex')};
+const OWNER = {userId: 'owner-1', roles: ['SYSTEM_ADMIN']}, ctxBase = {dataOwnerUserId: 'owner-1', sha256: t => createHash('sha256').update(String(t), 'utf8').digest('hex')};
 
 function world(tables) {
   const db = structuredClone(tables), drive = new Map(), writes = [];
@@ -42,7 +42,9 @@ test('BR-01 list: one row per night, newest first, complete only with a manifest
   assert.deepEqual(r.sets.map(s => [s.date, s.complete, s.files]), [['20261205', false, 1], [DATE, true, 3]]);
   assert.ok(r.sets[1].bytes > 0); assert.equal(r.keep, 14); assert.ok(r.tables.includes('vc_vehicles') && !r.tables.includes('vc_sessions'));
   await assert.rejects(backupList({}, {userId: 'someone-else'}, w.ctx), /FORBIDDEN/);
-  await assert.rejects(backupList({}, OWNER, {...w.ctx, dataOwnerUserId: ''}), /LIFECYCLE_NOT_CONFIGURED/);
+  // VC-ADR-079: the SYSTEM_ADMIN role, not the data owner setting: another admin passes, the data owner without the role does not
+  assert.equal((await backupList({}, {userId: 'admin-2', roles: ['SYSTEM_ADMIN']}, {...w.ctx, dataOwnerUserId: ''})).sets.length, 2);
+  await assert.rejects(backupList({}, {userId: 'owner-1', roles: ['REGISTRATION_ADMIN', 'STAFF']}, w.ctx), /FORBIDDEN/);
   await assert.rejects(backupList({}, OWNER, {...w.ctx, media: null}), /BACKUP_NOT_CONFIGURED/);
 });
 
