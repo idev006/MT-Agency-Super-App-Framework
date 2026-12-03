@@ -93,10 +93,10 @@ onBeforeUnmount(() => { clearInterval(timer); clearSecrets() })
         </div>
         <div class="p6-table-wrap" tabindex="0" role="region" aria-label="แผนกู้รายตาราง (เลื่อนได้)">
           <table class="p6-table" aria-label="แผนกู้รายตาราง">
-            <thead><tr><th v-for="c in RESTORE_COLUMNS" :key="c.key" :class="c.kind === 'number' ? 'text-right' : ''" scope="col">{{ c.label }}</th></tr></thead>
+            <thead><tr><th v-for="c in RESTORE_COLUMNS" :key="c.key" :class="c.kind === 'number' ? 'p6-col-number' : ''" scope="col">{{ c.label }}</th></tr></thead>
             <tbody>
               <tr v-for="r in rows" :key="r.id">
-                <td v-for="c in RESTORE_COLUMNS" :key="c.key" :class="c.kind === 'number' ? 'text-right' : ''">
+                <td v-for="c in RESTORE_COLUMNS" :key="c.key" :class="c.kind === 'number' ? 'p6-col-number' : ''">
                   <code v-if="c.key === 'table'">{{ r.table }}</code><template v-else>{{ n(r[c.key]) }}</template></td>
               </tr>
             </tbody>
