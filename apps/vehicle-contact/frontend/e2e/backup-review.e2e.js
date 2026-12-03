@@ -68,7 +68,7 @@ async function restoreWholeSystem(page, api) {
   const progress = page.locator('[data-lifecycle-progress]')
   await expect(progress).toContainText('กู้ข้อมูลทั้งระบบ')
   await expect(progress.locator('[data-lifecycle-done]')).toContainText('เขียน 130 แถว', { timeout: 15_000 })
-  await expect(progress.locator('[data-restore-undo]')).toContainText('4 ธ.ค. 2569 12:07 น. (ก่อนกู้)')
+  await expect(progress.locator('[data-restore-undo]')).toContainText('4 ธ.ค. 2569 12:07 น.')
 }
 
 test('BRV-E2E-03 restore the whole system: a checked set → plan → phrase + password → code → the run followed to the undo set', async ({ page, api }) => {
@@ -83,4 +83,25 @@ test('BRV-E2E-04 VC-ADR-079: a system admin who is not the data owner backs up a
   await restoreWholeSystem(page, api)
   await expect(page.locator('[data-lifecycle-card]')).toHaveCount(0)
   await expect(page.locator('[data-lifecycle-limits]')).toHaveCount(0)
+})
+
+test('BRV-E2E-05 VC-ADR-082 back up now: confirm → the run is followed to DONE → the new set is in the list and can be checked', async ({ page, api }) => {
+  test.slow()
+  api.data.life.owner = false // any system admin
+  await signIn(page, '/#/app/admin/settings')
+  await openSettingsTab(page, 'ข้อมูลระบบ')
+  const card = page.locator('section[aria-labelledby="backup-review-title"]')
+  await card.getByRole('button', { name: 'สำรองข้อมูลตอนนี้…' }).click()
+  await card.getByRole('button', { name: 'ยกเลิก' }).click()
+  expect(api.calls.some((c) => c.op === 'system.backup.now')).toBe(false) // cancel sends nothing
+  await card.getByRole('button', { name: 'สำรองข้อมูลตอนนี้…' }).click()
+  await expectNoSeriousA11y(page)
+  await card.getByRole('button', { name: 'ยืนยันสำรองข้อมูล' }).click()
+  expect(api.calls.filter((c) => c.op === 'system.backup.now').at(-1).payload).toEqual({ confirm: true })
+  const progress = page.locator('[data-lifecycle-progress]')
+  await expect(progress).toContainText('สำรองข้อมูลตอนนี้')
+  await expect(progress.locator('[data-backup-done]')).toContainText('4 ธ.ค. 2569 15:30 น.: 1,790 แถว', { timeout: 15_000 })
+  await expect(card.getByRole('table', { name: 'ชุดสำรองข้อมูล' })).toContainText('15:30 น.')
+  await expect(card.getByLabel('เลือกชุดสำรองที่จะตรวจ')).toHaveValue('20261204T1530')
+  if (test.info().project.name === 'desktop') await page.screenshot({ path: 'e2e-results/backup-now-done.png', fullPage: true })
 })

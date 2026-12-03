@@ -12,7 +12,7 @@ import { useSessionStore } from '../../../stores/session.js'
 // and coming back still shows it (U8); its state is read from system.lifecycle.status every 5 seconds until it ends.
 // VC-ADR-079: a SYSTEM_ADMIN who is not the data owner sees only the progress of a whole-system restore started here
 const props = defineProps({ repository: { type: Object, required: true }, systemAdmin: Boolean })
-const emit = defineEmits(['access']) // 'owner' | 'hidden' | 'not-configured' — the page shows the press-limits card to the owner only
+const emit = defineEmits(['access', 'finished']) // 'owner' | 'hidden' | 'not-configured' — the page shows the press-limits card to the owner only
 const auth = useSessionStore()
 const RUN_KEY = 'p6vc-lifecycle-run'
 const POLL_MS = 5000
@@ -41,7 +41,7 @@ async function follow(runId) {
   clearTimeout(poll)
   try {
     run.value = await props.repository.status({ runId }); runError.value = ''
-    if (runFinished(run.value)) { auth.loadSystemMode(); return }
+    if (runFinished(run.value)) { auth.loadSystemMode(); emit('finished', run.value); return }
   } catch (error) {
     runError.value = error?.code || 'UNEXPECTED_ERROR'
     // FORBIDDEN: an Init run, which only the data owner follows (VC-ADR-079)
@@ -79,14 +79,17 @@ onBeforeUnmount(() => clearTimeout(poll))
         <p v-if="active" role="status">กำลังทำ: {{ PHASES[run.phase] || run.phase }} — ปิดหน้านี้ได้ งานทำต่อเบื้องหลัง และจะแจ้งทางอีเมลเมื่อเสร็จ</p>
         <div v-else-if="run.status === 'DONE'" class="alert alert-success items-start" role="status" data-lifecycle-done>
           <div>
-            <p class="font-semibold">เสร็จแล้ว<template v-if="run.finishedAt"> เมื่อ {{ formatThaiDateTime(run.finishedAt) }}</template> ·
+            <p v-if="run.kind === 'BACKUP'" class="font-semibold" data-backup-done>เสร็จแล้ว<template v-if="run.finishedAt"> เมื่อ {{ formatThaiDateTime(run.finishedAt) }}</template> ·
+              สำรองเป็นชุด {{ backupDateText(run.setId) }}: {{ run.rows.toLocaleString('th-TH') }} แถว — ใช้ชุดนี้กู้ข้อมูลได้</p>
+            <p v-else class="font-semibold">เสร็จแล้ว<template v-if="run.finishedAt"> เมื่อ {{ formatThaiDateTime(run.finishedAt) }}</template> ·
               <template v-if="run.kind === 'RESTORE'">กู้จากชุด {{ backupDateText(run.setId) }}: เขียน {{ run.put.toLocaleString('th-TH') }} แถว · </template>ลบ {{ run.deleted.toLocaleString('th-TH') }} รายการ</p>
             <p v-if="run.kind === 'RESTORE' && preSet" class="text-sm" data-restore-undo>ข้อมูลก่อนกู้อยู่ในชุด {{ backupDateText(preSet) }} — กู้ชุดนั้นเพื่อย้อนกลับ</p>
-            <p v-else-if="run.backupUri" class="text-sm break-all">สำรองก่อนลบ: <span class="font-mono">{{ run.backupUri }}</span> (เก็บ 90 วัน)</p>
+            <p v-else-if="run.backupUri && run.kind !== 'BACKUP'" class="text-sm break-all">สำรองก่อนลบ: <span class="font-mono">{{ run.backupUri }}</span> (เก็บ 90 วัน)</p>
           </div>
         </div>
         <div v-else-if="run.status === 'FAILED'" class="alert alert-error" role="alert" data-lifecycle-failed>
-          <span v-if="run.kind === 'RESTORE'">กู้ไม่สำเร็จที่ขั้น {{ PHASES[run.phase] || run.phase }}<template v-if="run.error"> ({{ run.error }})</template> —
+          <span v-if="run.kind === 'BACKUP'">สำรองข้อมูลไม่สำเร็จ<template v-if="run.error"> ({{ run.error }})</template> — ข้อมูลในระบบไม่ได้เปลี่ยน</span>
+          <span v-else-if="run.kind === 'RESTORE'">กู้ไม่สำเร็จที่ขั้น {{ PHASES[run.phase] || run.phase }}<template v-if="run.error"> ({{ run.error }})</template> —
             {{ RESTORE_UNTOUCHED.includes(run.phase) ? 'ยังไม่มีการเขียนข้อมูล' : `ข้อมูลเขียนไปบางตาราง กู้ชุด ${backupDateText(preSet)} เพื่อย้อนกลับ` }}</span>
           <span v-else>ไม่สำเร็จที่ขั้น {{ PHASES[run.phase] || run.phase }}<template v-if="['CHECK', 'BACKUP', 'QUEUED', 'NOT_STARTED'].includes(run.phase)"> — ยังไม่มีการลบข้อมูล</template></span>
         </div>

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import BackupRestoreForm from './BackupRestoreForm.vue'
 import RestoreAllDialog from './RestoreAllDialog.vue'
 import { BACKUP_PROBLEMS, backupDateText, backupErrorText, backupSizeText, drillSummary, failedResult } from '../../../domain/settings/backup-review.js'
+import { lifecycleError } from '../../../domain/settings/system-mode.js'
 
 // VC-ADR-078 PR 3 (UC-ADMIN-08; any SYSTEM_ADMIN since VC-ADR-079): an admin looks into the nightly backup sets — READ ONLY. "ตรวจชุดนี้" checks every
 // table of one set against its manifest (size, sha256, rows) and compares it with the data now = the restore drill (B2).
@@ -22,6 +23,11 @@ const date = ref('')
 const results = ref([])
 const running = ref(false)
 const done = ref(false)
+// VC-ADR-082 (UC-ADMIN-11): back up now — one confirm, then the run is followed by the lifecycle panel; the list is read
+// again when it ends (the page calls load)
+const askBackup = ref(false)
+const backingUp = ref(false)
+const backupError = ref('')
 
 const dateText = backupDateText
 const sizeText = backupSizeText
@@ -57,6 +63,13 @@ async function recheck(table) {
   const i = results.value.findIndex((r) => r.table === table)
   try { results.value[i] = await props.repository.backupCompare({ date: date.value, table }) } catch (error) { results.value[i] = failedResult(table, error?.code) }
 }
+async function backupNow() {
+  backingUp.value = true; backupError.value = ''
+  try { const { runId } = await props.repository.backupNow(); askBackup.value = false; emit('restore-started', { runId, kind: 'BACKUP', backup: false }) }
+  catch (error) { backupError.value = lifecycleError(error?.code || 'UNEXPECTED_ERROR') }
+  finally { backingUp.value = false }
+}
+defineExpose({ load })
 onMounted(load)
 </script>
 
@@ -67,6 +80,15 @@ onMounted(load)
         <h2 id="backup-review-title" class="card-title text-lg">สำรองข้อมูล</h2>
         <p class="text-sm text-base-content/70">ระบบสำรองทุกคืนตี 3:30 เป็นไฟล์ข้อความ <code>.jsonl</code> ใน Google Drive ส่วนตัว เก็บ {{ keep }} ชุดล่าสุด · การตรวจไม่แก้ข้อมูล การกู้ต้องยืนยันก่อนเสมอ</p>
       </div>
+      <div class="flex flex-wrap items-center gap-2" data-backup-now>
+        <button v-if="!askBackup" class="btn btn-outline min-h-11" type="button" @click="askBackup = true; backupError = ''">สำรองข้อมูลตอนนี้…</button>
+        <template v-else>
+          <p class="text-sm">สำรองข้อมูลทุกตารางตอนนี้เป็นชุดใหม่ (ระบุวันและเวลา) ไม่แก้ข้อมูลในระบบ · วันละไม่เกิน 6 ครั้ง ห่างกัน 10 นาที</p>
+          <button class="btn btn-primary min-h-11" type="button" :disabled="backingUp" @click="backupNow">{{ backingUp ? 'กำลังเริ่ม…' : 'ยืนยันสำรองข้อมูล' }}</button>
+          <button class="btn btn-ghost min-h-11" type="button" :disabled="backingUp" @click="askBackup = false">ยกเลิก</button>
+        </template>
+        <p v-if="backupError" class="w-full text-sm text-error" role="alert">{{ backupError }}</p>
+      </div>
       <p v-if="loading" class="text-sm" role="status">กำลังโหลดรายการชุดสำรอง…</p>
       <div v-else-if="loadError" class="alert alert-warning" role="alert">{{ loadError }}</div>
       <template v-else>
@@ -76,7 +98,7 @@ onMounted(load)
             <thead><tr><th>วันที่</th><th>สถานะ</th><th class="text-right">ไฟล์</th><th class="text-right">ขนาด</th></tr></thead>
             <tbody>
               <tr v-for="s in sets" :key="s.date">
-                <td>{{ dateText(s.date) }}<span v-if="s.pre" class="badge badge-ghost badge-sm ml-1">ก่อนกู้</span></td>
+                <td>{{ dateText(s.date) }}<span v-if="s.pre" class="badge badge-ghost badge-sm ml-1">ระหว่างวัน</span></td>
                 <td><span :class="['badge', s.complete ? 'badge-success' : 'badge-warning']">{{ s.complete ? 'สมบูรณ์' : 'ไม่สมบูรณ์ ห้ามใช้' }}</span></td>
                 <td class="text-right">{{ s.files }}</td><td class="text-right">{{ sizeText(s.bytes) }}</td>
               </tr>

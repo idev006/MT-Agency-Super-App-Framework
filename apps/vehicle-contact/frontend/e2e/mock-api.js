@@ -49,7 +49,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   // VC-ADR-079: backup + restore are any SYSTEM_ADMIN; the Init kinds stay the data owner
   const admin = (fn) => (p) => (roles.includes('SYSTEM_ADMIN') ? fn(p) : { error: 'FORBIDDEN' })
   const byKind = (fn) => (p) => (p.kind === 'RESTORE' ? admin(fn) : owner(fn))(p)
-  const byRun = (fn) => (p) => (life.run?.kind === 'RESTORE' && p.runId === life.run.runId ? admin(fn) : owner(fn))(p)
+  const byRun = (fn) => (p) => (['RESTORE', 'BACKUP'].includes(life.run?.kind) && p.runId === life.run.runId ? admin(fn) : owner(fn))(p)
   const orgName = (id) => orgs.find((o) => o.organization_id === id)?.name || ''
   const users = [
     { userId: 'u-admin', username: 'e2e_admin', displayName: 'ผู้ดูแลระบบทดสอบ', organizationId: '', status: 'ACTIVE', roles: ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] },
@@ -171,6 +171,9 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       if (!life.run || p.runId !== life.run.runId) return { error: 'NOT_FOUND' }
       life.statusCalls += 1
       const done = life.statusCalls > 1
+      if (life.run.kind === 'BACKUP') { if (done) life.backedUp = true
+        return { runId: life.run.runId, kind: 'BACKUP', setId: done ? '20261204T1530' : '', status: done ? 'DONE' : 'RUNNING', phase: done ? 'DONE' : 'BACKUP',
+          counts: done ? { setId: '20261204T1530', rows: 1790, files: 20, bytes: 2300000 } : {}, backupUri: done ? 'drive:20261204T1530' : '', startedAt: at(0), finishedAt: done ? at(1) : '', demoAccounts: [] } }
       if (life.run.kind === 'RESTORE') return { runId: life.run.runId, kind: 'RESTORE', setId: life.run.setId, status: done ? 'DONE' : 'RUNNING', phase: done ? 'DONE' : 'WRITE',
         counts: done ? { put: 130, deleted: 2 } : {}, backupUri: 'drive:20261204T1207', startedAt: at(0), finishedAt: done ? at(2) : '', demoAccounts: [] }
       if (done) life.mode = life.run.kind
@@ -179,7 +182,11 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
         demoAccounts: done && life.run.kind === 'DEMO' ? [{ username: 'demo_admin', role: 'ผู้ดูแลระบบ' }, { username: 'demo_approver', role: 'ผู้อนุมัติลงทะเบียน' }] : [] }
     }),
     // VC-ADR-078 PR 3: two nightly sets (one incomplete); vc_vehicles has one row deleted since the backup
-    'system.backup.list': admin(() => ({ sets: [{ date: '20261204', complete: false, files: 3, bytes: 4096 }, { date: '20261203', complete: true, files: 17, bytes: 2255650 }],
+    // VC-ADR-082: back up now (confirm:true) → a BACKUP run; when it is done the list has the new T set
+    'system.backup.now': admin((p) => { if (p.confirm !== true) return { error: 'BACKUP_NOW_NOT_CONFIRMED' }
+      life.run = { runId: 'run-e2e-backup', kind: 'BACKUP' }; life.statusCalls = 0; return { runId: life.run.runId } }),
+    'system.backup.list': admin(() => ({ sets: [...(life.backedUp ? [{ date: '20261204T1530', pre: true, complete: true, files: 20, bytes: 2300000 }] : []),
+      { date: '20261204', complete: false, files: 3, bytes: 4096 }, { date: '20261203', complete: true, files: 17, bytes: 2255650 }],
       tables: ['vc_users', 'vc_vehicles'], keep: 14, restorable: ['vc_users', 'vc_vehicles'] })),
     'system.backup.compare': admin((p) => { const gone = p.table === 'vc_vehicles' && !life.restored; return p.date !== '20261203' ? { error: 'BACKUP_SET_INCOMPLETE' }
       : { date: p.date, table: p.table, verified: true, problems: [], backupRows: p.table === 'vc_vehicles' ? 121 : 9, manifestRows: p.table === 'vc_vehicles' ? 121 : 9,
