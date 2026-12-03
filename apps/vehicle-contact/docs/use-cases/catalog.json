@@ -1113,7 +1113,7 @@
       ],
       "notes": "VC-ADR-078 PR 5 (owner 2026-12-03 \"อนุมัติตามแนะนำ\"). History tables (vc_change_audit, vc_lookup_audit, vc_operation_journal, vc_retention_jobs, vc_security_events) are never rewritten; photo FILES are not restored. Screen (PR 5b): settings → ข้อมูลระบบ → สำรองข้อมูล → after a set checks out \"กู้ทั้งระบบจากชุดนี้…\" (RestoreAllDialog); the run is followed on the lifecycle card. Backend deployed 0.9.115 (GAS @170), live suite 125/125.",
       "kind": "API_AND_SCREEN_BUILT",
-      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [
         "backend/core/src/use-cases/restore-all.mjs",
