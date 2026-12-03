@@ -47,7 +47,7 @@ test('BR-01 list: one row per night, newest first, complete only with a manifest
 });
 
 test('BR-02 summarizeSets ignores foreign files; textFromBase64 keeps Thai text', () => {
-  assert.deepEqual(summarizeSets([{name: 'notes.txt', size: 3}, {name: manifestName('20261201'), size: 2}]), [{date: '20261201', complete: true, files: 1, bytes: 2}]);
+  assert.deepEqual(summarizeSets([{name: 'notes.txt', size: 3}, {name: manifestName('20261201'), size: 2}]), [{date: '20261201', pre: false, complete: true, files: 1, bytes: 2}]);
   assert.equal(textFromBase64(Buffer.from('กข 1234\n', 'utf8').toString('base64')), 'กข 1234\n');
 });
 

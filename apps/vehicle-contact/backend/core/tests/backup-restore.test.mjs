@@ -14,51 +14,12 @@ import {createFirestoreStoreAsync} from '../src/adapters/firestore/store.mjs';
 import {USE_CASES} from '../src/facade/operations.mjs';
 import {OPERATION_PERMISSIONS, CORE_ONLY_OPERATIONS, AUTH_OPTIONS, publicErrorCode} from '../src/lib/api/controllers/OperationController.js';
 import {validateOperationPayload} from '../src/lib/api/dto/OperationPayloadValidator.js';
+import {fakeGateway, fakeDrive} from './support/backup-fakes.mjs';
 
 const NOW = Date.parse('2026-12-03T20:30:00.000Z'), DATE = '20261204';
 const sha = t => createHash('sha256').update(String(t), 'utf8').digest('hex');
 const OWNER = {userId: 'owner-1', user: {password_hash: 'H'}};
 
-// Firestore in memory: {coll: Map(id → {fields, v})}; commit is all-or-nothing with the SDK's preconditions
-function fakeGateway(seed) {
-  const db = {}; let v = 0; const commits = [];
-  const coll = c => (db[c] ||= new Map());
-  for (const [c, docs] of Object.entries(seed)) for (const d of docs) coll(c).set(d.id, {fields: structuredClone(d.fields), v: ++v});
-  const err = code => Object.assign(new Error(code), {code});
-  const match = (f, where) => where.every(w => f[w.field] === w.value);
-  return {db, commits, coll,
-    query: async (c, {where = [], limit} = {}) => [...coll(c)].filter(([, d]) => match(d.fields, where)).slice(0, limit ?? Infinity)
-      .map(([id, d]) => ({id, fields: structuredClone(d.fields), updateTime: 'v' + d.v})),
-    count: async (c, {where = []} = {}) => [...coll(c).values()].filter(d => match(d.fields, where)).length,
-    scan: async (c, {after, limit}) => [...coll(c)].sort(([a], [b]) => (a < b ? -1 : 1)).filter(([id]) => after === null || id > after)
-      .slice(0, limit).map(([id, d]) => ({id, fields: structuredClone(d.fields)})),
-    getRaw: async (c, ids) => ids.map(id => { const d = coll(c).get(id); return {id, fields: d ? structuredClone(d.fields) : null, updateTime: d ? 'v' + d.v : null}; }),
-    commit: async writes => {
-      for (const w of writes) {
-        const d = coll(w.coll).get(w.id);
-        if (w.type === 'create' && d) throw err('ALREADY_EXISTS');
-        if (w.type === 'replace' && (!d || 'v' + d.v !== w.ifUpdateTime)) throw err(d ? 'FAILED_PRECONDITION' : 'NOT_FOUND');
-      }
-      for (const w of writes) {
-        if (w.type === 'create') coll(w.coll).set(w.id, {fields: structuredClone(w.fields), v: ++v});
-        else if (w.type === 'replace') {
-          const f = {...coll(w.coll).get(w.id).fields, ...structuredClone(w.fields)};
-          for (const k of w.remove) delete f[k];
-          coll(w.coll).set(w.id, {fields: f, v: ++v});
-        } else throw err('UNEXPECTED_' + w.type);
-      }
-      commits.push(writes.map(w => w.type + ':' + w.coll));
-    }};
-}
-function fakeDrive() {
-  const files = new Map(); let n = 0;
-  return {files,
-    backupList: async () => ({files: [...files.values()].map(({id, name, size}) => ({id, name, size})), nextPageToken: null}),
-    backupPut: async (name, base64) => { const id = 'f' + (++n); files.set(id, {id, name, base64, size: Buffer.from(base64, 'base64').length}); return {id, name, size: files.get(id).size}; },
-    backupTrash: async () => ({trashed: true}),
-    backupRead: async id => { const f = files.get(id); if (!f) throw new Error('NOT_A_BACKUP_FILE'); return {id, name: f.name, size: f.size, base64: f.base64}; },
-    mailOwner: async () => ({sent: true})};
-}
 const vehicle = (id, plate, extra = {}) => ({id, fields: {vehicle_id: id, plate_normalized: plate, province_code: '10', status: 'ACTIVE', _seq: 1, updated_at: new Date(NOW), ...extra}});
 const child = (pk, id, vid) => ({id, fields: {[pk]: id, vehicle_id: vid, status: 'ACTIVE', _seq: 2}});
 async function world() {

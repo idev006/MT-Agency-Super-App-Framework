@@ -3,8 +3,9 @@
 // folder through the signed bridge → the manifest LAST (a set without one is incomplete) → old sets to the Drive trash.
 // Free: Firestore free reads (capped), the owner's Drive, the existing bridge and mail. The report and the mail carry
 // counters and error codes only — never a row.
-import {BACKUP_FORMAT, BACKUP_TABLES, BACKUP_EXCLUDED, BACKUP_KEEP_SETS, BACKUP_READ_CAP, BACKUP_PART_BYTES, BACKUP_PAGE,
-  backupDate, partName, manifestName, encodeLine, filesToTrash} from '../lib/domain/policies/BackupPolicy.js';
+import {BACKUP_TABLES, BACKUP_KEEP_SETS, BACKUP_READ_CAP, BACKUP_PART_BYTES, backupDate, manifestName, filesToTrash}
+  from '../lib/domain/policies/BackupPolicy.js';
+import {listBackupFiles, writeBackupSet} from './backup-writer.mjs';
 
 // codec: {bytes(text) -> number, base64(text) -> string, sha256(text) -> hex} (node:crypto / Buffer live in the facade)
 export async function runNightlyBackup({store, media, apply = false, nowMs = Date.now(), codec, backendVersion = '',
@@ -30,50 +31,13 @@ export async function runNightlyBackup({store, media, apply = false, nowMs = Dat
     if (!apply) return Object.freeze({...out, status: 'PASS'});
 
     // the folder first: a missing / wrong folder fails before a single row is read
-    const listed = [];
-    for (let token = null, first = true; first || token; first = false) {
-      const page = await media.backupList(token);
-      listed.push(...page.files); token = page.nextPageToken;
-    }
+    const listed = await listBackupFiles(media);
     // G2 (test report 2026-12-03): today's set is already complete (a manual re-run) → keep it as it is. Writing again would
     // replace its files one by one; a failure half way would leave the old manifest over a mix of old and new files.
     if (listed.some(f => f.name === manifestName(date))) return Object.freeze({...out, complete: true, existing: true, status: 'PASS'});
 
-    const manifest = {format: BACKUP_FORMAT, date, startedAt: now(), finishedAt: null, backendVersion, excluded: BACKUP_EXCLUDED, tables: {}};
-    const put = async (name, text) => {
-      const r = await media.backupPut(name, codec.base64(text));
-      out.files++; out.bytes += r.size;
-      return {name, bytes: codec.bytes(text), sha256: codec.sha256(text)};
-    };
-    let read = 0;
-    for (const table of BACKUP_TABLES) {
-      const entry = {rows: 0, files: []};
-      let lines = [], size = 0;
-      const flush = async () => {
-        if (!lines.length) return;
-        const text = lines.join('\n') + '\n';
-        entry.files.push({...await put(partName(date, table, entry.files.length + 1), text), rows: lines.length});
-        lines = []; size = 0;
-      };
-      for (let after = null; ;) {
-        const page = await store.scanRaw(table, {after, limit: BACKUP_PAGE});
-        read += page.length;
-        if (read > readCap) throw new Error('BACKUP_READ_CAP'); // rows added since the count
-        for (const doc of page) {
-          const line = encodeLine(doc), n = codec.bytes(line) + 1;
-          if (size && size + n > partBytes) await flush();
-          lines.push(line); size += n; entry.rows++;
-        }
-        if (page.length < BACKUP_PAGE) break;
-        after = page[page.length - 1].id;
-      }
-      await flush();
-      manifest.tables[table] = entry;
-    }
-    manifest.finishedAt = now();
-    await put(manifestName(date), JSON.stringify(manifest, null, 1));
+    out.rows = (await writeBackupSet({store, media, codec, setId: date, readCap, now, backendVersion, partBytes, tally: out})).rows;
     out.complete = true;
-    out.rows = read;
 
     // retention: the files listed before tonight's writes + tonight's set (now complete)
     for (const f of filesToTrash([...listed, {id: null, name: manifestName(date)}], keep)) {
