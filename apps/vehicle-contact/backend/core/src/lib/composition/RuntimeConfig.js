@@ -9,6 +9,7 @@ export const SCRIPT_PROPERTIES=Object.freeze({
   VEHICLE_PASSWORD_PEPPER:{kind:'optional',note:'secret, >=32 chars; Cloud Run ONLY (from p6vc-auth-pepper): new password hashes peppered, 60k rounds. Never set on GAS unless it equals the Cloud Run secret'},
   VEHICLE_FIRESTORE_SA_KEY:{kind:'required',note:'secret, service-account JSON key (runtime datastore)'},
   VEHICLE_PHOTOS_FOLDER_ID:{kind:'optional',note:'Drive folder for photos; photo ops fail closed without it'},
+  VEHICLE_BACKUP_FOLDER_ID:{kind:'optional',note:'VC-ADR-078: private Drive folder for the nightly backup files (not inside the photo folder); backup ops fail closed without it'},
   VEHICLE_MEDIA_BRIDGE_SECRET:{kind:'optional',note:'secret, >=32 chars; Cloud Run -> Drive photo bridge (VC-ADR-034); bridge disabled without it'},
   VEHICLE_GOOGLE_CLIENT_ID:{kind:'optional',note:'OIDC audience for auth.googleLogin'},
   VEHICLE_FIRESTORE_PROJECT_ID:{kind:'optional',note:'defaults to project_id inside the SA key'},

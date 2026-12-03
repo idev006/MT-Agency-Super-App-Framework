@@ -16,6 +16,7 @@ const sourceFiles = Object.keys(built.metafile.inputs).map(path => relative(back
 const expectedSources = ['gas/package.json', 'core/src/lib/infrastructure/media/DrivePhotos.js',
   'core/src/lib/infrastructure/media/MediaBridgeServer.js', 'core/src/lib/infrastructure/media/MediaBridgeSignature.js',
   'core/src/lib/infrastructure/media/OwnerMail.js', // VC-ADR-068 B2
+  'core/src/lib/infrastructure/media/DriveBackups.js', // VC-ADR-078 backup files
   'gas-bridge/src/WebApp.js'].sort();
 if (JSON.stringify(sourceFiles) !== JSON.stringify(expectedSources))
   throw new Error('BRIDGE_DEPENDENCIES_CHANGED: ' + JSON.stringify(sourceFiles));
