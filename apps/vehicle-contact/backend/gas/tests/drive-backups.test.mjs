@@ -100,7 +100,13 @@ test('BK-02c bad names and data are refused; the folder must be set and must not
     await assert.rejects(gateway.backupPut(name, b64('x')), /INVALID_BACKUP_NAME/, name);
   for (const data of ['', 'not base64!', 'A'.repeat(BACKUP_MAX_BASE64 + 4)])
     await assert.rejects(gateway.backupPut('p6vc-20261203-x.json', data), /INVALID_BACKUP_DATA/);
+  for (const name of ['p6vc-20261203T221-x.json', 'p6vc-20261203t2215-x.json', 'p6vc-20261203T2215x.json'])
+    await assert.rejects(gateway.backupPut(name, b64('x')), /INVALID_BACKUP_NAME/, name);
   assert.equal(drive.files.size, 0);
+  // a pre-restore set (YYYYMMDDTHHMM) is written, listed and read like a night (live 2026-12-03 fix)
+  const pre = await gateway.backupPut('p6vc-20261203T2215-vc_users-01.jsonl', b64('x'));
+  assert.equal(pre.name, 'p6vc-20261203T2215-vc_users-01.jsonl');
+  drive.files.clear();
   await assert.rejects(setup(null).gateway.backupList(), /BACKUP_NOT_CONFIGURED/);
   for (const inside of ['photos', 'inside']) await assert.rejects(setup(inside).gateway.backupPut('p6vc-20261203-x.json', b64('x')), /BACKUP_FOLDER_INSIDE_PHOTOS/);
 });
