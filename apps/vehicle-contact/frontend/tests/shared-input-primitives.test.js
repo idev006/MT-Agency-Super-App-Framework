@@ -30,7 +30,10 @@ describe('shared responsive input primitives', () => {
     expect(pagination).toContain('<AppIcon name="next"')
     expect(pagination).toContain('min-h-11')
     expect(pagination).toContain('flex-col')
-    expect(pagination).toContain('sm:flex-row')
+    // owner 2026-12-03: always two lines (count + page size, then the pages) — no one-row layout in narrow panels
+    expect(pagination).not.toContain('sm:flex-row')
+    expect(pagination).toContain('grid w-full')
+    expect(pagination).toContain('whitespace-nowrap" type="button"')
   })
 
   it('uses dependency-free inline SVG with decorative and labelled modes', () => {
