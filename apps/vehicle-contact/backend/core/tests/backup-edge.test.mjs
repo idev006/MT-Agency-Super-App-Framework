@@ -9,7 +9,7 @@ import {BACKUP_CODEC} from '../src/facade/jobs.mjs';
 import {manifestName, partName, encodeLine} from '../src/lib/domain/policies/BackupPolicy.js';
 
 const NOW = Date.parse('2026-12-03T20:30:00.000Z'), DATE = '20261204';
-const OWNER = {userId: 'owner-1'};
+const OWNER = {userId: 'owner-1', roles: ['SYSTEM_ADMIN']};
 const sha = t => createHash('sha256').update(String(t), 'utf8').digest('hex');
 
 // a small world: Firestore tables {name: [{id, fields}]} + a Drive folder; options inject failures and paging
@@ -170,5 +170,7 @@ test('BR-08 G1: a table the set never had → BACKUP_TABLE_NOT_IN_SET; a broken 
   await assert.rejects(backupCompare({date: DATE, table: 'vc_vehicles'}, OWNER, w.ctx), /BACKUP_MANIFEST_INVALID/);
   setText(w, manifestName(DATE), 'not json');
   await assert.rejects(backupCompare({date: DATE, table: 'vc_vehicles'}, OWNER, w.ctx), /BACKUP_MANIFEST_INVALID/);
-  await assert.rejects(backupCompare({date: DATE, table: 'vc_users'}, OWNER, {...w.ctx, dataOwnerUserId: ''}), /LIFECYCLE_NOT_CONFIGURED/);
+  // VC-ADR-079: no data owner setting needed; the data owner without the SYSTEM_ADMIN role is refused
+  await assert.rejects(backupCompare({date: DATE, table: 'vc_vehicles'}, {userId: 'x', roles: ['SYSTEM_ADMIN']}, {...w.ctx, dataOwnerUserId: ''}), /BACKUP_MANIFEST_INVALID/);
+  await assert.rejects(backupCompare({date: DATE, table: 'vc_users'}, {userId: 'owner-1', roles: ['REGISTRATION_ADMIN']}, w.ctx), /FORBIDDEN/);
 });

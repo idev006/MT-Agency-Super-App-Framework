@@ -10,7 +10,7 @@ import {encodeLine, isSetId} from '../lib/domain/policies/BackupPolicy.js';
 import {RESTORE_TABLES, RESTORE_LINKED, RESTORE_KEYS, RESTORE_MAX_IDS, RESTORE_MAX_WRITES, restoreAction, removedFields, planText}
   from '../lib/domain/policies/BackupRestorePolicy.js';
 import {DATABASE_SCHEMA} from '../lib/domain/ports/SchemaRepository.js';
-import {owner} from './system-lifecycle.mjs';
+import {systemAdmin} from './system-lifecycle.mjs';
 import {loadTableSet, listFiles} from './backup-review.mjs';
 
 const fail = code => { throw new Error(code); };
@@ -71,13 +71,13 @@ const view = (date, table, plan) => ({date, table, planDigest: plan.digest, writ
   rows: plan.rows.map(r => ({table: r.table, id: r.id, action: r.action, conflict: r.conflict}))});
 
 export async function backupRestorePreview(p, actor, ctx) {
-  owner(actor, ctx);
+  systemAdmin(actor);
   const req = input(p);
   return view(req.date, req.table, await buildPlan(ctx, req));
 }
 
 export async function backupRestoreRows(p, actor, ctx) {
-  const by = owner(actor, ctx);
+  const by = systemAdmin(actor);
   const req = input(p);
   if (!actor.user || !ctx.passwords || !(await ctx.passwords.verify(String(p.password || ''), actor.user.password_hash))) fail('INVALID_CREDENTIALS');
   const plan = await buildPlan(ctx, req);

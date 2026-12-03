@@ -5,7 +5,7 @@
 import {BACKUP_TABLES, BACKUP_KEEP_SETS, BACKUP_FORMAT, BACKUP_PAGE, manifestName, encodeLine, decodeLine, textFromBase64, summarizeSets, isSetId}
   from '../lib/domain/policies/BackupPolicy.js';
 import {RESTORE_TABLES} from '../lib/domain/policies/BackupRestorePolicy.js';
-import {owner} from './system-lifecycle.mjs';
+import {systemAdmin} from './system-lifecycle.mjs';
 import {listBackupFiles} from './backup-writer.mjs';
 
 const SAMPLE = 20;              // ids shown per kind of difference
@@ -16,7 +16,7 @@ const listFiles = listBackupFiles;
 const readText = async (media, file) => textFromBase64((await media.backupRead(file.id)).base64);
 
 export async function backupList(_p, actor, ctx) {
-  owner(actor, ctx);
+  systemAdmin(actor);
   const sets = summarizeSets(await listFiles(ctx.media));
   return {sets, tables: [...BACKUP_TABLES], keep: BACKUP_KEEP_SETS, restorable: [...RESTORE_TABLES]};
 }
@@ -57,7 +57,7 @@ export async function loadTableSet(ctx, date, table, files = null, manifests = n
 export {listFiles};
 
 export async function backupCompare(p, actor, ctx) {
-  owner(actor, ctx);
+  systemAdmin(actor);
   const date = String(p.date || ''), table = String(p.table || '');
   if (!isSetId(date) || !BACKUP_TABLES.includes(table)) fail('INVALID_REQUEST');
   // 1. the drill

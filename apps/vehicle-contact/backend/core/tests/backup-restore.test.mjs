@@ -18,7 +18,7 @@ import {fakeGateway, fakeDrive} from './support/backup-fakes.mjs';
 
 const NOW = Date.parse('2026-12-03T20:30:00.000Z'), DATE = '20261204';
 const sha = t => createHash('sha256').update(String(t), 'utf8').digest('hex');
-const OWNER = {userId: 'owner-1', user: {password_hash: 'H'}};
+const OWNER = {userId: 'owner-1', roles: ['SYSTEM_ADMIN'], user: {password_hash: 'H'}};
 
 const vehicle = (id, plate, extra = {}) => ({id, fields: {vehicle_id: id, plate_normalized: plate, province_code: '10', status: 'ACTIVE', _seq: 1, updated_at: new Date(NOW), ...extra}});
 const child = (pk, id, vid) => ({id, fields: {[pk]: id, vehicle_id: vid, status: 'ACTIVE', _seq: 2}});
@@ -79,7 +79,7 @@ test('RS-03 the password and the plan are checked on the write: wrong password /
   const p = await backupRestorePreview({date: DATE, table: 'vc_vehicles', ids: ['v2']}, OWNER, w.ctx);
   const go = extra => backupRestoreRows({date: DATE, table: 'vc_vehicles', ids: ['v2'], planDigest: p.planDigest, password: 'right', ...extra}, OWNER, w.ctx);
   await assert.rejects(go({password: 'wrong'}), /INVALID_CREDENTIALS/);
-  await assert.rejects(backupRestoreRows({date: DATE, table: 'vc_vehicles', ids: ['v2'], planDigest: p.planDigest, password: 'right'}, {userId: 'owner-1'}, w.ctx), /INVALID_CREDENTIALS/);
+  await assert.rejects(backupRestoreRows({date: DATE, table: 'vc_vehicles', ids: ['v2'], planDigest: p.planDigest, password: 'right'}, {userId: 'owner-1', roles: ['SYSTEM_ADMIN']}, w.ctx), /INVALID_CREDENTIALS/);
   const d = w.gw.coll('vc_vehicles').get('v2'); d.fields.model = 'changed after the preview'; d.v = 5000;
   await assert.rejects(go(), /RESTORE_PLAN_STALE/);
   assert.equal(w.gw.commits.length, 0);

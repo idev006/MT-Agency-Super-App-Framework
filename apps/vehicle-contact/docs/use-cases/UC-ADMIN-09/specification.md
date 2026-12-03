@@ -1,6 +1,6 @@
 # UC-ADMIN-09 — Restore chosen rows from a nightly backup set
 **Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN
-**Actor:** systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app
+**Actor:** any SYSTEM_ADMIN (the role in the session; VC-ADR-079), in the web app. Before VC-ADR-079 (owner 2026-12-03) only the data owner (P6VC_DATA_OWNER_USER_ID).
 
 ## 1. Authority and scope
 - Decision VC-ADR-078, brief v2 [BRIEF_FREE_BACKUP_20261203](../../briefs/BRIEF_FREE_BACKUP_20261203.md) diagram ②; owner 2026-12-03 "start pr4".
@@ -9,7 +9,7 @@
 - Diagram source: [sequence.mmd](sequence.mmd).
 
 ## 2. Preconditions
-The session user is the data owner; a complete nightly set (manifest present). The files of the table, and for a vehicle the files of its contacts / QR / photo tables, check out against the manifest (size, sha256, rows).
+The session user holds the role SYSTEM_ADMIN; a complete nightly set (manifest present). The files of the table, and for a vehicle the files of its contacts / QR / photo tables, check out against the manifest (size, sha256, rows).
 
 ## 3. Successful outcome / postconditions
 Preview: per row CREATE (gone now), REPLACE (different now) or SAME. A vehicle brings its contacts, QR tokens and photo rows from the same set. The answer also gives conflicts and a plan digest. Restore takes the owner's password (checked against the live hash) and the same digest, then makes ONE atomic Firestore commit:
@@ -19,7 +19,7 @@ Preview: per row CREATE (gone now), REPLACE (different now) or SAME. A vehicle b
 A restore never deletes a row; rows added since the night stay.
 
 ## 4. Failure and alternate paths
-- FORBIDDEN / LIFECYCLE_NOT_CONFIGURED: not the data owner.
+- FORBIDDEN: not a SYSTEM_ADMIN.
 - INVALID_REQUEST: bad date, a history table, or not 1–20 distinct ids.
 - BACKUP_SET_INCOMPLETE / BACKUP_MANIFEST_INVALID / BACKUP_TABLE_TOO_LARGE.
 - BACKUP_SET_NOT_VERIFIED: a file of the table or of a linked table does not match the manifest.
@@ -47,7 +47,7 @@ PR 5 (full restore job) needs the owner's OK.
 ```mermaid
 sequenceDiagram
   autonumber
-  actor Admin as systemadmin (data owner, web app)
+  actor Admin as systemadmin (SYSTEM_ADMIN, web app)
   participant Core as p6vc-core
   participant Bridge as GAS media bridge
   participant DB as Firestore

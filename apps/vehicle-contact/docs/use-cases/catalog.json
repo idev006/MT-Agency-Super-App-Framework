@@ -845,7 +845,7 @@
     {
       "id": "UC-ADMIN-06",
       "title": "Init for presentation (demo data, repeatable)",
-      "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
+      "actor": "any SYSTEM_ADMIN (the role in the session; VC-ADR-079), in the web app",
       "ops": [
         "system.mode",
         "system.lifecycle.preview",
@@ -912,7 +912,7 @@
     {
       "id": "UC-ADMIN-07",
       "title": "Init for real use (clean the system for go-live)",
-      "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
+      "actor": "any SYSTEM_ADMIN (the role in the session; VC-ADR-079), in the web app",
       "ops": [],
       "jobs": [
         "system-lifecycle"
@@ -965,7 +965,7 @@
     {
       "id": "UC-ADMIN-08",
       "title": "Review the nightly backup sets (check a set, compare a table with now)",
-      "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
+      "actor": "any SYSTEM_ADMIN (the role in the session; VC-ADR-079), in the web app",
       "ops": [
         "system.backup.list",
         "system.backup.compare"
@@ -1019,7 +1019,7 @@
     {
       "id": "UC-ADMIN-09",
       "title": "Restore chosen rows from a nightly backup set",
-      "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
+      "actor": "any SYSTEM_ADMIN (the role in the session; VC-ADR-079), in the web app",
       "ops": [
         "system.backup.restorePreview",
         "system.backup.restoreRows"
@@ -1070,7 +1070,7 @@
     {
       "id": "UC-ADMIN-10",
       "title": "Restore the whole system from a backup set",
-      "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
+      "actor": "any SYSTEM_ADMIN (the role in the session; VC-ADR-079), in the web app",
       "ops": [],
       "jobs": [
         "system-lifecycle"

@@ -3,7 +3,7 @@
 // and never prints credentials, session tokens, raw responses, or personal data.
 // The case list is transport-agnostic (createRegressionCases): the live GAS HTTP
 // runner below and the Node→Firestore local pipeline suite share ONE case source.
-import {OWNER_ONLY_PROBES} from './owner-only-probes.mjs';
+import {GATE_PROBES, gateAnswerOk} from './owner-only-probes.mjs';
 import './load-env.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -86,9 +86,8 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    const r=await request('system.mode',{});
    assert.equal(r.ok,true,r.error?.code);assert.ok(['DEVELOPMENT','PREPARED','DEMO','PRODUCTION'].includes(r.data.mode),r.data.mode);
   });
-  for(const [name,op,payload] of OWNER_ONLY_PROBES)
-   await test(name,op,async()=>{const r=await request(op,payload,adminToken);
-    assert.ok(r.ok===false&&['FORBIDDEN','LIFECYCLE_NOT_CONFIGURED'].includes(r.error?.code),'EXPECTED_REFUSED_GOT_'+(r.error?.code||r.ok));});
+  for(const [name,op,payload,accept] of GATE_PROBES)
+   await test(name,op,async()=>{const r=await request(op,payload,adminToken);assert.ok(gateAnswerOk(r,accept),'EXPECTED_'+[].concat(accept).join('|')+'_GOT_'+(r.error?.code||r.ok));});
   await test('SYSTEM.RESET.EXECUTE','system.reset.execute',async()=>{
    const r=await request('system.reset.execute',{confirmation:'NOT THE PHRASE',password:'x',planDigest:'0'.repeat(64)},adminToken);
    assert.equal(r.ok,false);assert.ok(['RESET_CONFIRMATION_INVALID','OPERATION_DISABLED'].includes(r.error?.code),r.error?.code);

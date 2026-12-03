@@ -152,7 +152,9 @@ const MEDIA_OPERATIONS = new Set(['vehicles.photo', 'photos.upload', 'system.res
   // VC-ADR-068 B3: the e-mail code goes through the bridge (mailOwner)
   'system.lifecycle.requestCode', 'system.lifecycle.start', 'system.ownerEmail.requestChange', 'system.ownerEmail.confirmChange',
   // VC-ADR-078 PR 3: the backup files are read through the bridge
-  'system.backup.list', 'system.backup.compare', 'system.backup.restorePreview', 'system.backup.restoreRows']);
+  'system.backup.list', 'system.backup.compare', 'system.backup.restorePreview', 'system.backup.restoreRows',
+  // VC-ADR-079: the whole-system restore plan (preview kind RESTORE) reads every file of the set — found by LC-14
+  'system.lifecycle.preview']);
 // a process memo (key → value, expires): the 645 reference rows change only through the seed installer (as the legacy, 5 min)
 export function createMemo(ttlMs = REFERENCE_CACHE_MS, nowMs = () => Date.now()) {
   const m = new Map();
