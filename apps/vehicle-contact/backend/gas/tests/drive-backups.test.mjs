@@ -110,3 +110,25 @@ test('BK-02c bad names and data are refused; the folder must be set and must not
   await assert.rejects(setup(null).gateway.backupList(), /BACKUP_NOT_CONFIGURED/);
   for (const inside of ['photos', 'inside']) await assert.rejects(setup(inside).gateway.backupPut('p6vc-20261203-x.json', b64('x')), /BACKUP_FOLDER_INSIDE_PHOTOS/);
 });
+
+test('BK-12 VC-ADR-081 backupReadMany: many files in one call, each refused like backupRead, split before the size cap', async () => {
+  const {gateway, drive, ops} = setup();
+  const withBytes = (f, buf) => { f.getBlob = () => ({getBytes: () => buf}); return f; };
+  const small = [1, 2, 3].map(n => withBytes(drive.addFile('backups', `p6vc-20261203-vc_users-0${n}.jsonl`, 3), Buffer.from(`l${n}\n`)));
+  const got = await gateway.backupReadMany(small.map(f => f.id));
+  assert.deepEqual(got.files.map(f => Buffer.from(f.base64, 'base64').toString()), ['l1\n', 'l2\n', 'l3\n']);
+  assert.deepEqual(got.left, []);
+  assert.deepEqual(ops, ['backupReadMany']); // one bridge call
+  // two 3 MB files: the second would pass the cap → it comes back in `left`
+  const big = Buffer.alloc(3000000, 97);
+  const b1 = withBytes(drive.addFile('backups', 'p6vc-20261203T2122-vc_vehicles-01.jsonl', big.length), big);
+  const b2 = withBytes(drive.addFile('backups', 'p6vc-20261203T2122-vc_vehicles-02.jsonl', big.length), big);
+  const part = await gateway.backupReadMany([b1.id, b2.id]);
+  assert.deepEqual([part.files.map(f => f.id), part.left], [[b1.id], [b2.id]]);
+  assert.ok(part.files[0].base64.length <= BACKUP_MAX_BASE64);
+  // a photo or a file outside the folder refuses the whole call; bad id lists are refused
+  const photo = drive.addFile('photos', 'p6vc-20261203-vc_users-09.jsonl', 3);
+  await assert.rejects(gateway.backupReadMany([small[0].id, photo.id]), /NOT_A_BACKUP_FILE/);
+  for (const ids of [[], 'f1', [''], Array.from({length: 51}, (_, i) => 'f' + i)])
+    await assert.rejects(gateway.backupReadMany(ids), /INVALID_STORAGE_REF/);
+});
