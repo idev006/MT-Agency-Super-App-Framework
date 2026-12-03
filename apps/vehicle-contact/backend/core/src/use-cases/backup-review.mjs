@@ -7,6 +7,7 @@ import {BACKUP_TABLES, BACKUP_KEEP_SETS, BACKUP_FORMAT, BACKUP_PAGE, manifestNam
 import {RESTORE_TABLES} from '../lib/domain/policies/BackupRestorePolicy.js';
 import {systemAdmin} from './system-lifecycle.mjs';
 import {listBackupFiles} from './backup-writer.mjs';
+import {withStagedSet} from './backup-stage.mjs';
 
 const SAMPLE = 20;              // ids shown per kind of difference
 const MAX_ROWS = 20000;         // a larger table is not compared in one request (Firestore free reads)
@@ -61,7 +62,9 @@ export async function backupCompare(p, actor, ctx) {
   const date = String(p.date || ''), table = String(p.table || '');
   if (!isSetId(date) || !BACKUP_TABLES.includes(table)) fail('INVALID_REQUEST');
   // 1. the drill
-  const {manifest, entry, problems, verified, rows} = await loadTableSet(ctx, date, table);
+  // VC-ADR-081: the manifest + this table's files are downloaded to the core first, checked from disk, then deleted
+  const mine = name => name === manifestName(date) || name.startsWith(`p6vc-${date}-${table}-`);
+  const {manifest, entry, problems, verified, rows} = await withStagedSet(ctx, date, staged => loadTableSet(staged, date, table), {pick: mine});
   const backup = new Map([...rows].map(([id, r]) => [id, r.line]));
 
   // 2. the table now (raw documents, the same encoding) — read in pages, capped

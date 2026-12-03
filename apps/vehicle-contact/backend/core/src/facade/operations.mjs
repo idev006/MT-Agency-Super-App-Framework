@@ -42,6 +42,7 @@ import {systemMode, lifecyclePreview, lifecycleRequestCode, lifecycleStart, life
   ownerEmailConfirmChange} from '../use-cases/system-lifecycle.mjs';
 import {photosList, photosReplace, retentionListDue, retentionListExecutable, retentionApprove, retentionJobStatus, retentionExecute,
   auditQuery, auditExport} from '../use-cases/photos-retention-audit.mjs';
+import {DISK_STAGE} from './backup-stage-disk.mjs'; // VC-ADR-081: a backup set is staged on disk before the pipeline
 import {usersCreate, usersList, usersUpdate, usersSuspend, usersReactivate, usersResetPassword, usersAssignRoles,
   organizationsList, organizationsCreate, organizationsUpdate, organizationsDisable, organizationsEnable,
   campaignsCreate, campaignsList, campaignsRevoke} from '../use-cases/identity-admin.mjs';
@@ -220,7 +221,7 @@ export function createCoreFacade({store, media = null, passwords = null, google 
           : staffIntake ? await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: 'vehicle.registration.approve', ...authOptionsFor(op)}, {sha256, now}), {store: s})
           : await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: OPERATION_PERMISSIONS[op], ...authOptionsFor(op)}, {sha256, now}), {store: s});
         const media = MEDIA_OPERATIONS.has(op) && (op !== 'system.reset.execute' || resetEnabled) ? mediaOf() : null;
-        const result = own(useCases) ? await useCases[op](payload, principal, {store: s, now, id, sha256, media, logs,
+        const result = own(useCases) ? await useCases[op](payload, principal, {store: s, now, id, sha256, media, logs, backupStage: DISK_STAGE,
             passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, dataOwnerUserId, lifecycleRunner, refreshLogPolicy: () => { policy.at = -Infinity; },
             ipDigest: op === 'registrations.status' ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''})
           : await runFlowAsync(flows[op](payload, principal, {now, id, sha256, ipDigest: OPTIONAL_SESSION_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''}), {store: s, passwords, google, memo, media});

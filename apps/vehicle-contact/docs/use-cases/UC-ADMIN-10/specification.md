@@ -29,6 +29,7 @@ Before any table is written: every session except the restoring admin's is revok
 
 ## 5. Persistence / external side effects
 - Reads: the Drive backup folder through the signed bridge; every restorable table (raw), twice (plan, then per table before writing).
+  - VC-ADR-081 (0.9.120): the set's files are downloaded to the core first (one list + `backupReadMany`) into a private temp folder; the check, plan and job read them from there; the folder is deleted when the step ends (`finally`). The preview and the job each download once.
 - Writes: `vc_sessions` (revoked), the pre-restore set in Drive, every restorable table (put / delete), `vc_settings` (run, history, work order), `vc_change_audit`. Not atomic across tables.
 
 ## 6. Acceptance trace

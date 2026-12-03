@@ -12,6 +12,7 @@ import {RESTORE_TABLES} from '../lib/domain/policies/BackupRestorePolicy.js';
 import {KEYS, LIMITS_KEY} from '../lib/domain/policies/LifecyclePolicy.js';
 import {listBackupFiles} from './backup-writer.mjs';
 import {loadTableSet} from './backup-review.mjs';
+import {withStagedSet} from './backup-stage.mjs';
 import {INIT_MARKER_KEY} from './system-init.mjs';
 
 export const RESTORE_ALL_MAX_WRITES = 15000; // puts + deletes of one restore (Firestore free: 20,000 writes + 20,000 deletes a day)
@@ -55,8 +56,12 @@ export function tableDiff(table, setRows, now, me) {
 
 // the whole plan; digest = the set + per table the rows that come back and the rows that go (a row that only CHANGED since
 // is overwritten either way, so it does not make the plan stale)
+// VC-ADR-081: the set is downloaded to the core first (withStagedSet), the plan reads it from disk, the folder is deleted
 export async function restoreAllPlan(ctx, setId, me) {
   if (!isSetId(setId)) fail('INVALID_REQUEST');
+  return withStagedSet(ctx, setId, staged => planFrom(staged, setId, me));
+}
+async function planFrom(ctx, setId, me) {
   const files = await listBackupFiles(ctx.media);
   const notInSet = [], sets = new Map(), manifests = new Map();
   // one table: its files checked against the manifest, then compared with the table now (null = not in this set)

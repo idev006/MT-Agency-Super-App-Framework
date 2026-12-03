@@ -12,6 +12,7 @@ import {RESTORE_TABLES, RESTORE_LINKED, RESTORE_KEYS, RESTORE_MAX_IDS, RESTORE_M
 import {DATABASE_SCHEMA} from '../lib/domain/ports/SchemaRepository.js';
 import {systemAdmin} from './system-lifecycle.mjs';
 import {loadTableSet, listFiles} from './backup-review.mjs';
+import {withStagedSet} from './backup-stage.mjs';
 
 const fail = code => { throw new Error(code); };
 const pkOf = table => DATABASE_SCHEMA.tables[table].columns.find(c => c.key === 'primary').name;
@@ -37,7 +38,9 @@ async function conflictOf(ctx, row) {
   return (await ctx.store.list(row.table, filter, 5)).some(other => String(other[pk]) !== row.id);
 }
 
-async function buildPlan(ctx, {date, table, ids}) {
+// VC-ADR-081: the set (the table and its linked tables) is downloaded to the core first, then read from disk
+const buildPlan = (ctx, req) => withStagedSet(ctx, req.date, staged => planOf(staged, req));
+async function planOf(ctx, {date, table, ids}) {
   const files = await listFiles(ctx.media);
   const main = await loadTableSet(ctx, date, table, files);
   if (!main.verified) fail('BACKUP_SET_NOT_VERIFIED');
