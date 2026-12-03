@@ -14,6 +14,7 @@ import PhotoPolicySettings from '../features/settings/components/PhotoPolicySett
 import RejectedRetentionSettings from '../features/settings/components/RejectedRetentionSettings.vue'
 import DataLifecycleSettings from '../features/settings/components/DataLifecycleSettings.vue'
 import SystemLifecyclePanel from '../features/settings/components/SystemLifecyclePanel.vue'
+import BackupReviewPanel from '../features/settings/components/BackupReviewPanel.vue'
 import LifecycleLimitsSettings from '../features/settings/components/LifecycleLimitsSettings.vue'
 import StickerPrintSettings from '../features/settings/components/StickerPrintSettings.vue'
 import PublicRegistrationSettings from '../features/settings/components/PublicRegistrationSettings.vue'
@@ -95,6 +96,7 @@ const usedSizes = computed(() => [...new Set((systemSettings.settings.value?.sti
       <SystemLifecyclePanel v-if="lifecycleRepository && systemSettings.canManage.value" class="mb-6" :repository="lifecycleRepository" @access="isDataOwner = $event === 'owner'" />
       <LifecycleLimitsSettings v-if="isDataOwner && systemSettings.settings.value?.lifecycleLimits" class="mb-6" :limits="systemSettings.settings.value.lifecycleLimits"
         :phase="systemSettings.limitsPhase.value" :failure-code="systemSettings.limitsFailure.value?.code || ''" @save="saveLifecycleLimits" />
+      <BackupReviewPanel v-if="isDataOwner && lifecycleRepository?.backupList" class="mb-6" :repository="lifecycleRepository" />
       <SystemLifecycleCards v-if="lifecycle" :lifecycle="lifecycle" :show-reset-card="canReset" />
       <SystemResetPanel v-if="canReset && (!lifecycle || lifecycle.testDataReset.available)" class="mt-6" :repository="settingsRepository" />
       </div>

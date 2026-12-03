@@ -166,6 +166,13 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
         backupUri: '', startedAt: at(0), finishedAt: done ? at(2) : '',
         demoAccounts: done && life.run.kind === 'DEMO' ? [{ username: 'demo_admin', role: 'ผู้ดูแลระบบ' }, { username: 'demo_approver', role: 'ผู้อนุมัติลงทะเบียน' }] : [] }
     }),
+    // VC-ADR-078 PR 3: two nightly sets (one incomplete); vc_vehicles has one row deleted since the backup
+    'system.backup.list': owner(() => ({ sets: [{ date: '20261204', complete: false, files: 3, bytes: 4096 }, { date: '20261203', complete: true, files: 17, bytes: 2255650 }],
+      tables: ['vc_users', 'vc_vehicles'], keep: 14 })),
+    'system.backup.compare': owner((p) => (p.date !== '20261203' ? { error: 'BACKUP_SET_INCOMPLETE' }
+      : { date: p.date, table: p.table, verified: true, problems: [], backupRows: p.table === 'vc_vehicles' ? 121 : 9, manifestRows: p.table === 'vc_vehicles' ? 121 : 9,
+        currentRows: p.table === 'vc_vehicles' ? 120 : 9, same: p.table === 'vc_vehicles' ? 120 : 9, changed: 0, missingNow: p.table === 'vc_vehicles' ? 1 : 0, newSince: 0,
+        samples: { changed: [], missingNow: p.table === 'vc_vehicles' ? ['v0003'] : [], newSince: [] }, backupStartedAt: '2026-12-03T05:08:24.373Z', backendVersion: '0.9.112' })),
     'system.reset.preview': (p) => ({ phrase: 'RESET P6VC', planDigest: 'd'.repeat(64), options: { keepUsers: p.keepUsers !== false, keepCampaigns: p.keepCampaigns === true },
       deleteByTable: { vc_vehicles: vehicles.length, vc_vehicle_photos: vehicles.length * 5, ...(p.keepCampaigns ? {} : { vc_campaigns: campaigns.length }), ...(p.keepUsers === false ? { vc_users: users.length - 1 } : {}) },
       deleteTotal: vehicles.length * 6 + (p.keepCampaigns ? 0 : campaigns.length) + (p.keepUsers === false ? users.length - 1 : 0),

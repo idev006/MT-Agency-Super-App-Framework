@@ -36,6 +36,7 @@ import {registrationsListPending, registrationsDetail, registrationsReview, regi
 import {vehiclesUpdate, vehiclesCancel, contactsUpdate, changesSubmit, changesListPending, changesReview, changesListMine}
   from '../use-cases/vehicle-admin.mjs';
 import {qrIssue, qrRevoke, qrReplace, qrExport} from '../use-cases/qr-manage.mjs';
+import {backupList, backupCompare} from '../use-cases/backup-review.mjs';
 import {systemMode, lifecyclePreview, lifecycleRequestCode, lifecycleStart, lifecycleStatus, ownerEmailGet, ownerEmailRequestChange,
   ownerEmailConfirmChange} from '../use-cases/system-lifecycle.mjs';
 import {photosList, photosReplace, retentionListDue, retentionListExecutable, retentionApprove, retentionJobStatus, retentionExecute,
@@ -87,6 +88,9 @@ export const USE_CASES = Object.freeze({
   'system.ownerEmail.get': ownerEmailGet,
   'system.ownerEmail.requestChange': ownerEmailRequestChange,
   'system.ownerEmail.confirmChange': ownerEmailConfirmChange,
+  // VC-ADR-078 PR 3: the nightly backup sets, read only (data owner)
+  'system.backup.list': backupList,
+  'system.backup.compare': backupCompare,
   // N1b PR 1: QR history uses the core's async Firestore store.
   'qr.history': qrHistory,
   // N1b PR 2: owner-scoped vehicle list, page/count/sticker setting in one read round.
@@ -142,7 +146,9 @@ const HEALTH_OP = 'system.health';
 const MEDIA_OPERATIONS = new Set(['vehicles.photo', 'photos.upload', 'system.reset.execute', 'registrations.review', 'registrations.photo',
   'photos.replace', 'retention.execute',
   // VC-ADR-068 B3: the e-mail code goes through the bridge (mailOwner)
-  'system.lifecycle.requestCode', 'system.lifecycle.start', 'system.ownerEmail.requestChange', 'system.ownerEmail.confirmChange']);
+  'system.lifecycle.requestCode', 'system.lifecycle.start', 'system.ownerEmail.requestChange', 'system.ownerEmail.confirmChange',
+  // VC-ADR-078 PR 3: the backup files are read through the bridge
+  'system.backup.list', 'system.backup.compare']);
 // a process memo (key → value, expires): the 645 reference rows change only through the seed installer (as the legacy, 5 min)
 export function createMemo(ttlMs = REFERENCE_CACHE_MS, nowMs = () => Date.now()) {
   const m = new Map();

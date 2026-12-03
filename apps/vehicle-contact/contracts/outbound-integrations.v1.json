@@ -20,7 +20,9 @@
         "trash",
         "list",
         "organize",
-        "stat"
+        "stat",
+        "backupList",
+        "backupRead"
       ],
       "secrets": [
         "P6VC_MEDIA_BRIDGE_SECRET"

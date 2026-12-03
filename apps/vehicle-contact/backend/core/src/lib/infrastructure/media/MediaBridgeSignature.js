@@ -3,7 +3,7 @@
 // the HMAC matches and the timestamp is within the window. Shared by both sides (pure function).
 // mailOwner / mailStatus: VC-ADR-068 B2 — mail to the script owner only (OwnerMail.js)
 // backupPut / backupList / backupTrash: VC-ADR-078 — the nightly backup files in their own private Drive folder (DriveBackups.js)
-export const MEDIA_BRIDGE_OPS=Object.freeze(['upload','read','trash','trashAll','list','organize','stat','mailOwner','mailStatus','backupPut','backupList','backupTrash']);
+export const MEDIA_BRIDGE_OPS=Object.freeze(['upload','read','trash','trashAll','list','organize','stat','mailOwner','mailStatus','backupPut','backupList','backupTrash','backupRead']);
 export const MEDIA_BRIDGE_WINDOW_MS=5*60*1000;
 const hex=bytes=>Array.from(bytes,x=>(x&255).toString(16).padStart(2,'0')).join('');
 export function mediaBridgeSignature({utilities,secret,op,ts,args}){

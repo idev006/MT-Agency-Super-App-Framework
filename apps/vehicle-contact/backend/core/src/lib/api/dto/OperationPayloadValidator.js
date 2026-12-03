@@ -12,6 +12,9 @@ const SCHEMAS={
  'system.lifecycle.start':[{kind:'s',planDigest:'s',confirmation:'s',code:'s'},{demoPassword:'x'}],
  'system.lifecycle.status':[{runId:'s'},{}],
  'system.ownerEmail.get':[{},{}],
+ // VC-ADR-078 PR 3: the backup sets (data owner, read only)
+ 'system.backup.list':[{},{}],
+ 'system.backup.compare':[{date:'s',table:'s'},{}],
  'system.ownerEmail.requestChange':[{password:'x',newEmail:'s'},{}],
  'system.ownerEmail.confirmChange':[{oldCode:'s',newCode:'s'},{}],
  'auth.login':[{username:'s',password:'x'},{}],

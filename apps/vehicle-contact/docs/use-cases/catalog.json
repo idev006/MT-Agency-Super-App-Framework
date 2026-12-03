@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 73,
-    "sessionProtectedOperations": 65,
+    "operations": 75,
+    "sessionProtectedOperations": 67,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -960,6 +960,60 @@
       "source": [],
       "testSources": [
         "backend/core/tests/system-lifecycle-job.test.mjs"
+      ]
+    },
+    {
+      "id": "UC-ADMIN-08",
+      "title": "Review the nightly backup sets (check a set, compare a table with now)",
+      "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
+      "ops": [
+        "system.backup.list",
+        "system.backup.compare"
+      ],
+      "tests": [
+        "BR-01",
+        "BR-02",
+        "BR-03",
+        "BR-04",
+        "BR-05",
+        "BR-06",
+        "BK-11"
+      ],
+      "pre": "The session user is the data owner; the GAS bridge has the private backup folder (Script Property VEHICLE_BACKUP_FOLDER_ID) with the nightly sets of the housekeeping job (VC-ADR-078).",
+      "success": "Read only: the list of nightly sets (date, complete, files, bytes); for one table of one complete set every file is checked against the manifest (size, sha256, rows, each line decodable = the restore drill) and compared row by row with the table now: same / changed / missing now / new since, with up to 20 document ids per kind. Nothing is written.",
+      "failure": "FORBIDDEN / LIFECYCLE_NOT_CONFIGURED (not the data owner); INVALID_REQUEST (bad date or a table that is not backed up); BACKUP_NOT_CONFIGURED; BACKUP_SET_INCOMPLETE (no manifest); BACKUP_MANIFEST_INVALID; BACKUP_TABLE_TOO_LARGE (over 20,000 rows); a file missing, unreadable, with a wrong checksum or row count is reported per file (verified false), never silently accepted.",
+      "tables": [
+        "vc_campaigns",
+        "vc_change_audit",
+        "vc_change_requests",
+        "vc_lookup_audit",
+        "vc_operation_journal",
+        "vc_organizations",
+        "vc_qr_tokens",
+        "vc_reference_values",
+        "vc_registration_requests",
+        "vc_retention_jobs",
+        "vc_security_events",
+        "vc_settings",
+        "vc_user_identities",
+        "vc_user_permissions",
+        "vc_user_roles",
+        "vc_users",
+        "vc_vehicle_contacts",
+        "vc_vehicle_photos",
+        "vc_vehicles"
+      ],
+      "notes": "VC-ADR-078 PR 3 (brief v2 diagram 2). Restore of selected rows (PR 4) and the full restore job (PR 5) are not built.",
+      "kind": "API_AND_SCREEN_BUILT",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
+      "source": [
+        "backend/core/src/use-cases/backup-review.mjs",
+        "backend/core/src/lib/domain/policies/BackupPolicy.js",
+        "backend/core/src/lib/infrastructure/media/DriveBackups.js"
+      ],
+      "testSources": [
+        "backend/core/tests/backup-review.test.mjs"
       ]
     },
     {

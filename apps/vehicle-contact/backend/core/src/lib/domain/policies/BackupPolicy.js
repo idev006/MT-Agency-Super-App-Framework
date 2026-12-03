@@ -64,3 +64,24 @@ export function filesToTrash(files, keep = BACKUP_KEEP_SETS) {
   const oldestKept = complete[keep - 1];
   return files.filter(f => dateOf(f.name) && dateOf(f.name) < oldestKept);
 }
+
+// PR 3: Drive file → text without Node built-ins (atob / TextDecoder are web standards, present in Node and browsers)
+export function textFromBase64(base64) {
+  const bin = atob(String(base64 || ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+}
+// PR 3: the backup folder's files ([{id, name, size}]) → one row per night, newest first (complete = its manifest exists)
+export function summarizeSets(files) {
+  const by = new Map();
+  for (const f of files) {
+    const date = dateOf(f.name);
+    if (!date) continue;
+    const s = by.get(date) || {date, complete: false, files: 0, bytes: 0};
+    s.files++; s.bytes += Number(f.size) || 0;
+    if (f.name === manifestName(date)) s.complete = true;
+    by.set(date, s);
+  }
+  return [...by.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+}

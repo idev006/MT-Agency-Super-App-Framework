@@ -1,0 +1,107 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { BACKUP_PROBLEMS, backupDateText, backupErrorText, backupSizeText, drillSummary } from '../../../domain/settings/backup-review.js'
+
+// VC-ADR-078 PR 3 (UC-ADMIN-08): the data owner looks into the nightly backup sets — READ ONLY. "ตรวจชุดนี้" checks every
+// table of one set against its manifest (size, sha256, rows) and compares it with the data now = the restore drill (B2).
+// The server answers counts only (never row content). Restoring rows is PR 4; nothing here writes.
+const props = defineProps({ repository: { type: Object, required: true } })
+const sets = ref([])
+const tables = ref([])
+const keep = ref(14)
+const loadError = ref('')
+const loading = ref(true)
+const date = ref('')
+const results = ref([])
+const running = ref(false)
+const done = ref(false)
+
+const dateText = backupDateText
+const sizeText = backupSizeText
+const PROBLEM = BACKUP_PROBLEMS
+const message = backupErrorText
+const completeSets = computed(() => sets.value.filter((s) => s.complete))
+const summary = computed(() => drillSummary(results.value, tables.value.length))
+const allVerified = computed(() => done.value && summary.value.passed)
+const differences = computed(() => summary.value.differences)
+
+async function load() {
+  loading.value = true; loadError.value = ''
+  try {
+    const r = await props.repository.backupList()
+    sets.value = r.sets; tables.value = r.tables; keep.value = r.keep || 14
+    date.value = completeSets.value[0]?.date || ''
+  } catch (error) { loadError.value = message(error?.code) }
+  finally { loading.value = false }
+}
+async function check() {
+  if (!date.value || running.value) return
+  running.value = true; done.value = false; results.value = []
+  for (const table of tables.value) {
+    try { results.value.push(await props.repository.backupCompare({ date: date.value, table })) }
+    catch (error) { results.value.push({ table, verified: false, failed: message(error?.code) }) }
+  }
+  running.value = false; done.value = true
+}
+onMounted(load)
+</script>
+
+<template>
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="backup-review-title">
+    <div class="card-body gap-4">
+      <div>
+        <h2 id="backup-review-title" class="card-title text-lg">สำรองข้อมูล</h2>
+        <p class="text-sm text-base-content/70">ระบบสำรองทุกคืนตี 3:30 เป็นไฟล์ข้อความ <code>.jsonl</code> ใน Google Drive ส่วนตัว เก็บ {{ keep }} ชุดล่าสุด · หน้านี้อ่านอย่างเดียว ไม่แก้ข้อมูล</p>
+      </div>
+      <p v-if="loading" class="text-sm" role="status">กำลังโหลดรายการชุดสำรอง…</p>
+      <div v-else-if="loadError" class="alert alert-warning" role="alert">{{ loadError }}</div>
+      <template v-else>
+        <p v-if="!sets.length" class="text-sm">ยังไม่มีชุดสำรอง (ชุดแรกจะเกิดหลังงานกลางคืน)</p>
+        <div v-else class="p6-table-wrap" tabindex="0" role="region" aria-label="รายการชุดสำรอง (เลื่อนได้)">
+          <table class="p6-table" aria-label="ชุดสำรองข้อมูล">
+            <thead><tr><th>วันที่</th><th>สถานะ</th><th class="text-right">ไฟล์</th><th class="text-right">ขนาด</th></tr></thead>
+            <tbody>
+              <tr v-for="s in sets" :key="s.date">
+                <td>{{ dateText(s.date) }}</td>
+                <td><span :class="['badge', s.complete ? 'badge-success' : 'badge-warning']">{{ s.complete ? 'สมบูรณ์' : 'ไม่สมบูรณ์ ห้ามใช้' }}</span></td>
+                <td class="text-right">{{ s.files }}</td><td class="text-right">{{ sizeText(s.bytes) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-if="completeSets.length" class="flex flex-wrap items-end gap-3">
+          <label class="form-control">
+            <span class="label-text text-sm">ชุดที่จะตรวจ</span>
+            <select v-model="date" class="select select-bordered min-h-11" :disabled="running" aria-label="เลือกชุดสำรองที่จะตรวจ">
+              <option v-for="s in completeSets" :key="s.date" :value="s.date">{{ dateText(s.date) }}</option>
+            </select>
+          </label>
+          <button class="btn btn-primary min-h-11" type="button" :disabled="running || !date" @click="check">
+            {{ running ? `กำลังตรวจ ${results.length}/${tables.length}…` : 'ตรวจชุดนี้และเทียบกับข้อมูลตอนนี้' }}
+          </button>
+        </div>
+        <div v-if="done" :class="['alert', allVerified ? 'alert-success' : 'alert-error']" role="status">
+          <span v-if="allVerified">ไฟล์ทั้ง {{ tables.length }} ตารางถูกต้องครบ ใช้กู้คืนได้ · ต่างจากตอนนี้ {{ differences }} แถว (เปลี่ยน / หายไป)</span>
+          <span v-else>พบปัญหาในชุดนี้ — ดูช่อง "ผลตรวจไฟล์" ด้านล่าง</span>
+        </div>
+        <div v-if="results.length" class="p6-table-wrap" tabindex="0" role="region" aria-label="ผลตรวจรายตาราง (เลื่อนได้)">
+          <table class="p6-table" aria-label="ผลตรวจและเทียบรายตาราง">
+            <thead><tr><th>ตาราง</th><th class="text-right">ในชุดสำรอง</th><th class="text-right">ตอนนี้</th><th class="text-right">เหมือนเดิม</th>
+              <th class="text-right">เปลี่ยน</th><th class="text-right">หายไป</th><th class="text-right">ใหม่</th><th>ผลตรวจไฟล์</th></tr></thead>
+            <tbody>
+              <tr v-for="r in results" :key="r.table">
+                <td><code>{{ r.table }}</code></td>
+                <template v-if="r.failed"><td colspan="6" class="text-error">{{ r.failed }}</td><td>✖</td></template>
+                <template v-else>
+                  <td class="text-right">{{ r.backupRows }}</td><td class="text-right">{{ r.currentRows }}</td><td class="text-right">{{ r.same }}</td>
+                  <td class="text-right">{{ r.changed }}</td><td :class="['text-right', r.missingNow ? 'font-semibold text-warning' : '']">{{ r.missingNow }}</td><td class="text-right">{{ r.newSince }}</td>
+                  <td>{{ r.verified ? '✔ ถูกต้อง' : '✖ ' + r.problems.map((p) => PROBLEM[p.code] || p.code).join(', ') }}</td>
+                </template>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </div>
+  </section>
+</template>

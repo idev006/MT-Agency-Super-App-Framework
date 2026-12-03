@@ -49,6 +49,7 @@ export function createMediaBridgeGateway({http, secret, idempotent = [], now = (
     // VC-ADR-078: the nightly backup files in their own private Drive folder (never retried: a put may already exist)
     backupPut: (name, base64) => call('backupPut', {name, base64}),
     backupList: pageToken => call('backupList', pageToken ? {pageToken} : {}),
-    backupTrash: id => call('backupTrash', {id})
+    backupTrash: id => call('backupTrash', {id}),
+    backupRead: id => call('backupRead', {id}) // PR 3: read-only, retried (registry idempotent)
   });
 }

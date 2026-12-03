@@ -55,5 +55,14 @@ export function createDriveBackups({driveApp, utilities, folderId, photoFolderId
     file.setTrashed(true);
     return {trashed: true};
   }
-  return Object.freeze({put, list, trash});
+  // PR 3 (compare / restore drill): one backup file's content, refused like trash for any file outside the folder or not named
+  // as a backup — a photo can never be read through this op
+  function read({id} = {}) {
+    if (!okId(id)) fail('INVALID_STORAGE_REF');
+    const file = driveApp.getFileById(id);
+    if (!NAME.test(file.getName()) || !inFolder(file) || file.isTrashed()) fail('NOT_A_BACKUP_FILE');
+    const bytes = file.getBlob().getBytes();
+    return {id, name: file.getName(), size: bytes.length, base64: utilities.base64Encode(bytes)};
+  }
+  return Object.freeze({put, list, trash, read});
 }
