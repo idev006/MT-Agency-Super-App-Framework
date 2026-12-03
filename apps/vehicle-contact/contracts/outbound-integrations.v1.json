@@ -22,7 +22,8 @@
         "organize",
         "stat",
         "backupList",
-        "backupRead"
+        "backupRead",
+        "backupReadMany"
       ],
       "secrets": [
         "P6VC_MEDIA_BRIDGE_SECRET"

@@ -50,6 +50,7 @@ export function createMediaBridgeGateway({http, secret, idempotent = [], now = (
     backupPut: (name, base64) => call('backupPut', {name, base64}),
     backupList: pageToken => call('backupList', pageToken ? {pageToken} : {}),
     backupTrash: id => call('backupTrash', {id}),
-    backupRead: id => call('backupRead', {id}) // PR 3: read-only, retried (registry idempotent)
+    backupRead: id => call('backupRead', {id}), // PR 3: read-only, retried (registry idempotent)
+    backupReadMany: ids => call('backupReadMany', {ids}) // VC-ADR-081: {files, left}; an older bridge answers BRIDGE_BAD_REQUEST
   });
 }

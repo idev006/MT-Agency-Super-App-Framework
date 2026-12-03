@@ -7,6 +7,7 @@
 export const BACKUP_FILE_NAME = /^p6vc-[0-9]{8}(T[0-9]{4})?-[a-z0-9][a-z0-9_.-]{0,100}\.(json|json\.gz|jsonl)$/;
 const NAME = BACKUP_FILE_NAME;
 export const BACKUP_MAX_BASE64 = 7000000; // ≈ 5.2 MB of bytes: a bridge request is at most 8 MB (gas-bridge WebApp.js)
+export const READ_MANY_MAX = 50; // ids per backupReadMany call (VC-ADR-081)
 const fail = (code) => { throw new Error(code); };
 
 export function createDriveBackups({driveApp, utilities, folderId, photoFolderId = null}) {
@@ -67,5 +68,18 @@ export function createDriveBackups({driveApp, utilities, folderId, photoFolderId
     const bytes = file.getBlob().getBytes();
     return {id, name: file.getName(), size: bytes.length, base64: utilities.base64Encode(bytes)};
   }
-  return Object.freeze({put, list, trash, read});
+  // VC-ADR-081 PR 1: many backup files in one call (one bridge call costs ~3 s live) — each refused exactly like read;
+  // stops before the answer passes BACKUP_MAX_BASE64, the rest come back in `left` for the next call (always ≥ 1 file)
+  function readMany({ids} = {}) {
+    if (!Array.isArray(ids) || !ids.length || ids.length > READ_MANY_MAX || !ids.every(okId)) fail('INVALID_STORAGE_REF');
+    const files = [];
+    let total = 0, i = 0;
+    for (; i < ids.length; i++) {
+      const f = read({id: ids[i]});
+      if (files.length && total + f.base64.length > BACKUP_MAX_BASE64) break;
+      files.push(f); total += f.base64.length;
+    }
+    return {files, left: ids.slice(i)};
+  }
+  return Object.freeze({put, list, trash, read, readMany});
 }
