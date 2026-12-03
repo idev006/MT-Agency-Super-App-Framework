@@ -8,13 +8,14 @@ import AppIcon from '../common/AppIcon.vue'
 import { modeLabels } from '../../domain/settings/system-mode.js'
 const auth = useSessionStore()
 const ui = useUiStore()
+const logo = `${import.meta.env.BASE_URL}police6-logo-sm.png` // the Police Region 6 badge (owner 2026-12-03)
 const route = useRoute()
 const { menuItems, systemMode } = storeToRefs(auth)
 </script>
 <template>
   <aside class="flex min-h-full w-[17rem] flex-col border-r border-base-300 bg-base-100 p-4">
     <RouterLink class="mb-6 flex min-h-14 items-center gap-3 rounded-box px-2" :to="{ name: 'dashboard' }" @click="ui.closeNavigation">
-      <span class="p6-brand-mark grid size-11 place-items-center rounded-box bg-base-content text-lg font-semibold text-base-100">P6</span>
+      <img class="size-12 shrink-0 object-contain" :src="logo" alt="ตราตำรวจภูธรภาค 6" width="48" height="49" data-brand-logo />
       <span class="min-w-0"><strong class="block truncate font-semibold">Vehicle Contact</strong><small class="text-base-content/60">ศูนย์ประสานข้อมูลยานพาหนะ</small></span>
     </RouterLink>
     <div class="mb-3 flex items-center justify-between px-2">

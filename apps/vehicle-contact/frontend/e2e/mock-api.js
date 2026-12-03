@@ -245,6 +245,9 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       return { ...page(rows.map(({ x }) => ({ requestId: x.requestId, vehicleId: x.vehicleId, submittedAt: at(0), status: 'PENDING_APPROVAL',
         plate: x.plate, provinceCode: x.province, source: 'PUBLIC', possibleDuplicate: x.plate === 'กข1234' })), p), ...(p.receiptCode || p.plate ? { truncated: false } : {}) }
     },
+    // owner 2026-12-03 (FS-E2E-01): the detail of a pending request, opened full screen over the queue
+    'registrations.detail': (p) => { const x = publicRequests.find((r) => r.requestId === p.requestId); return x ? { requestId: x.requestId, status: 'PENDING_APPROVAL', submittedAt: at(0),
+      application: { plate_normalized: x.plate, province_code: x.province, vehicle_type: 'CAR', make: 'Toyota', model: 'Vios', color: 'ขาว', contactName: 'ผู้ทดสอบ', contactPhone: '0800000000', photos: [] } } : { error: 'NOT_FOUND' } },
     // VC-ADR-071: the registration intake with or without a session (the public path needs the switch on)
     'campaigns.validate': (p, b) => {
       if (p.campaignToken !== PUBLIC_CAMPAIGN) return { error: 'CAMPAIGN_INVALID' }
