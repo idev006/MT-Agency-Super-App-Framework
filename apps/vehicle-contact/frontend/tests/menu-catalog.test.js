@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROLE_PERMISSIONS } from '../../backend/core/src/lib/application/security/SessionService.js'
-import { menuForPermissions } from '../src/domain/navigation/menu-catalog.js'
+import { menuCatalog, menuForPermissions } from '../src/domain/navigation/menu-catalog.js'
+import { ICON_NAMES } from '../src/components/common/icon-paths.js'
 
 describe('permission-driven menu SSOT', () => {
   it('shows shared and vehicle lookup menus without admin-only items', () => {
@@ -49,6 +50,11 @@ describe('permission-driven menu SSOT', () => {
   ])('maps %s to only its authorized capability group', (permission, expectedId) => {
     const ids = menuForPermissions([permission]).map((item) => item.id)
     expect(ids).toEqual(['dashboard', 'about', ...[expectedId].flat()])
+  })
+
+  it('owner 2026-12-04: every menu item has an icon AppIcon draws (vehicle search = search, my vehicles = vehicle)', () => {
+    expect(menuCatalog.filter((item) => !ICON_NAMES.includes(item.icon)).map((item) => item.id)).toEqual([])
+    expect(['vehicle-search', 'my-vehicles'].map((id) => menuCatalog.find((item) => item.id === id).icon)).toEqual(['search', 'vehicle'])
   })
 
   it('does not manufacture permissions from a role code', () => {
