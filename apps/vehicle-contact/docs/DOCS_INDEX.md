@@ -22,19 +22,19 @@
 | [generated/CHANGE_CHECKLIST.md](generated/CHANGE_CHECKLIST.md) | (generated, CI-checked) ไฟล์ที่ต้องแตะเมื่อเพิ่ม operation + สิ่งที่ต้อง deploy |
 | [CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md](CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md) | ขั้นตอน release / rollback ของ Cloud Run |
 
-## 2. เอกสารทั้งหมด (167 ไฟล์)
+## 2. เอกสารทั้งหมด (168 ไฟล์)
 
 | เอกสาร | หมวด | อัปเดต (git) | วันที่ในไฟล์ | สถานะ / หมายเหตุ |
 |---|---|---|---|---|
 | [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-03 | 2026-12-03 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
 | [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-03 | 2026-12-03 |  |
-| [GO_LIVE_CHECKLIST.md](GO_LIVE_CHECKLIST.md) — เช็กลิสต์ก่อนใช้งานจริง (Go-live) — P6 Vehicle Contact | Reference | 2026-12-03 | 2026-12-02 |  |
+| [GO_LIVE_CHECKLIST.md](GO_LIVE_CHECKLIST.md) — เช็กลิสต์ก่อนใช้งานจริง (Go-live) — P6 Vehicle Contact | Reference | 2026-12-03 | 2026-12-03 |  |
 | [SCRIPT_PROPERTIES.md](SCRIPT_PROPERTIES.md) — P6VC — GAS Script Properties catalog | Reference | 2026-12-03 | **⚠ ไม่ระบุ** |  |
+| [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-12-03 | 2026-11-29 |  |
 | [LIFECYCLE_DESIGN_BRIEF_20261202.md](LIFECYCLE_DESIGN_BRIEF_20261202.md) — บรีฟ: วงจรชีวิตของคำขอ รถ และรูปภาพ (ยังไม่เขียนโค้ด) | Reference | 2026-12-02 | 2026-12-02 |  |
 | [MASTER_PLAN_20261202.md](MASTER_PLAN_20261202.md) — แผนดำเนินการทั้งหมด (ฉบับทบทวนแล้ว) — 2026-12-02 | Plan / process | 2026-12-02 | 2026-12-02 |  |
 | [PRINT_FILE_TEST_CASES.md](PRINT_FILE_TEST_CASES.md) — Test cases: preparing the print-shop file (QR stickers) | Engineering reference | 2026-12-02 | 2026-12-02 |  |
 | [WORKFLOW_SOP_POLICY_REVIEW.md](WORKFLOW_SOP_POLICY_REVIEW.md) — P6 Vehicle Contact — Policy / Workflow / SOP Review | Plan / process | 2026-12-02 | 2026-12-02 |  |
-| [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-12-01 | 2026-11-29 |  |
 | [UAT_LIVE_ROLES_20261201.md](UAT_LIVE_ROLES_20261201.md) — UAT on the live system, role by role — plan for 1 Dec 2026 (VC-ADR-068 follow-up) | Standard / architecture | 2026-12-01 | 2027-03-01 |  |
 | [DATA_MODEL_ER_DIAGRAM_20261122.md](DATA_MODEL_ER_DIAGRAM_20261122.md) — P6 Vehicle Contact — Logical Data Model ER Diagram (DB-agnostic SSOT) | Requirements / design | 2026-11-30 | 2026-11-30 |  |
 | [FIRESTORE_PHYSICAL_MAPPING_20261122.md](FIRESTORE_PHYSICAL_MAPPING_20261122.md) — Firestore physical mapping (DERIVED projection of the logical SSOT) | Reference | 2026-11-30 | 2026-11-30 | **Document:** P6VC-FS-MAP-001 |
@@ -193,6 +193,7 @@
 | [SYSTEM_ANALYSIS_V2.md](SYSTEM_ANALYSIS_V2.md) — P6 Vehicle Contact — System Analysis & Design v2.0 | Reference | 2026-11-16 | 2026-10-31 |  |
 | [TEAM_UPSKILL_RESEARCH_2026-10-31.md](TEAM_UPSKILL_RESEARCH_2026-10-31.md) — MT Vehicle Contact — Team Upskill / Reskill Research | Engineering reference | 2026-11-16 | 2026-10-31 | **Research date:** 31 ตุลาคม 2569 |
 | [WORKFLOW_AND_MEDIA_PIPELINE.md](WORKFLOW_AND_MEDIA_PIPELINE.md) — MT Vehicle Contact v1.0 — Workflow & Photo Pipeline | Plan / process | 2026-11-16 | 2026-10-30 | PROPOSED / Implementation-ready design draft |
+| [BACKUP_B2_DRILL_TEST_REPORT_20261203.md](BACKUP_B2_DRILL_TEST_REPORT_20261203.md) — Backup test plan + B2 restore drill — report (2026-12-03) | Engineering reference | — | 2026-12-03 |  |
 
 ## 3. กติกาความสด (freshness rules)
 
