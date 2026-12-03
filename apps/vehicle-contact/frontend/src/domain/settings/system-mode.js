@@ -4,6 +4,8 @@
 // Only the data owner (P6VC_DATA_OWNER_USER_ID) gets an answer from the lifecycle operations; the rest see nothing.
 export const SYSTEM_MODES = Object.freeze(['DEVELOPMENT', 'PREPARED', 'DEMO', 'PRODUCTION'])
 export const LIFECYCLE_KINDS = Object.freeze(['DEMO', 'PRODUCTION'])
+// a run the panel follows may also be a whole-system restore (VC-ADR-078 PR 5, UC-ADMIN-10), started from the backup card
+export const RUN_KINDS = Object.freeze([...LIFECYCLE_KINDS, 'RESTORE'])
 export const DEMO_PASSWORD_MIN = 12 // = LifecyclePolicy.js DEMO_PASSWORD_MIN (the server checks it)
 export const CODE_LENGTH = 6
 
@@ -23,6 +25,8 @@ export const KIND_TEXT = Object.freeze({
     about: 'ลบข้อมูลการใช้งานทั้งหมด แล้วใส่ข้อมูลสาธิตชุดเดิมทุกครั้ง (หน่วยงาน บัญชีตัวอย่าง รถ คำขอรออนุมัติ) เพื่อนำเสนอผู้บริหาร ทำซ้ำได้' }),
   PRODUCTION: Object.freeze({ title: 'Init สำหรับใช้งานจริง', uc: 'UC-ADMIN-07', start: 'เริ่มดำเนินการ',
     about: 'ลบข้อมูลการใช้งาน ข้อมูลสาธิต และข้อมูลทดสอบทั้งหมด เก็บข้อมูลหลัก บัญชีของคุณ และหน่วยงานจริง แล้วเปิดใช้งานจริง' }),
+  RESTORE: Object.freeze({ title: 'กู้ข้อมูลทั้งระบบ', uc: 'UC-ADMIN-10', start: 'เริ่มกู้ข้อมูลทั้งระบบ',
+    about: 'ทุกตารางกลับเป็นตามชุดสำรอง: แถวที่หายกลับมา แถวที่เปลี่ยนถูกเขียนทับ แถวที่สร้างหลังชุดนั้นถูกลบ' }),
 })
 
 // the 4 steps of the dialog (U4); back is allowed before step 4
@@ -31,8 +35,12 @@ export const STEPS = Object.freeze(['ตรวจสอบ', 'ยืนยัน
 // the job's phases (the run row) → the progress bar (U8)
 export const PHASES = Object.freeze({
   QUEUED: 'รอเริ่มงาน', CHECK: 'ตรวจสอบแผน', BACKUP: 'สำรองข้อมูล', DELETE: 'ลบข้อมูล', SEED: 'ใส่ข้อมูลสาธิต', DONE: 'เสร็จ', NOT_STARTED: 'เริ่มงานไม่ได้',
+  SIGNOUT: 'ให้ทุกคนออกจากระบบ', WRITE: 'เขียนข้อมูลจากชุดสำรอง',
 })
+// the phases of a whole-system restore before which no table has been written
+export const RESTORE_UNTOUCHED = Object.freeze(['QUEUED', 'NOT_STARTED', 'CHECK', 'SIGNOUT', 'BACKUP'])
 export function progressSteps(kind, withBackup) {
+  if (kind === 'RESTORE') return ['QUEUED', 'CHECK', 'SIGNOUT', 'BACKUP', 'WRITE', 'DONE']
   return ['QUEUED', 'CHECK', ...(withBackup ? ['BACKUP'] : []), 'DELETE', ...(kind === 'DEMO' ? ['SEED'] : []), 'DONE']
 }
 
@@ -75,9 +83,9 @@ export function toLifecyclePreview(d) {
 export function toLifecycleRun(d) {
   if (!d || typeof d.runId !== 'string' || !d.runId) return null
   return Object.freeze({
-    runId: d.runId, kind: LIFECYCLE_KINDS.includes(d.kind) ? d.kind : '', status: str(d.status), phase: str(d.phase), backupUri: str(d.backupUri),
+    runId: d.runId, kind: RUN_KINDS.includes(d.kind) ? d.kind : '', status: str(d.status), phase: str(d.phase), backupUri: str(d.backupUri),
     startedAt: str(d.startedAt), finishedAt: str(d.finishedAt), error: str(d.error),
-    deleted: int(d.counts?.deleted), seeded: counts(d.counts?.seeded),
+    deleted: int(d.counts?.deleted), seeded: counts(d.counts?.seeded), setId: str(d.setId), put: int(d.counts?.put),
     demoAccounts: Array.isArray(d.demoAccounts) ? d.demoAccounts.filter((a) => a && typeof a.username === 'string').map((a) => Object.freeze({ username: a.username, role: str(a.role) })) : [],
   })
 }

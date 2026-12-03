@@ -41,3 +41,33 @@ test('BRV-E2E-02 a vehicle gone since the night: pick it, see the plan, wrong th
   await expect(card.getByRole('button', { name: 'กู้แถวของ vc_vehicles' })).toHaveCount(0) // compared again: nothing gone now
   await expectNoSeriousA11y(page)
 })
+
+test('BRV-E2E-03 restore the whole system: a checked set → plan → phrase + password → code → the run followed to the undo set', async ({ page, api }) => {
+  test.slow()
+  await signIn(page, '/#/app/admin/settings')
+  await openSettingsTab(page, 'ข้อมูลระบบ')
+  const card = page.locator('section[aria-labelledby="backup-review-title"]')
+  await expect(card.getByRole('button', { name: 'กู้ทั้งระบบจากชุดนี้…' })).toHaveCount(0) // only after the set was checked
+  await card.getByRole('button', { name: 'ตรวจชุดนี้และเทียบกับข้อมูลตอนนี้' }).click()
+  await card.getByRole('button', { name: 'กู้ทั้งระบบจากชุดนี้…' }).click()
+  const dialog = page.getByRole('dialog', { name: /กู้ข้อมูลทั้งระบบ — ชุด 3 ธ\.ค\. 2569/ })
+  await expect(dialog.locator('[data-restore-summary]')).toContainText('กลับมา 1 · เขียนทับ 0 · ลบ 2 แถว')
+  await expect(dialog.locator('[data-users-online]')).toContainText('3 คน')
+  await expect(dialog.getByRole('table', { name: 'แผนกู้รายตาราง' })).toContainText('vc_vehicles')
+  await expectNoSeriousA11y(page)
+  await dialog.getByRole('button', { name: 'ถัดไป' }).click()
+  await dialog.getByLabel('พิมพ์ กู้ข้อมูลทั้งระบบ เพื่อยืนยัน').fill('กู้ข้อมูลทั้งระบบ')
+  await dialog.getByLabel('รหัสผ่านของคุณ').fill('e2e-password-123')
+  await dialog.getByRole('button', { name: 'ส่งรหัสทางอีเมล' }).click()
+  for (const [i, d] of ['1', '2', '3', '4', '5', '6'].entries()) await dialog.getByLabel(`รหัส 6 หลักจากอีเมล หลักที่ ${i + 1} จาก 6`).fill(d)
+  await dialog.getByRole('button', { name: 'เริ่มกู้ข้อมูลทั้งระบบ' }).click()
+  await expect(dialog.getByRole('status')).toContainText('เริ่มงานแล้ว')
+  const sent = api.calls.filter((c) => c.op === 'system.lifecycle.start').at(-1).payload
+  expect(sent).toEqual({ kind: 'RESTORE', setId: '20261203', planDigest: 'r'.repeat(64), confirmation: 'กู้ข้อมูลทั้งระบบ', code: '123456' })
+  await dialog.getByRole('region', { name: 'ดำเนินการ' }).getByRole('button', { name: 'ปิด', exact: true }).click()
+  const progress = page.locator('[data-lifecycle-progress]')
+  await expect(progress).toContainText('กู้ข้อมูลทั้งระบบ')
+  await expect(progress.locator('[data-lifecycle-done]')).toContainText('เขียน 130 แถว', { timeout: 15_000 })
+  await expect(progress.locator('[data-restore-undo]')).toContainText('4 ธ.ค. 2569 12:07 น. (ก่อนกู้)')
+  if (test.info().project.name === 'desktop') await page.screenshot({ path: 'e2e-results/restore-all-done.png', fullPage: true })
+})

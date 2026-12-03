@@ -10,6 +10,10 @@ export const OWNER_ONLY_PROBES = Object.freeze([
   ['SYSTEM.OWNER_EMAIL.GET', 'system.ownerEmail.get', {}],
   ['SYSTEM.OWNER_EMAIL.REQUEST_CHANGE', 'system.ownerEmail.requestChange', {password: 'not-the-password', newEmail: 'nobody@example.org'}],
   ['SYSTEM.OWNER_EMAIL.CONFIRM_CHANGE', 'system.ownerEmail.confirmChange', {oldCode: '0', newCode: '0'}],
+  // VC-ADR-078 PR 5: the whole-system restore rides on the lifecycle operations (kind RESTORE + setId)
+  ['SYSTEM.LIFECYCLE.PREVIEW_RESTORE', 'system.lifecycle.preview', {kind: 'RESTORE', setId: '20261203'}],
+  ['SYSTEM.LIFECYCLE.REQUEST_CODE_RESTORE', 'system.lifecycle.requestCode', {kind: 'RESTORE', setId: '20261203', planDigest: NO_DIGEST, password: 'not-the-password'}],
+  ['SYSTEM.LIFECYCLE.START_RESTORE', 'system.lifecycle.start', {kind: 'RESTORE', setId: '20261203', planDigest: NO_DIGEST, confirmation: 'x', code: '000000'}],
   ['SYSTEM.BACKUP.LIST', 'system.backup.list', {}],
   ['SYSTEM.BACKUP.COMPARE', 'system.backup.compare', {date: '20261203', table: 'vc_users'}],
   ['SYSTEM.BACKUP.RESTORE_PREVIEW', 'system.backup.restorePreview', {date: '20261203', table: 'vc_vehicles', ids: ['no-such-vehicle']}],

@@ -2,8 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import LifecycleInitDialog from './LifecycleInitDialog.vue'
 import DataTable from '../../../components/common/DataTable.vue'
-import { KIND_TEXT, LIFECYCLE_KINDS, PHASES, lifecycleError, modeLabels, progressSteps, runFinished } from '../../../domain/settings/system-mode.js'
+import { KIND_TEXT, LIFECYCLE_KINDS, PHASES, RESTORE_UNTOUCHED, lifecycleError, modeLabels, progressSteps, runFinished } from '../../../domain/settings/system-mode.js'
 import { formatThaiDateTime } from '../../../domain/settings/system-lifecycle.js'
+import { backupDateText } from '../../../domain/settings/backup-review.js'
 import { useSessionStore } from '../../../stores/session.js'
 
 // VC-ADR-068 B5: UC-ADMIN-06 / UC-ADMIN-07 for the data owner only (another admin sees nothing: the server answers
@@ -53,6 +54,8 @@ function started({ runId, kind, backup: withBackup }) {
   follow(runId)
 }
 function dismiss() { localStorage.removeItem(RUN_KEY); run.value = null }
+defineExpose({ started }) // VC-ADR-078 PR 5: a whole-system restore started from the backup card is followed here
+const preSet = computed(() => (run.value?.backupUri || '').replace(/^drive:/, ''))
 onMounted(load)
 onBeforeUnmount(() => clearTimeout(poll))
 </script>
@@ -74,12 +77,16 @@ onBeforeUnmount(() => clearTimeout(poll))
         <p v-if="active" role="status">กำลังทำ: {{ PHASES[run.phase] || run.phase }} — ปิดหน้านี้ได้ งานทำต่อเบื้องหลัง และจะแจ้งทางอีเมลเมื่อเสร็จ</p>
         <div v-else-if="run.status === 'DONE'" class="alert alert-success items-start" role="status" data-lifecycle-done>
           <div>
-            <p class="font-semibold">เสร็จแล้ว<template v-if="run.finishedAt"> เมื่อ {{ formatThaiDateTime(run.finishedAt) }}</template> · ลบ {{ run.deleted.toLocaleString('th-TH') }} รายการ</p>
-            <p v-if="run.backupUri" class="text-sm break-all">สำรองก่อนลบ: <span class="font-mono">{{ run.backupUri }}</span> (เก็บ 90 วัน)</p>
+            <p class="font-semibold">เสร็จแล้ว<template v-if="run.finishedAt"> เมื่อ {{ formatThaiDateTime(run.finishedAt) }}</template> ·
+              <template v-if="run.kind === 'RESTORE'">กู้จากชุด {{ backupDateText(run.setId) }}: เขียน {{ run.put.toLocaleString('th-TH') }} แถว · </template>ลบ {{ run.deleted.toLocaleString('th-TH') }} รายการ</p>
+            <p v-if="run.kind === 'RESTORE' && preSet" class="text-sm" data-restore-undo>ข้อมูลก่อนกู้อยู่ในชุด {{ backupDateText(preSet) }} — กู้ชุดนั้นเพื่อย้อนกลับ</p>
+            <p v-else-if="run.backupUri" class="text-sm break-all">สำรองก่อนลบ: <span class="font-mono">{{ run.backupUri }}</span> (เก็บ 90 วัน)</p>
           </div>
         </div>
         <div v-else-if="run.status === 'FAILED'" class="alert alert-error" role="alert" data-lifecycle-failed>
-          <span>ไม่สำเร็จที่ขั้น {{ PHASES[run.phase] || run.phase }}<template v-if="['CHECK', 'BACKUP', 'QUEUED', 'NOT_STARTED'].includes(run.phase)"> — ยังไม่มีการลบข้อมูล</template></span>
+          <span v-if="run.kind === 'RESTORE'">กู้ไม่สำเร็จที่ขั้น {{ PHASES[run.phase] || run.phase }}<template v-if="run.error"> ({{ run.error }})</template> —
+            {{ RESTORE_UNTOUCHED.includes(run.phase) ? 'ยังไม่มีการเขียนข้อมูล' : `ข้อมูลเขียนไปบางตาราง กู้ชุด ${backupDateText(preSet)} เพื่อย้อนกลับ` }}</span>
+          <span v-else>ไม่สำเร็จที่ขั้น {{ PHASES[run.phase] || run.phase }}<template v-if="['CHECK', 'BACKUP', 'QUEUED', 'NOT_STARTED'].includes(run.phase)"> — ยังไม่มีการลบข้อมูล</template></span>
         </div>
         <p v-if="runError" class="text-sm text-warning">อ่านสถานะไม่ได้ชั่วคราว ({{ lifecycleError(runError) }}) กำลังลองใหม่</p>
         <div v-if="run.status === 'DONE' && run.demoAccounts.length" data-demo-accounts>
