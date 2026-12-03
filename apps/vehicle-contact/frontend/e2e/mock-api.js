@@ -46,6 +46,10 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     tables: [{ table: 'vc_users', backupRows: 9, create: 0, replace: 0, delete: 1, same: 8, kept: 1, expected: 9 }, { table: 'vc_vehicles', backupRows: 121, create: 1, replace: 0, delete: 1, same: 120, kept: 0, expected: 121 }],
     usersOnline: 3, allowed: true, nextAllowedAt: '', maskedEmail: 'Gmail ของเจ้าของ Apps Script', running: false })
   const owner = (fn) => (p) => (life.owner ? fn(p) : { error: 'FORBIDDEN' })
+  // VC-ADR-079: backup + restore are any SYSTEM_ADMIN; the Init kinds stay the data owner
+  const admin = (fn) => (p) => (roles.includes('SYSTEM_ADMIN') ? fn(p) : { error: 'FORBIDDEN' })
+  const byKind = (fn) => (p) => (p.kind === 'RESTORE' ? admin(fn) : owner(fn))(p)
+  const byRun = (fn) => (p) => (life.run?.kind === 'RESTORE' && p.runId === life.run.runId ? admin(fn) : owner(fn))(p)
   const orgName = (id) => orgs.find((o) => o.organization_id === id)?.name || ''
   const users = [
     { userId: 'u-admin', username: 'e2e_admin', displayName: 'ผู้ดูแลระบบทดสอบ', organizationId: '', status: 'ACTIVE', roles: ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] },
@@ -150,20 +154,20 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     'system.ownerEmail.requestChange': owner((p) => (p.password !== 'e2e-password-123' ? { error: 'INVALID_CREDENTIALS' }
       : { expiresAt: new Date(Date.now() + 600000).toISOString(), maskedOld: 'Gmail ของเจ้าของ Apps Script', maskedNew: 'n***@example.org' })),
     'system.ownerEmail.confirmChange': owner((p) => (p.oldCode === '111111' && p.newCode === '222222' ? (life.ownerEmail = 'n***@example.org', { changed: true, maskedEmail: 'n***@example.org' }) : { error: 'LIFECYCLE_CODE_INVALID' })),
-    'system.lifecycle.preview': owner((p) => (p.kind === 'RESTORE' ? restorePlan(p) : { kind: p.kind, mode: life.mode, phrase: life.mode === 'PRODUCTION' ? 'ลบข้อมูลจริงทั้งหมด' : p.kind === 'DEMO' ? 'เตรียมข้อมูลนำเสนอ' : 'เริ่มใช้งานจริง',
+    'system.lifecycle.preview': byKind((p) => (p.kind === 'RESTORE' ? restorePlan(p) : { kind: p.kind, mode: life.mode, phrase: life.mode === 'PRODUCTION' ? 'ลบข้อมูลจริงทั้งหมด' : p.kind === 'DEMO' ? 'เตรียมข้อมูลนำเสนอ' : 'เริ่มใช้งานจริง',
       planDigest: 'f'.repeat(64), toDelete: { vc_vehicles: 12, vc_registration_requests: 4, vc_sessions: 2 }, deleteTotal: 18,
       keptOrganizations: ['สภ.ปากช่อง'], deletedOrganizations: ['หน่วยงานเดิม'], warnings: [],
       demoSet: p.kind === 'DEMO' ? { organizations: 3, accounts: 6, vehicles: 20, pendingRegistrations: 3, changeRequests: 2, campaigns: 1, photos: 4 } : null,
       backup: life.mode === 'PRODUCTION', keepAudit: life.mode === 'PRODUCTION', usersOnline: 3, allowed: !life.rateLimitedUntil, nextAllowedAt: life.rateLimitedUntil,
       maskedEmail: 'Gmail ของเจ้าของ Apps Script', running: false })),
-    'system.lifecycle.requestCode': owner((p) => (p.password !== 'e2e-password-123' ? { error: 'INVALID_CREDENTIALS' } : { expiresAt: new Date(Date.now() + 600000).toISOString(), maskedEmail: 'Gmail ของเจ้าของ Apps Script' })),
-    'system.lifecycle.start': owner((p) => {
+    'system.lifecycle.requestCode': byKind((p) => (p.password !== 'e2e-password-123' ? { error: 'INVALID_CREDENTIALS' } : { expiresAt: new Date(Date.now() + 600000).toISOString(), maskedEmail: 'Gmail ของเจ้าของ Apps Script' })),
+    'system.lifecycle.start': byKind((p) => {
       if (p.code !== '123456') return { error: 'LIFECYCLE_CODE_INVALID' }
       if (p.kind === 'RESTORE' && (p.setId !== '20261203' || p.confirmation !== 'กู้ข้อมูลทั้งระบบ')) return { error: 'LIFECYCLE_CONFIRMATION_INVALID' }
       life.run = { runId: 'run-e2e-0001', kind: p.kind, setId: p.setId || '' }; life.statusCalls = 0
       return { runId: life.run.runId }
     }),
-    'system.lifecycle.status': owner((p) => {
+    'system.lifecycle.status': byRun((p) => {
       if (!life.run || p.runId !== life.run.runId) return { error: 'NOT_FOUND' }
       life.statusCalls += 1
       const done = life.statusCalls > 1
@@ -175,17 +179,17 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
         demoAccounts: done && life.run.kind === 'DEMO' ? [{ username: 'demo_admin', role: 'ผู้ดูแลระบบ' }, { username: 'demo_approver', role: 'ผู้อนุมัติลงทะเบียน' }] : [] }
     }),
     // VC-ADR-078 PR 3: two nightly sets (one incomplete); vc_vehicles has one row deleted since the backup
-    'system.backup.list': owner(() => ({ sets: [{ date: '20261204', complete: false, files: 3, bytes: 4096 }, { date: '20261203', complete: true, files: 17, bytes: 2255650 }],
+    'system.backup.list': admin(() => ({ sets: [{ date: '20261204', complete: false, files: 3, bytes: 4096 }, { date: '20261203', complete: true, files: 17, bytes: 2255650 }],
       tables: ['vc_users', 'vc_vehicles'], keep: 14, restorable: ['vc_users', 'vc_vehicles'] })),
-    'system.backup.compare': owner((p) => { const gone = p.table === 'vc_vehicles' && !life.restored; return p.date !== '20261203' ? { error: 'BACKUP_SET_INCOMPLETE' }
+    'system.backup.compare': admin((p) => { const gone = p.table === 'vc_vehicles' && !life.restored; return p.date !== '20261203' ? { error: 'BACKUP_SET_INCOMPLETE' }
       : { date: p.date, table: p.table, verified: true, problems: [], backupRows: p.table === 'vc_vehicles' ? 121 : 9, manifestRows: p.table === 'vc_vehicles' ? 121 : 9,
         currentRows: gone ? 120 : p.table === 'vc_vehicles' ? 121 : 9, same: gone ? 120 : p.table === 'vc_vehicles' ? 121 : 9, changed: 0, missingNow: gone ? 1 : 0, newSince: 0,
         samples: { changed: [], missingNow: gone ? ['v0003'] : [], newSince: [] }, backupStartedAt: '2026-12-03T05:08:24.373Z', backendVersion: '0.9.112' } }),
     // VC-ADR-078 PR 4: v0003 comes back with its contact, QR and photo rows; the password is "owner-pass"
-    'system.backup.restorePreview': owner((p) => ({ planDigest: 'p'.repeat(64), writes: life.restored ? 0 : 4, conflicts: 0,
+    'system.backup.restorePreview': admin((p) => ({ planDigest: 'p'.repeat(64), writes: life.restored ? 0 : 4, conflicts: 0,
       rows: [['vc_vehicles', p.ids[0]], ['vc_vehicle_contacts', 'c0003'], ['vc_qr_tokens', 'q0003'], ['vc_vehicle_photos', 'p0003']]
         .map(([table, id]) => ({ table, id, action: life.restored ? 'SAME' : 'CREATE', conflict: false })) })),
-    'system.backup.restoreRows': owner((p) => { if (p.password !== 'owner-pass') return { error: 'INVALID_CREDENTIALS' }
+    'system.backup.restoreRows': admin((p) => { if (p.password !== 'owner-pass') return { error: 'INVALID_CREDENTIALS' }
       life.restored = true; return { date: p.date, table: p.table, restored: 4, created: 4, replaced: 0, auditId: 'a1b2c3d4e5f60718' } }),
     'system.reset.preview': (p) => ({ phrase: 'RESET P6VC', planDigest: 'd'.repeat(64), options: { keepUsers: p.keepUsers !== false, keepCampaigns: p.keepCampaigns === true },
       deleteByTable: { vc_vehicles: vehicles.length, vc_vehicle_photos: vehicles.length * 5, ...(p.keepCampaigns ? {} : { vc_campaigns: campaigns.length }), ...(p.keepUsers === false ? { vc_users: users.length - 1 } : {}) },

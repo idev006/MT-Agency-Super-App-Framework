@@ -1,4 +1,4 @@
-// VC-ADR-078 PR 3 (UC-ADMIN-08): the data owner's backup card on the settings tab ข้อมูลระบบ — read only.
+// VC-ADR-078 PR 3 (UC-ADMIN-08): the backup card (any SYSTEM_ADMIN since VC-ADR-079) on the settings tab ข้อมูลระบบ — read only.
 import { test, expect, signIn, expectNoSeriousA11y, openSettingsTab } from './fixtures.js'
 
 test('BRV-E2E-01 the sets are listed; checking the complete set compares every table with now', async ({ page }) => {
@@ -42,8 +42,8 @@ test('BRV-E2E-02 a vehicle gone since the night: pick it, see the plan, wrong th
   await expectNoSeriousA11y(page)
 })
 
-test('BRV-E2E-03 restore the whole system: a checked set → plan → phrase + password → code → the run followed to the undo set', async ({ page, api }) => {
-  test.slow()
+// the whole-system restore from the backup card, followed to the undo set (BRV-E2E-03 data owner, BRV-E2E-04 another admin)
+async function restoreWholeSystem(page, api) {
   await signIn(page, '/#/app/admin/settings')
   await openSettingsTab(page, 'ข้อมูลระบบ')
   const card = page.locator('section[aria-labelledby="backup-review-title"]')
@@ -69,5 +69,18 @@ test('BRV-E2E-03 restore the whole system: a checked set → plan → phrase + p
   await expect(progress).toContainText('กู้ข้อมูลทั้งระบบ')
   await expect(progress.locator('[data-lifecycle-done]')).toContainText('เขียน 130 แถว', { timeout: 15_000 })
   await expect(progress.locator('[data-restore-undo]')).toContainText('4 ธ.ค. 2569 12:07 น. (ก่อนกู้)')
+}
+
+test('BRV-E2E-03 restore the whole system: a checked set → plan → phrase + password → code → the run followed to the undo set', async ({ page, api }) => {
+  test.slow()
+  await restoreWholeSystem(page, api)
   if (test.info().project.name === 'desktop') await page.screenshot({ path: 'e2e-results/restore-all-done.png', fullPage: true })
+})
+
+test('BRV-E2E-04 VC-ADR-079: a system admin who is not the data owner backs up and restores; the Init cards stay hidden', async ({ page, api }) => {
+  test.slow()
+  api.data.life.owner = false
+  await restoreWholeSystem(page, api)
+  await expect(page.locator('[data-lifecycle-card]')).toHaveCount(0)
+  await expect(page.locator('[data-lifecycle-limits]')).toHaveCount(0)
 })

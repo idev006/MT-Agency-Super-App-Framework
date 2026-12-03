@@ -4,7 +4,7 @@ import BackupRestoreForm from './BackupRestoreForm.vue'
 import RestoreAllDialog from './RestoreAllDialog.vue'
 import { BACKUP_PROBLEMS, backupDateText, backupErrorText, backupSizeText, drillSummary, failedResult } from '../../../domain/settings/backup-review.js'
 
-// VC-ADR-078 PR 3 (UC-ADMIN-08): the data owner looks into the nightly backup sets — READ ONLY. "ตรวจชุดนี้" checks every
+// VC-ADR-078 PR 3 (UC-ADMIN-08; any SYSTEM_ADMIN since VC-ADR-079): an admin looks into the nightly backup sets — READ ONLY. "ตรวจชุดนี้" checks every
 // table of one set against its manifest (size, sha256, rows) and compares it with the data now = the restore drill (B2).
 // The server answers counts only (never row content). Restoring rows: PR 4 (BackupRestoreForm); the whole system: PR 5
 // (RestoreAllDialog, 4 confirmations; the run is followed by the lifecycle panel).
