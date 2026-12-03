@@ -1153,7 +1153,7 @@
       ],
       "notes": "VC-ADR-082 (owner 2026-12-03). Reads every backed-up table (as the nightly backup). Progress through system.lifecycle.status. Screen: settings → ข้อมูลระบบ → สำรองข้อมูล → สำรองข้อมูลตอนนี้ (frontend PR).",
       "kind": "API_BUILT",
-      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [
         "backend/core/src/use-cases/backup-now.mjs",

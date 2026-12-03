@@ -1,5 +1,7 @@
 # UC-ADMIN-11 — Back up now
-**Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN
+**Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN
+
+Live 2026-12-04 (backend 0.9.122 / GAS @177, FE 0.9.69): pressed in the web app as p6vc-live-suite → set 20261204T0612 DONE, 4,534 rows, 17 files, complete; check: 19/19 tables valid, 3 rows differ (the run's own settings rows + 1 audit row); whole-system restore from it: plan 0 back / 0 overwrite / 0 delete, phrase + password + e-mail code, DONE 1,790 written, 0 deleted, undo set 20261204T0618; read-back compare: every data table 0 changed / 0 missing (only vc_change_audit +3 and the lifecycle settings rows kept as now). Live suite 129/129 + DATA_PROOF 7/7 + SUITE_PURGE on 0.9.122.
 **Actor:** any SYSTEM_ADMIN (the role in the session; VC-ADR-079 / VC-ADR-082), in the web app.
 
 ## 1. Authority and scope
