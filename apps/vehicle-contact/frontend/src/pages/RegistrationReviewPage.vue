@@ -3,6 +3,8 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { registrationReviewRepositoryKey } from '../application/registrations/registration-review-port.js'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
+import EntityDrawer from '../components/common/EntityDrawer.vue'
+import { useDetailQuery } from '../features/common/useDetailQuery.js'
 import PaginationControl from '../components/common/PaginationControl.vue'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
@@ -36,6 +38,7 @@ const copied = ref(false)
 const qrCopied = ref(false)
 const { lists } = storeToRefs(useRegistrationReferenceStore())
 const application = computed(() => work.selected.value?.application || {})
+const detailTitle = computed(() => (application.value.plate ? `คำขอลงทะเบียน ${application.value.plate}` : 'รายละเอียดคำขอลงทะเบียน'))
 
 // R5: reviewers read Thai labels, not reference codes; the code stays in the tooltip.
 function labelOf(key, code) {
@@ -70,7 +73,13 @@ async function copyRequestId() {
   } catch { /* clipboard unavailable; full id remains selectable via title */ }
 }
 
-onMounted(work.load)
+// the open request is in the URL (?request=…): the phone's Back button closes the full-screen detail
+const detail = useDetailQuery('request')
+function openDetail(item) { detail.open(item.requestId); work.inspect(item.requestId) }
+function closeDetail() { if (detail.id.value) detail.close(); else work.clearSelection() }
+watch(detail.id, (id) => { if (!id && (work.selected.value || work.phase.value === 'loading-detail')) work.clearSelection() })
+watch(() => work.selected.value, (sel) => { if (!sel && work.phase.value !== 'loading-detail') detail.close() })
+onMounted(() => { detail.close(); work.load() })
 useOneTimeSecretGuard(work.oneTimeQr)
 
 function requestDecision(decision) {
@@ -114,21 +123,23 @@ async function confirmDecision() {
     <div v-else-if="work.phase.value === 'empty'" class="alert alert-info py-2">ไม่มีคำขอลงทะเบียนที่รอตรวจสอบ — คิวนี้แสดงเฉพาะคำขอสถานะ “รอตรวจ” คำขอที่อนุมัติหรือปฏิเสธแล้วจะไม่ปรากฏที่นี่</div>
 
     <template v-else>
-      <div class="grid gap-3 xl:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.5fr)]">
-        <section aria-labelledby="registration-queue-title">
-          <h2 id="registration-queue-title" class="mb-2 text-base font-semibold">รายการรอตรวจสอบ</h2>
-          <ul class="list rounded-box border border-base-300 bg-base-100 [&>li]:py-2">
-            <li v-for="item in work.registrations.value" :key="item.requestId" class="list-row grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-              <div class="min-w-0"><strong class="block truncate"><template v-if="item.plate"><span data-queue-plate>{{ item.plate }}</span> <span class="font-normal text-base-content/80">{{ provinceLabel(item.provinceCode) || item.provinceCode }}</span></template><template v-else>คำขอ <span class="font-mono" :title="item.requestId">{{ shortId(item.requestId) }}</span></template></strong><p class="mt-0.5 text-sm text-base-content/80">ส่งเมื่อ {{ formatBangkokDateTime(item.submittedAt, '-') }} <span class="badge badge-ghost badge-sm">{{ waitingFor(item.submittedAt) }}</span> <span v-if="item.source === 'PUBLIC'" class="badge badge-info badge-sm" data-queue-public>ประชาชนยื่นเอง</span> <span v-if="item.possibleDuplicate" class="badge badge-warning badge-sm" data-queue-duplicate>อาจซ้ำ: มีทะเบียนนี้ในระบบแล้ว</span></p></div>
-              <button class="btn btn-sm" type="button" @click="work.inspect(item.requestId)">ตรวจรายละเอียด</button>
-            </li>
-          </ul>
-          <PaginationControl class="mt-3" :page="work.page.value" :page-size="work.pageSize.value" :total-items="work.pagination.value.total" :disabled="work.phase.value === 'loading'" label="แบ่งหน้าคำขอลงทะเบียน" @update:page="work.changePage" @update:page-size="work.changePageSize" />
-        </section>
+      <section aria-labelledby="registration-queue-title">
+        <h2 id="registration-queue-title" class="mb-2 text-base font-semibold">รายการรอตรวจสอบ</h2>
+        <ul class="list rounded-box border border-base-300 bg-base-100 [&>li]:py-2">
+          <li v-for="item in work.registrations.value" :key="item.requestId" class="list-row grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div class="min-w-0"><strong class="block truncate"><template v-if="item.plate"><span data-queue-plate>{{ item.plate }}</span> <span class="font-normal text-base-content/80">{{ provinceLabel(item.provinceCode) || item.provinceCode }}</span></template><template v-else>คำขอ <span class="font-mono" :title="item.requestId">{{ shortId(item.requestId) }}</span></template></strong><p class="mt-0.5 text-sm text-base-content/80">ส่งเมื่อ {{ formatBangkokDateTime(item.submittedAt, '-') }} <span class="badge badge-ghost badge-sm">{{ waitingFor(item.submittedAt) }}</span> <span v-if="item.source === 'PUBLIC'" class="badge badge-info badge-sm" data-queue-public>ประชาชนยื่นเอง</span> <span v-if="item.possibleDuplicate" class="badge badge-warning badge-sm" data-queue-duplicate>อาจซ้ำ: มีทะเบียนนี้ในระบบแล้ว</span></p></div>
+            <button class="btn btn-sm" type="button" @click="openDetail(item)">ตรวจรายละเอียด</button>
+          </li>
+        </ul>
+        <PaginationControl class="mt-3" :page="work.page.value" :page-size="work.pageSize.value" :total-items="work.pagination.value.total" :disabled="work.phase.value === 'loading'" label="แบ่งหน้าคำขอลงทะเบียน" @update:page="work.changePage" @update:page-size="work.changePageSize" />
+      </section>
 
-        <section class="rounded-box border border-base-300 bg-base-100 p-3 sm:p-4 xl:max-h-[calc(100vh-13rem)] xl:overflow-y-auto" aria-labelledby="registration-detail-title">
+      <!-- owner 2026-12-03: the detail opens full screen over the list (EntityDrawer), not below it on a phone -->
+      <EntityDrawer :open="work.phase.value === 'loading-detail' || Boolean(work.selected.value)" :title="detailTitle" close-label="กลับไปรายการ" @close="closeDetail">
+        <section class="rounded-box border border-base-300 bg-base-100 p-3 sm:p-4" aria-labelledby="registration-detail-title">
+          <div v-if="work.actionPhase.value === 'uncertain'" class="alert alert-warning mb-3" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างบันทึก)</p><p class="text-sm">กด “ส่งการตัดสินใจเดิมซ้ำ” ได้อย่างปลอดภัย ถ้าบันทึกไปแล้ว ระบบจะคืนผลเดิม (รวม QR เดิม) และไม่สร้างซ้ำ ห้ามเปลี่ยนเป็นการตัดสินใจอื่น</p></div><button class="btn btn-sm" type="button" @click="work.resendDecision">ส่งการตัดสินใจเดิมซ้ำ ({{ work.lastDecision.value?.decision === 'APPROVE' ? 'อนุมัติ' : 'ปฏิเสธ' }})</button></div>
+          <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mb-3">บันทึกผลไม่สำเร็จ ({{ work.failure.value?.code }})</div>
           <div v-if="work.phase.value === 'loading-detail'" class="flex min-h-32 items-center justify-center" role="status"><span class="loading loading-spinner"></span><span class="sr-only">กำลังโหลดรายละเอียด</span></div>
-          <div v-else-if="!work.selected.value" class="grid min-h-32 place-items-center text-center text-base text-base-content/80"><p>เลือกรายการเพื่อดูข้อมูลและหลักฐานก่อนตัดสินใจ</p></div>
           <template v-else>
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div class="min-w-0">
@@ -140,7 +151,6 @@ async function confirmDecision() {
                 <h2 id="registration-detail-title" class="mt-0.5 text-lg font-semibold">{{ application.plate }} · <span :title="application.province">{{ provinceLabel(application.province) || application.province }}</span></h2>
                 <p class="mt-0.5 text-sm text-base-content/80">ส่งเมื่อ {{ formatBangkokDateTime(work.selected.value.submittedAt, '-') }}</p>
               </div>
-              <button class="btn btn-ghost btn-sm" type="button" @click="work.clearSelection">ปิดรายละเอียด</button>
             </div>
             <dl class="mt-3 grid gap-2 sm:grid-cols-2">
               <div><dt class="text-sm text-base-content/80">ยานพาหนะ</dt><dd class="font-medium">{{ labelOf('brands', application.brand) }} {{ application.model }} · {{ labelOf('colors', application.color) }}</dd></div>
@@ -193,11 +203,13 @@ async function confirmDecision() {
             <div class="sticky bottom-0 z-10 mt-3 flex flex-col-reverse gap-2 border-t border-base-300 bg-base-100 py-2 sm:static sm:flex-row sm:justify-end sm:border-0 sm:py-0"><label class="flex min-w-0 items-center gap-2 sm:mr-auto"><span class="label-text whitespace-nowrap text-sm">เหตุผลถ้าปฏิเสธ</span><select v-model="rejectReason" class="select select-bordered select-sm min-h-11 min-w-0" data-reject-reason><option value="">เลือกเหตุผล</option><option v-for="r in REJECT_REASONS" :key="r.code" :value="r.code">{{ r.label }}</option></select></label><button class="btn" type="button" :disabled="!rejectReason" @click="requestDecision('REJECT')">ปฏิเสธคำขอ</button><button class="btn btn-primary" type="button" :disabled="!canApprove" @click="requestDecision('APPROVE')">อนุมัติการลงทะเบียน</button></div>
           </template>
         </section>
-      </div>
+      </EntityDrawer>
     </template>
 
-    <div v-if="work.actionPhase.value === 'uncertain'" class="alert alert-warning mt-3" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างบันทึก)</p><p class="text-sm">กด “ส่งการตัดสินใจเดิมซ้ำ” ได้อย่างปลอดภัย ถ้าบันทึกไปแล้ว ระบบจะคืนผลเดิม (รวม QR เดิม) และไม่สร้างซ้ำ ห้ามเปลี่ยนเป็นการตัดสินใจอื่น</p></div><button class="btn btn-sm" type="button" @click="work.resendDecision">ส่งการตัดสินใจเดิมซ้ำ ({{ work.lastDecision.value?.decision === 'APPROVE' ? 'อนุมัติ' : 'ปฏิเสธ' }})</button></div>
-    <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mt-3">บันทึกผลไม่สำเร็จ ({{ work.failure.value?.code }})</div>
+    <template v-if="!work.selected.value">
+      <div v-if="work.actionPhase.value === 'uncertain'" class="alert alert-warning mt-3" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างบันทึก)</p><p class="text-sm">กด “ส่งการตัดสินใจเดิมซ้ำ” ได้อย่างปลอดภัย ถ้าบันทึกไปแล้ว ระบบจะคืนผลเดิม (รวม QR เดิม) และไม่สร้างซ้ำ ห้ามเปลี่ยนเป็นการตัดสินใจอื่น</p></div><button class="btn btn-sm" type="button" @click="work.resendDecision">ส่งการตัดสินใจเดิมซ้ำ ({{ work.lastDecision.value?.decision === 'APPROVE' ? 'อนุมัติ' : 'ปฏิเสธ' }})</button></div>
+      <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mt-3">บันทึกผลไม่สำเร็จ ({{ work.failure.value?.code }})</div>
+    </template>
   </PageTemplateComponent>
 
   <ConfirmDialog :open="Boolean(pendingDecision)" :title="pendingDecision?.decision === 'APPROVE' ? 'อนุมัติการลงทะเบียนหรือไม่' : 'ปฏิเสธคำขอหรือไม่'" :message="pendingDecision?.decision === 'APPROVE' ? 'ระบบจะสร้างข้อมูลยานพาหนะ ผู้ประสานงาน ภาพ และ QR จากคำขอนี้' : `เหตุผล: ${rejectReasonLabel(rejectReason)} — คำขอนี้จะถูกปฏิเสธและไม่สามารถอนุมัติซ้ำจากคิวเดิมได้`" :confirm-label="pendingDecision?.decision === 'APPROVE' ? 'ยืนยันการอนุมัติ' : 'ยืนยันการปฏิเสธ'" :busy="work.actionPhase.value === 'submitting'" @cancel="pendingDecision = null" @confirm="confirmDecision" />

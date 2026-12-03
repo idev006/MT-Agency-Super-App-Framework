@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { modeLabels } from '../domain/settings/system-mode.js'
 import { useSessionStore } from '../stores/session.js'
+const logo = `${import.meta.env.BASE_URL}police6-logo-sm.png` // the Police Region 6 badge (owner 2026-12-03)
 // Owner 2026-12-01 ("หน้าจอล็อกอินดูกระจอก" → design A "ทางการ"; then "คง DaisyUI theme ไว้"): the layout is fixed, the colours come
 // from the theme (the p6 theme by default). No theme picker here (it stays in the app header). Sign-in behaviour unchanged.
 const auth = useSessionStore()
@@ -20,7 +21,7 @@ onMounted(() => auth.loadSystemMode())
     <div class="mx-auto grid min-h-dvh max-w-6xl overflow-hidden bg-base-100 sm:min-h-[calc(100dvh-3rem)] sm:rounded-2xl sm:border sm:border-base-300 sm:shadow-xl lg:grid-cols-[1.05fr_.95fr]">
       <section class="signin-brand relative flex flex-col justify-between gap-6 overflow-hidden px-6 py-7 lg:p-12" aria-label="ศูนย์ประสานข้อมูลยานพาหนะ">
         <div class="relative z-10 flex items-center gap-3">
-          <span class="signin-seal" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v5.9c0 4.6 3.1 8.4 7.5 9.7 4.4-1.3 7.5-5.1 7.5-9.7V5.6z" /><path d="m8.6 12.1 2.4 2.4 4.6-4.8" stroke-linecap="round" /></svg></span>
+          <img class="signin-logo" :src="logo" alt="ตราตำรวจภูธรภาค 6" width="64" height="65" data-brand-logo />
           <span><strong class="block text-base tracking-wide signin-strong">ตำรวจภูธรภาค 6</strong><small class="signin-muted">P6 Vehicle Contact</small></span>
         </div>
         <div class="relative z-10 max-w-lg">
@@ -51,7 +52,7 @@ onMounted(() => auth.loadSystemMode())
 /* colours come from the theme (p6 by default: primary = navy, accent = gold), so the page follows the user's theme */
 .signin-brand { background: var(--color-neutral); color: color-mix(in oklab, var(--color-neutral-content) 82%, var(--color-neutral)); }
 .signin-brand::after { position: absolute; right: -6rem; bottom: -6rem; width: 22rem; height: 22rem; border: 1px solid color-mix(in oklab, var(--color-accent) 30%, transparent); border-radius: 999px; content: ""; }
-.signin-seal { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid color-mix(in oklab, var(--color-accent) 65%, transparent); border-radius: var(--radius-field, 0.5rem); color: var(--color-accent); }
+.signin-logo { width: 4rem; height: auto; flex-shrink: 0; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.35)); }
 .signin-strong { color: var(--color-neutral-content); }
 .signin-muted { color: color-mix(in oklab, var(--color-neutral-content) 72%, var(--color-neutral)); }
 .signin-rule { display: block; width: 3rem; height: 3px; margin: 1.25rem 0; background: var(--color-accent); }
