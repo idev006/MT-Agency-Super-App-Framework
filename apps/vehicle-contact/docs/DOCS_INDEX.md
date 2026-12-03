@@ -1,6 +1,6 @@
 # P6 Vehicle Contact — Docs Index
 
-**Document ID:** P6VC-DOCS-INDEX-001 | **Generated:** 2026-12-02 (Asia/Bangkok)
+**Document ID:** P6VC-DOCS-INDEX-001 | **Generated:** 2026-12-03 (Asia/Bangkok)
 **Purpose:** จุดเดียวที่บอกว่าเอกสารไหนคือ "ความจริงปัจจุบัน", เอกสารไหนเป็นหลักฐาน ณ วันที่, และเล่มไหนถูกแทนที่แล้ว — ลดความเสี่ยงเอกสารเก่าขัดกับสถานะจริง (handoff acceptance review PR #143)
 
 **กติกาการใช้ (ตาม [PROJECT_HANDOVER](PROJECT_HANDOVER.md) §2):** ลำดับความน่าเชื่อถือ = โค้ดจริงบน `main` + owner decision → `CURRENT_DELIVERY_STATUS.md` → แผนงาน → ADR/ข้อกำหนด → เอกสารหลักฐานตามวันที่. เอกสารหลักฐาน **พิสูจน์เฉพาะวันที่/ขอบเขตที่ระบุ**; ตัวเลขปัจจุบันชนะตัวเลขเก่าเสมอ
@@ -27,7 +27,8 @@
 | เอกสาร | หมวด | อัปเดต (git) | วันที่ในไฟล์ | สถานะ / หมายเหตุ |
 |---|---|---|---|---|
 | [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-02 | 2026-12-02 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
-| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-02 | 2026-12-02 |  |
+| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-02 | 2026-12-03 |  |
+| [GO_LIVE_CHECKLIST.md](GO_LIVE_CHECKLIST.md) — เช็กลิสต์ก่อนใช้งานจริง (Go-live) — P6 Vehicle Contact | Reference | 2026-12-02 | 2026-12-02 |  |
 | [LIFECYCLE_DESIGN_BRIEF_20261202.md](LIFECYCLE_DESIGN_BRIEF_20261202.md) — บรีฟ: วงจรชีวิตของคำขอ รถ และรูปภาพ (ยังไม่เขียนโค้ด) | Reference | 2026-12-02 | 2026-12-02 |  |
 | [MASTER_PLAN_20261202.md](MASTER_PLAN_20261202.md) — แผนดำเนินการทั้งหมด (ฉบับทบทวนแล้ว) — 2026-12-02 | Plan / process | 2026-12-02 | 2026-12-02 |  |
 | [PRINT_FILE_TEST_CASES.md](PRINT_FILE_TEST_CASES.md) — Test cases: preparing the print-shop file (QR stickers) | Engineering reference | 2026-12-02 | 2026-12-02 |  |
@@ -192,7 +193,6 @@
 | [SYSTEM_ANALYSIS_V2.md](SYSTEM_ANALYSIS_V2.md) — P6 Vehicle Contact — System Analysis & Design v2.0 | Reference | 2026-11-16 | 2026-10-31 |  |
 | [TEAM_UPSKILL_RESEARCH_2026-10-31.md](TEAM_UPSKILL_RESEARCH_2026-10-31.md) — MT Vehicle Contact — Team Upskill / Reskill Research | Engineering reference | 2026-11-16 | 2026-10-31 | **Research date:** 31 ตุลาคม 2569 |
 | [WORKFLOW_AND_MEDIA_PIPELINE.md](WORKFLOW_AND_MEDIA_PIPELINE.md) — MT Vehicle Contact v1.0 — Workflow & Photo Pipeline | Plan / process | 2026-11-16 | 2026-10-30 | PROPOSED / Implementation-ready design draft |
-| [GO_LIVE_CHECKLIST.md](GO_LIVE_CHECKLIST.md) — เช็กลิสต์ก่อนใช้งานจริง (Go-live) — P6 Vehicle Contact | Reference | — | 2026-12-02 |  |
 
 ## 3. กติกาความสด (freshness rules)
 

@@ -45,6 +45,10 @@ export function createMediaBridgeGateway({http, secret, idempotent = [], now = (
     // VC-ADR-068 B2: mail to the Apps Script owner only (the address never leaves Google)
     // to: the data owner's verified address (B3); empty → the Apps Script owner
     mailOwner: (subject, body, to = '') => call('mailOwner', to ? {subject, body, to} : {subject, body}),
-    mailStatus: () => call('mailStatus', {})
+    mailStatus: () => call('mailStatus', {}),
+    // VC-ADR-078: the nightly backup files in their own private Drive folder (never retried: a put may already exist)
+    backupPut: (name, base64) => call('backupPut', {name, base64}),
+    backupList: pageToken => call('backupList', pageToken ? {pageToken} : {}),
+    backupTrash: id => call('backupTrash', {id})
   });
 }
