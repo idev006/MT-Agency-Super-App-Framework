@@ -7,9 +7,9 @@ const SCHEMAS={
  'system.reset.execute':[{confirmation:'s',password:'s',planDigest:'s'},{keepUsers:'b',keepCampaigns:'b'}],
  // VC-ADR-068
  'system.mode':[{},{}],
- 'system.lifecycle.preview':[{kind:'s'},{}],
- 'system.lifecycle.requestCode':[{kind:'s',planDigest:'s',password:'x'},{}],
- 'system.lifecycle.start':[{kind:'s',planDigest:'s',confirmation:'s',code:'s'},{demoPassword:'x'}],
+ 'system.lifecycle.preview':[{kind:'s'},{setId:'s'}],
+ 'system.lifecycle.requestCode':[{kind:'s',planDigest:'s',password:'x'},{setId:'s'}],
+ 'system.lifecycle.start':[{kind:'s',planDigest:'s',confirmation:'s',code:'s'},{demoPassword:'x',setId:'s'}],
  'system.lifecycle.status':[{runId:'s'},{}],
  'system.ownerEmail.get':[{},{}],
  // VC-ADR-078 PR 3: the backup sets (data owner, read only)

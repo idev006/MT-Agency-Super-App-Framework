@@ -2,7 +2,9 @@
 // kinds, system modes, the typed phrases, the press limits (a setting the DATA OWNER alone may change, within safe ranges), the
 // e-mail code rules and the vc_settings keys the lifecycle uses. Pure: no store, no clock of its own.
 import {PHOTO_SLOTS} from './VehicleLifecycle.js';
-export const KINDS = Object.freeze(['DEMO', 'PRODUCTION']);
+// RESTORE (VC-ADR-078 PR 5, UC-ADMIN-10): the whole system back to one backup set — the same 4 confirmations and job
+export const KINDS = Object.freeze(['DEMO', 'PRODUCTION', 'RESTORE']);
+export const KIND_LABELS = Object.freeze({DEMO: 'Init สำหรับนำเสนอ', PRODUCTION: 'Init สำหรับใช้งานจริง', RESTORE: 'กู้ข้อมูลทั้งระบบจากชุดสำรอง'});
 export const MODES = Object.freeze(['PREPARED', 'DEMO', 'PRODUCTION']);
 
 export const KEYS = Object.freeze({
@@ -31,6 +33,8 @@ const H = 3600000, DAY = 24 * H, MIN = 60000;
 // data owner (system.config.update checks it), audited, each value inside a SAFE range — a stolen admin account cannot make
 // presses free (real use keeps ≥ 10 minutes between presses; every press still needs the 4 confirmations).
 export const LIMITS_KEY = 'lifecycle_limits';
+// a whole-system restore: at most 3 a day, 10 minutes apart (fixed; the pre-restore set of each one stays in Drive)
+const RESTORE_LIMITS = Object.freeze({perDay: 3, gapMs: 10 * 60000});
 export const LIMIT_RANGES = Object.freeze({demoPerDay: [1, 10], demoGapMinutes: [1, 1440], productionPerDay: [1, 3], realUseGapMinutes: [10, 4320]});
 export const LIMIT_DEFAULTS = Object.freeze({demoPerDay: 3, demoGapMinutes: 10, productionPerDay: 1, realUseGapMinutes: 60});
 // admin input → limits (strict: exactly these keys, whole numbers in range)
@@ -44,7 +48,7 @@ export function parseLimits(value) {
 // stored row → limits; missing or unreadable → the defaults
 export function readLimits(row) { try { return parseLimits(JSON.parse(row && row.value || 'null')); } catch { return LIMIT_DEFAULTS; } }
 export const limitsFrom = l => Object.freeze({DEMO: {perDay: l.demoPerDay, gapMs: l.demoGapMinutes * MIN},
-  PRODUCTION: {perDay: l.productionPerDay, gapMs: 0}, productionModeGapMs: l.realUseGapMinutes * MIN});
+  PRODUCTION: {perDay: l.productionPerDay, gapMs: 0}, RESTORE: RESTORE_LIMITS, productionModeGapMs: l.realUseGapMinutes * MIN});
 export const LIMITS = limitsFrom(LIMIT_DEFAULTS);
 
 // the demo set UC-ADMIN-06 inserts (built in B4; the preview shows these numbers)
@@ -52,6 +56,7 @@ export const DEMO_SET = Object.freeze({organizations: 3, accounts: 6, vehicles: 
   photos: PHOTO_SLOTS.length}); // photos per vehicle: every slot (the demo set uploads all of them)
 
 export function phraseFor(kind, mode) {
+  if (kind === 'RESTORE') return 'กู้ข้อมูลทั้งระบบ';
   if (mode === 'PRODUCTION') return 'ลบข้อมูลจริงทั้งหมด';
   return kind === 'DEMO' ? 'เตรียมข้อมูลนำเสนอ' : 'เริ่มใช้งานจริง';
 }

@@ -121,6 +121,16 @@ export function createFirestoreStoreAsync({gateway, clientIp = () => ''}) {
       await commit(writes);
       return true;
     }
+    // VC-ADR-078 PR 5 (whole-system restore job) ONLY: rows of ONE table put back exactly as in the set (put) or removed
+    // (drop), in commits of at most 400; not atomic across commits — the job backs everything up first and counts after.
+    async function restoreTable(name, puts, drops) {
+      if (!fast) throw new Error('SEQUENCE_NOT_SUPPORTED');
+      columns(name);
+      const writes = [...puts.map(r => ({type: 'put', coll: name, id: r.id, fields: r.fields})), ...drops.map(id => ({type: 'drop', coll: name, id}))];
+      if (writes.some(w => typeof w.id !== 'string' || !w.id)) throw new Error('INVALID_WRITE');
+      for (let i = 0; i < writes.length; i += 400) await commit(writes.slice(i, i + 400));
+      return writes.length;
+    }
     async function patch(name, filter, fields) {
       const cols = columns(name);
       if (!fields || !Object.keys(fields).length || Object.keys(fields).some(k => !cols.some(c => c.name === k))) throw new Error('INVALID_PATCH');
@@ -136,7 +146,7 @@ export function createFirestoreStoreAsync({gateway, clientIp = () => ''}) {
       if (typeof gw.runTransaction !== 'function') throw new Error('SEQUENCE_NOT_SUPPORTED');
       return gw.runTransaction(tx => fn(build(tx)));
     }
-    return Object.freeze({one, list, listNewest, count, insert, update, remove, withLock, sequence, readMany, patch, writeMany, scanRaw, readRaw, restoreRaw, supportsTtl: true});
+    return Object.freeze({one, list, listNewest, count, insert, update, remove, withLock, sequence, readMany, patch, writeMany, scanRaw, readRaw, restoreRaw, restoreTable, supportsTtl: true});
   }
   return build(gateway);
 }

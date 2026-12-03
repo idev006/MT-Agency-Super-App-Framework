@@ -19,6 +19,22 @@ export const backupDate = nowMs => new Date(nowMs + 7 * 3600000).toISOString().s
 export const partName = (date, table, n) => `p6vc-${date}-${table}-${String(n).padStart(2, '0')}.jsonl`;
 export const manifestName = date => `p6vc-${date}-manifest.json`;
 export const dateOf = name => (/^p6vc-([0-9]{8})-/.exec(String(name)) || [])[1] || null;
+// VC-ADR-078 PR 5 (owner 2026-12-03 "อนุมัติตามแนะนำ"): before a whole-system restore the job writes the data as it is into a
+// set of the same format named YYYYMMDDTHHMM (Bangkok) — a "pre-restore" set. dateOf above ignores it (nightly retention
+// never counts it); it can be checked and restored like a nightly set (= the undo of a restore).
+export const SET_ID = /^[0-9]{8}(T[0-9]{4})?$/;
+export const isSetId = s => typeof s === 'string' && SET_ID.test(s);
+export const isPreSet = s => isSetId(s) && s.length > 8;
+export const preSetId = nowMs => new Date(nowMs + 7 * 3600000).toISOString().slice(0, 16).replace(/[-:]/g, '');
+export const setOf = name => (/^p6vc-([0-9]{8}(?:T[0-9]{4})?)-/.exec(String(name)) || [])[1] || null;
+export const BACKUP_KEEP_PRE_SETS = 5;
+// the pre-restore sets beyond the newest `keep` complete ones (with their files) → the Drive trash
+export function preFilesToTrash(files, keep = BACKUP_KEEP_PRE_SETS) {
+  const complete = [...new Set(files.filter(f => isPreSet(setOf(f.name)) && f.name === manifestName(setOf(f.name))).map(f => setOf(f.name)))].sort().reverse();
+  if (complete.length <= keep) return [];
+  const oldestKept = complete[keep - 1];
+  return files.filter(f => isPreSet(setOf(f.name)) && setOf(f.name) < oldestKept);
+}
 
 // one line = one row: {"id":"<document id>","data":{...every stored field...}}; a Firestore timestamp → {"$date":"<ISO>"};
 // any other non-JSON value (bytes, geo point, reference, NaN) refuses the whole set — never a silent conversion
@@ -72,13 +88,14 @@ export function textFromBase64(base64) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new TextDecoder('utf-8', {fatal: true}).decode(bytes);
 }
-// PR 3: the backup folder's files ([{id, name, size}]) → one row per night, newest first (complete = its manifest exists)
+// PR 3: the backup folder's files ([{id, name, size}]) → one row per set, newest first (complete = its manifest exists);
+// PR 5: a pre-restore set too (pre: true; its date field is the set id YYYYMMDDTHHMM)
 export function summarizeSets(files) {
   const by = new Map();
   for (const f of files) {
-    const date = dateOf(f.name);
+    const date = setOf(f.name);
     if (!date) continue;
-    const s = by.get(date) || {date, complete: false, files: 0, bytes: 0};
+    const s = by.get(date) || {date, pre: isPreSet(date), complete: false, files: 0, bytes: 0};
     s.files++; s.bytes += Number(f.size) || 0;
     if (f.name === manifestName(date)) s.complete = true;
     by.set(date, s);

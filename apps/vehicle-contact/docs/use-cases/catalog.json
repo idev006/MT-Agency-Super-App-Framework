@@ -1003,7 +1003,7 @@
         "vc_vehicle_photos",
         "vc_vehicles"
       ],
-      "notes": "VC-ADR-078 PR 3 (brief v2 diagram 2). Restoring selected rows is UC-ADMIN-09 (PR 4); the full restore job (PR 5) is not built.",
+      "notes": "VC-ADR-078 PR 3 (brief v2 diagram 2). Restoring selected rows is UC-ADMIN-09 (PR 4); the whole-system restore is UC-ADMIN-10 (PR 5).",
       "kind": "API_AND_SCREEN_BUILT",
       "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
@@ -1065,6 +1065,59 @@
       ],
       "testSources": [
         "backend/core/tests/backup-restore.test.mjs"
+      ]
+    },
+    {
+      "id": "UC-ADMIN-10",
+      "title": "Restore the whole system from a backup set",
+      "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
+      "ops": [],
+      "jobs": [
+        "system-lifecycle"
+      ],
+      "tests": [
+        "RA-01",
+        "RA-02",
+        "RA-03",
+        "RA-04",
+        "RA-05",
+        "RA-06",
+        "RA-07",
+        "RA-08"
+      ],
+      "pre": "The session user is the data owner; a complete set (nightly YYYYMMDD or pre-restore YYYYMMDDTHHMM) whose every file checks out against its manifest; press limits (3 a day, 10 minutes apart); the 4 confirmations of UC-ADMIN-06 with kind RESTORE (plan, password, e-mail code bound to the set and digest, phrase).",
+      "success": "Every restorable table equals the set: rows gone since come back, changed rows overwritten, rows created after the set DELETED; the data owner's own account rows and the lifecycle / owner e-mail / limits / init-marker settings kept as now; a table not in the set left as it is. Before writing: every other session revoked and the data as it is written to a pre-restore Drive set (newest 5 kept; restoring it = undo). Then each table counted, a history row, vc_change_audit BACKUP_RESTORE_ALL, an e-mail.",
+      "failure": "FORBIDDEN / LIFECYCLE_NOT_CONFIGURED; INVALID_REQUEST (bad set id); BACKUP_SET_INCOMPLETE / BACKUP_MANIFEST_INVALID / BACKUP_TABLE_TOO_LARGE / BACKUP_SET_NOT_VERIFIED; RESTORE_TOO_LARGE; as UC-ADMIN-06 for the confirmations. Job: PLAN_STALE or a bad file at CHECK (nothing written); backup failure at BACKUP (no table written); COUNT_MISMATCH at WRITE (undo with the pre-restore set).",
+      "tables": [
+        "vc_campaigns",
+        "vc_change_requests",
+        "vc_organizations",
+        "vc_qr_tokens",
+        "vc_reference_values",
+        "vc_registration_requests",
+        "vc_settings",
+        "vc_user_identities",
+        "vc_user_permissions",
+        "vc_user_roles",
+        "vc_users",
+        "vc_vehicle_contacts",
+        "vc_vehicle_photos",
+        "vc_vehicles",
+        "vc_change_audit",
+        "vc_sessions"
+      ],
+      "notes": "VC-ADR-078 PR 5 (owner 2026-12-03 \"อนุมัติตามแนะนำ\"). History tables (vc_change_audit, vc_lookup_audit, vc_operation_journal, vc_retention_jobs, vc_security_events) are never rewritten; photo FILES are not restored. The screen is PR 5b.",
+      "kind": "JOB_BUILT_SCREEN_PENDING",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
+      "source": [
+        "backend/core/src/use-cases/restore-all.mjs",
+        "backend/core/src/use-cases/restore-all-job.mjs",
+        "backend/core/src/use-cases/backup-writer.mjs",
+        "backend/core/src/use-cases/system-lifecycle.mjs"
+      ],
+      "testSources": [
+        "backend/core/tests/restore-all.test.mjs"
       ]
     },
     {

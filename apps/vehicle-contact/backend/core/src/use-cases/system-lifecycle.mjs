@@ -8,11 +8,13 @@
 //                                        the new address; both notified; audited) — owner 2026-11-30 "อนุมัติ"
 // Only the data owner (P6VC_DATA_OWNER_USER_ID, not a role) passes; nothing is deleted here — the job does that (B4) and
 // acts only on the work order written by start. The keep rule is system-init's keepPlanFrom / goes (one rule).
-import {DEMO_PASSWORD_MIN, CODE_DIGITS, CODE_TRIES, CODE_TTL_MS, DEMO_SET, HISTORY_MAX, KEYS, KINDS, LOCK_TTL_MS, RUN_DROPS_KEYS,
+import {KIND_LABELS, DEMO_PASSWORD_MIN, CODE_DIGITS, CODE_TRIES, CODE_TTL_MS, DEMO_SET, HISTORY_MAX, KEYS, KINDS, LOCK_TTL_MS, RUN_DROPS_KEYS,
   TICKET_TTL_MS, TRANSIENT_KEYS, LIMITS_KEY, limitsFrom, readLimits, modeOf, normalizeEmail, phraseFor, pressAllowed, readJson, sendsLeft, validEmail}
   from '../lib/domain/policies/LifecyclePolicy.js';
 import {maskEmail} from '../lib/infrastructure/media/OwnerMail.js';
 import {INIT_MARKER_KEY, SMALL_LIMIT, countToDelete, keepPlanFrom} from './system-init.mjs';
+import {isSetId} from '../lib/domain/policies/BackupPolicy.js';
+import {planView, restoreAllPlan} from './restore-all.mjs';
 
 export const settingRow = (key, value, now, by) => ({key, value: JSON.stringify(value), updated_by: by, updated_at: now});
 export async function putSetting(store, key, value, now, by) {
@@ -77,34 +79,59 @@ export async function lifecyclePlan(kind, me, ctx) {
   return {plan, mode, history, get, limits, digest: sha256(JSON.stringify({kind, mode, keep: keep.digest}))};
 }
 
-export async function lifecyclePreview(p, actor, ctx) {
-  const me = owner(actor, ctx), kind = kindOf(p);
-  const {plan, mode, history, get, digest, limits} = await lifecyclePlan(kind, me, ctx);
+// RESTORE (VC-ADR-078 PR 5): the settings rows the dialog needs, without the Init plan; the plan itself only when asked —
+// requestCode and start bind the code and the work order to the digest the owner saw, and the job plans again and refuses
+// anything that differs (PLAN_STALE) before a row is written
+async function restoreState(p, me, ctx, fresh) {
+  const setId = String(p.setId || '');
+  if (!isSetId(setId)) throw new Error('INVALID_REQUEST');
+  const settings = await ctx.store.list('vc_settings', {}, SMALL_LIMIT);
+  const get = key => settings.find(s => s.key === key) || null;
+  const base = {setId, mode: modeOf(get(KEYS.mode)), history: readJson(get(KEYS.history), []), get, limits: readLimits(get(LIMITS_KEY))};
+  if (!fresh) return {...base, digest: /^[0-9a-f]{64}$/.test(String(p.planDigest || '')) ? String(p.planDigest) : ''};
+  const plan = await restoreAllPlan(ctx, setId, me);
+  return {...base, restore: plan, digest: plan.digest};
+}
+const planOf = (kind, p, me, ctx) => (kind === 'RESTORE' ? restoreState(p, me, ctx, false) : lifecyclePlan(kind, me, ctx));
+const purposeOf = (kind, setId, digest) => kind + '|' + (kind === 'RESTORE' ? setId + '|' : '') + digest;
+
+async function pressView(kind, me, ctx, {mode, history, get, limits}) {
   const nowMs = Date.parse(ctx.now()), press = pressAllowed({history, kind, mode, nowMs, limits: limitsFrom(limits)});
-  const toDelete = await countToDelete(ctx.store, plan);
   const ownSessions = (await ctx.store.list('vc_sessions', {user_id: me}, SMALL_LIMIT)).filter(s => s.status === 'ACTIVE').length;
   const usersOnline = Math.max(0, (await ctx.store.count('vc_sessions', {status: 'ACTIVE'})) - ownSessions);
   const run = readJson(get(KEYS.run), null);
-  return {kind, mode, phrase: phraseFor(kind, mode), planDigest: digest, toDelete, deleteTotal: Object.values(toDelete).reduce((s, n) => s + n, 0),
-    keptOrganizations: plan.report.keptOrganizations, deletedOrganizations: plan.report.deletedOrganizations, warnings: plan.report.warnings,
-    demoSet: kind === 'DEMO' ? DEMO_SET : null, backup: mode === 'PRODUCTION', keepAudit: plan.keepAudit, usersOnline,
-    allowed: press.allowed, nextAllowedAt: press.nextAllowedAt, limits, maskedEmail: maskOrOwner(readJson(get(KEYS.ownerEmail), '')),
+  return {kind, mode, phrase: phraseFor(kind, mode), usersOnline, allowed: press.allowed, nextAllowedAt: press.nextAllowedAt, limits,
+    maskedEmail: maskOrOwner(readJson(get(KEYS.ownerEmail), '')),
     running: Boolean(run && ['QUEUED', 'RUNNING'].includes(run.status) && Date.parse(ctx.now()) - Date.parse(run.startedAt) < LOCK_TTL_MS)};
+}
+
+export async function lifecyclePreview(p, actor, ctx) {
+  const me = owner(actor, ctx), kind = kindOf(p);
+  if (kind === 'RESTORE') {
+    const state = await restoreState(p, me, ctx, true);
+    return {...await pressView(kind, me, ctx, state), ...planView(state.restore), backup: true};
+  }
+  const {plan, mode, history, get, digest, limits} = await lifecyclePlan(kind, me, ctx);
+  const toDelete = await countToDelete(ctx.store, plan);
+  return {...await pressView(kind, me, ctx, {mode, history, get, limits}), planDigest: digest, toDelete,
+    deleteTotal: Object.values(toDelete).reduce((s, n) => s + n, 0),
+    keptOrganizations: plan.report.keptOrganizations, deletedOrganizations: plan.report.deletedOrganizations, warnings: plan.report.warnings,
+    demoSet: kind === 'DEMO' ? DEMO_SET : null, backup: mode === 'PRODUCTION', keepAudit: plan.keepAudit};
 }
 const maskOrOwner = address => address ? maskEmail(address) : 'Gmail ของเจ้าของ Apps Script';
 
 export async function lifecycleRequestCode(p, actor, ctx) {
   const me = owner(actor, ctx), kind = kindOf(p);
   await checkPassword(actor, p.password, ctx);
-  const {mode, history, get, digest, limits} = await lifecyclePlan(kind, me, ctx);
-  if (String(p.planDigest || '') !== digest) throw new Error('LIFECYCLE_PLAN_STALE');
+  const {mode, history, get, digest, limits, setId} = await planOf(kind, p, me, ctx);
+  if (!digest || String(p.planDigest || '') !== digest) throw new Error('LIFECYCLE_PLAN_STALE');
   const nowMs = Date.parse(ctx.now());
   if (!pressAllowed({history, kind, mode, nowMs, limits: limitsFrom(limits)}).allowed) throw new Error('LIFECYCLE_RATE_LIMIT');
   await takeSend(ctx, get(KEYS.sends), nowMs);
   const code = newCode(ctx), expiresAt = new Date(nowMs + CODE_TTL_MS).toISOString(), to = readJson(get(KEYS.ownerEmail), '');
-  await putSetting(ctx.store, KEYS.code, {hash: codeHash(ctx, kind + '|' + digest, code), kind, planDigest: digest, expiresAt, tries: 0}, ctx.now(), me);
-  const sent = await mail(ctx, to, 'P6VC รหัสยืนยัน ' + (kind === 'DEMO' ? 'Init สำหรับนำเสนอ' : 'Init สำหรับใช้งานจริง'),
-    `รหัสยืนยัน: ${code}\nใช้ได้ 10 นาที ครั้งเดียว\nงาน: ${kind === 'DEMO' ? 'Init สำหรับนำเสนอ' : 'Init สำหรับใช้งานจริง'} (สถานะระบบตอนนี้: ${mode})\n` +
+  await putSetting(ctx.store, KEYS.code, {hash: codeHash(ctx, purposeOf(kind, setId, digest), code), kind, ...(setId ? {setId} : {}), planDigest: digest, expiresAt, tries: 0}, ctx.now(), me);
+  const sent = await mail(ctx, to, 'P6VC รหัสยืนยัน ' + KIND_LABELS[kind],
+    `รหัสยืนยัน: ${code}\nใช้ได้ 10 นาที ครั้งเดียว\nงาน: ${KIND_LABELS[kind]}${setId ? ' ชุด ' + setId : ''} (สถานะระบบตอนนี้: ${mode})\n` +
     'ถ้าคุณไม่ได้ขอรหัสนี้ ให้เปลี่ยนรหัสผ่านทันที และอย่าบอกรหัสนี้กับใคร');
   return {expiresAt, maskedEmail: sent && sent.to ? sent.to : maskOrOwner(to)};
 }
@@ -126,31 +153,31 @@ async function consumeCode(ctx, me, row, purpose, code) {
 export async function lifecycleStart(p, actor, ctx) {
   const me = owner(actor, ctx), kind = kindOf(p);
   if (!ctx.lifecycleRunner || typeof ctx.lifecycleRunner.run !== 'function') throw new Error('LIFECYCLE_RUNNER_NOT_CONFIGURED'); // before the code is used
-  const {mode, history, get, digest, limits} = await lifecyclePlan(kind, me, ctx);
+  const {mode, history, get, digest, limits, setId} = await planOf(kind, p, me, ctx);
   const nowMs = Date.parse(ctx.now());
   if (String(p.confirmation || '') !== phraseFor(kind, mode)) throw new Error('LIFECYCLE_CONFIRMATION_INVALID');
   if (!pressAllowed({history, kind, mode, nowMs, limits: limitsFrom(limits)}).allowed) throw new Error('LIFECYCLE_RATE_LIMIT');
-  if (String(p.planDigest || '') !== digest) throw new Error('LIFECYCLE_PLAN_STALE');
+  if (!digest || String(p.planDigest || '') !== digest) throw new Error('LIFECYCLE_PLAN_STALE');
   const run = readJson(get(KEYS.run), null);
   if (run && ['QUEUED', 'RUNNING'].includes(run.status) && nowMs - Date.parse(run.startedAt) < LOCK_TTL_MS) throw new Error('LIFECYCLE_IN_PROGRESS');
   if (kind === 'DEMO' && String(p.demoPassword || '').length < DEMO_PASSWORD_MIN) throw new Error('DEMO_PASSWORD_INVALID');
   const codeRow = get(KEYS.code);
-  const c = await consumeCode(ctx, me, codeRow || {key: KEYS.code}, kind + '|' + digest, p.code);
-  if (c.kind !== kind || c.planDigest !== digest) throw new Error('LIFECYCLE_CODE_INVALID');
+  const c = await consumeCode(ctx, me, codeRow || {key: KEYS.code}, purposeOf(kind, setId, digest), p.code);
+  if (c.kind !== kind || c.planDigest !== digest || (setId && c.setId !== setId)) throw new Error('LIFECYCLE_CODE_INVALID');
   const runId = ctx.id(), at = ctx.now();
   const demoPasswordHash = kind === 'DEMO' ? await ctx.passwords.hash(String(p.demoPassword)) : '';
-  await putSetting(ctx.store, KEYS.ticket, {runId, kind, mode, planDigest: digest, keepDigest: digest, adminUserId: me, demoPasswordHash,
+  await putSetting(ctx.store, KEYS.ticket, {runId, kind, ...(setId ? {setId} : {}), mode, planDigest: digest, keepDigest: digest, adminUserId: me, demoPasswordHash,
     createdAt: at, expiresAt: new Date(nowMs + TICKET_TTL_MS).toISOString(), used: false}, at, me);
   await dropSetting(ctx.store, KEYS.code);
-  await putSetting(ctx.store, KEYS.run, {runId, kind, status: 'QUEUED', phase: 'QUEUED', startedAt: at, counts: {}, backupUri: ''}, at, me);
-  await putSetting(ctx.store, KEYS.history, [...history, {runId, kind, at, actorId: me, mode, result: 'STARTED'}].slice(-HISTORY_MAX), at, me);
-  await audit(ctx, me, 'LIFECYCLE_STARTED', `LIFECYCLE_STARTED kind=${kind} mode=${mode} run=${runId.slice(0, 12)}`);
+  await putSetting(ctx.store, KEYS.run, {runId, kind, ...(setId ? {setId} : {}), status: 'QUEUED', phase: 'QUEUED', startedAt: at, counts: {}, backupUri: ''}, at, me);
+  await putSetting(ctx.store, KEYS.history, [...history, {runId, kind, ...(setId ? {setId} : {}), at, actorId: me, mode, result: 'STARTED'}].slice(-HISTORY_MAX), at, me);
+  await audit(ctx, me, 'LIFECYCLE_STARTED', `LIFECYCLE_STARTED kind=${kind}${setId ? ' set=' + setId : ''} mode=${mode} run=${runId.slice(0, 12)}`);
   try { await ctx.lifecycleRunner.run(runId); }
   catch {
     await putSetting(ctx.store, KEYS.run, {runId, kind, status: 'FAILED', phase: 'NOT_STARTED', startedAt: at, counts: {}, backupUri: '', error: 'RUNNER_FAILED'}, ctx.now(), me);
     throw new Error('LIFECYCLE_RUNNER_FAILED');
   }
-  try { await mail(ctx, readJson(get(KEYS.ownerEmail), ''), 'P6VC เริ่มงาน ' + kind, `เริ่มงาน ${kind === 'DEMO' ? 'Init สำหรับนำเสนอ' : 'Init สำหรับใช้งานจริง'} แล้ว\nจะแจ้งอีกครั้งเมื่อเสร็จ`); }
+  try { await mail(ctx, readJson(get(KEYS.ownerEmail), ''), 'P6VC เริ่มงาน ' + kind, `เริ่มงาน ${KIND_LABELS[kind]}${setId ? ' ชุด ' + setId : ''} แล้ว\nจะแจ้งอีกครั้งเมื่อเสร็จ`); }
   catch { /* the run started; the "done" mail still follows */ }
   return {runId};
 }
@@ -159,8 +186,8 @@ export async function lifecycleStatus(p, actor, ctx) {
   owner(actor, ctx);
   const run = readJson(await ctx.store.one('vc_settings', {key: KEYS.run}), null);
   if (!run || String(run.runId) !== String(p.runId || '')) throw new Error('NOT_FOUND');
-  const {runId, kind, status, phase, counts = {}, backupUri = '', startedAt = '', finishedAt = '', demoAccounts = []} = run;
-  return {runId, kind, status, phase, counts, backupUri, startedAt, finishedAt, demoAccounts};
+  const {runId, kind, status, phase, counts = {}, backupUri = '', startedAt = '', finishedAt = '', demoAccounts = [], setId = '', error = ''} = run;
+  return {runId, kind, status, phase, counts, backupUri, startedAt, finishedAt, demoAccounts, setId, error};
 }
 
 // ---- the address the codes go to

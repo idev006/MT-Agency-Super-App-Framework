@@ -46,7 +46,9 @@ export function createSdkGateway({db}) {
         const data = toFirestore(w.fields);
         for (const k of w.remove || []) data[k] = FieldValue.delete();
         batch.update(ref, data, {lastUpdateTime: timestampOf(w.ifUpdateTime)});
-      } else throw new Error('INVALID_WRITE');
+      } else if (w.type === 'put') batch.set(ref, toFirestore(w.fields));  // VC-ADR-078 PR 5: the whole-system restore — the row as in the set
+      else if (w.type === 'drop') batch.delete(ref);                           // PR 5: gone whether or not it is still there
+      else throw new Error('INVALID_WRITE');
     }
     await batch.commit().catch(e => { throw mapError(e); });
     return true;

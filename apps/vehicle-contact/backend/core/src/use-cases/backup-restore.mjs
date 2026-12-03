@@ -6,7 +6,7 @@
 //                                 password → ONE atomic Firestore commit: the rows + one vc_change_audit row per written row
 // A restore never deletes a row; it only writes rows from a set whose files checked out (sha256 + rows = the manifest).
 // The answers hold table names, ids and counts — never a row's content.
-import {encodeLine} from '../lib/domain/policies/BackupPolicy.js';
+import {encodeLine, isSetId} from '../lib/domain/policies/BackupPolicy.js';
 import {RESTORE_TABLES, RESTORE_LINKED, RESTORE_KEYS, RESTORE_MAX_IDS, RESTORE_MAX_WRITES, restoreAction, removedFields, planText}
   from '../lib/domain/policies/BackupRestorePolicy.js';
 import {DATABASE_SCHEMA} from '../lib/domain/ports/SchemaRepository.js';
@@ -19,7 +19,7 @@ const pkOf = table => DATABASE_SCHEMA.tables[table].columns.find(c => c.key === 
 function input(p) {
   const date = String(p.date || ''), table = String(p.table || '');
   const ids = Array.isArray(p.ids) ? p.ids : [];
-  if (!/^[0-9]{8}$/.test(date) || !RESTORE_TABLES.includes(table)) fail('INVALID_REQUEST');
+  if (!isSetId(date) || !RESTORE_TABLES.includes(table)) fail('INVALID_REQUEST');
   if (!ids.length || ids.length > RESTORE_MAX_IDS || ids.some(id => typeof id !== 'string' || !id || id.length > 256) || new Set(ids).size !== ids.length)
     fail('INVALID_REQUEST');
   return {date, table, ids};

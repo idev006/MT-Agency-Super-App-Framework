@@ -2,24 +2,17 @@
 // READ ONLY. system.backup.list = the sets in the Drive backup folder; system.backup.compare = one table of one set: every
 // file checked against its manifest (size + sha256 + rows, every line decodable = the restore drill, go-live B2), then
 // compared row by row with the table now. The answer holds counts and document ids only — never a row's content.
-import {BACKUP_TABLES, BACKUP_KEEP_SETS, BACKUP_FORMAT, BACKUP_PAGE, manifestName, encodeLine, decodeLine, textFromBase64, summarizeSets}
+import {BACKUP_TABLES, BACKUP_KEEP_SETS, BACKUP_FORMAT, BACKUP_PAGE, manifestName, encodeLine, decodeLine, textFromBase64, summarizeSets, isSetId}
   from '../lib/domain/policies/BackupPolicy.js';
 import {RESTORE_TABLES} from '../lib/domain/policies/BackupRestorePolicy.js';
 import {owner} from './system-lifecycle.mjs';
+import {listBackupFiles} from './backup-writer.mjs';
 
 const SAMPLE = 20;              // ids shown per kind of difference
 const MAX_ROWS = 20000;         // a larger table is not compared in one request (Firestore free reads)
 const fail = code => { throw new Error(code); };
 
-async function listFiles(media) {
-  if (!media || typeof media.backupList !== 'function') fail('BACKUP_NOT_CONFIGURED');
-  const files = [];
-  for (let token = null, first = true; first || token; first = false) {
-    const page = await media.backupList(token);
-    files.push(...page.files); token = page.nextPageToken;
-  }
-  return files;
-}
+const listFiles = listBackupFiles;
 const readText = async (media, file) => textFromBase64((await media.backupRead(file.id)).base64);
 
 export async function backupList(_p, actor, ctx) {
@@ -30,12 +23,14 @@ export async function backupList(_p, actor, ctx) {
 
 // one table of one set, checked: every file exactly as the manifest says, each line a row. Shared with the restore
 // (backup-restore.mjs), which uses a table's rows only when the check found no problem. rows: id → {fields, line}
-export async function loadTableSet(ctx, date, table, files = null) {
+// manifests: optional Map file id → parsed manifest, shared by the calls of one request (PR 5 reads every table)
+export async function loadTableSet(ctx, date, table, files = null, manifests = null) {
   const byName = new Map((files || await listFiles(ctx.media)).map(f => [f.name, f]));
   const mf = byName.get(manifestName(date));
   if (!mf) fail('BACKUP_SET_INCOMPLETE'); // no manifest = the night did not finish: never used
   let manifest;
-  try { manifest = JSON.parse(await readText(ctx.media, mf)); } catch { fail('BACKUP_MANIFEST_INVALID'); }
+  try { manifest = manifests && manifests.has(mf.id) ? manifests.get(mf.id) : JSON.parse(await readText(ctx.media, mf)); } catch { fail('BACKUP_MANIFEST_INVALID'); }
+  if (manifests) manifests.set(mf.id, manifest);
   if (!manifest || manifest.format !== BACKUP_FORMAT || !manifest.tables || typeof manifest.tables !== 'object') fail('BACKUP_MANIFEST_INVALID');
   const entry = manifest.tables[table];
   if (entry === undefined) fail('BACKUP_TABLE_NOT_IN_SET'); // G1: a table added to the schema after this night
@@ -64,7 +59,7 @@ export {listFiles};
 export async function backupCompare(p, actor, ctx) {
   owner(actor, ctx);
   const date = String(p.date || ''), table = String(p.table || '');
-  if (!/^[0-9]{8}$/.test(date) || !BACKUP_TABLES.includes(table)) fail('INVALID_REQUEST');
+  if (!isSetId(date) || !BACKUP_TABLES.includes(table)) fail('INVALID_REQUEST');
   // 1. the drill
   const {manifest, entry, problems, verified, rows} = await loadTableSet(ctx, date, table);
   const backup = new Map([...rows].map(([id, r]) => [id, r.line]));

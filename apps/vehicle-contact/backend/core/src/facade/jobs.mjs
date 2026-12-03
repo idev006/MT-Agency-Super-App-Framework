@@ -31,7 +31,8 @@ export async function runLifecycleWithFacade({store, media, lifecycle}) {
     issued.push(sha256(sessionToken));
     return sessionToken;
   };
-  try { return await runLifecycleJob({store, media, exporter, runId, now, id, sha256, passwords, deriveSecret, photos, call, issueToken}); }
+  try { return await runLifecycleJob({store, media, exporter, runId, now, id, sha256, passwords, deriveSecret, photos, call, issueToken,
+    codec: BACKUP_CODEC, backendVersion: systemHealth().backendVersion}); } // codec + version: the RESTORE run's pre-restore set
   finally {
     for (const digest of issued) {
       const s = await store.one('vc_sessions', {token_digest: digest}).catch(() => null);
