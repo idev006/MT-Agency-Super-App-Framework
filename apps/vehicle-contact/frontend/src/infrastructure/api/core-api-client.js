@@ -48,7 +48,8 @@ export class CoreApiClient {
     }
   }
 
-  async callOnce(operation, payload = {}, { sessionToken, signal } = {}) {
+  // timeoutMs: one call may wait longer than the default (the whole-system restore plan reads every backup file)
+  async callOnce(operation, payload = {}, { sessionToken, signal, timeoutMs = this.timeoutMs } = {}) {
     if (!isValidApiEndpoint(this.endpoint)) {
       throw new CoreApiError('URL ของ API endpoint ไม่ถูกต้อง', { code: 'INVALID_ENDPOINT' })
     }
@@ -60,7 +61,7 @@ export class CoreApiClient {
 
     const requestId = globalThis.crypto?.randomUUID?.() || `web-${Date.now()}`
     const timeoutController = new AbortController()
-    const timer = setTimeout(() => timeoutController.abort('timeout'), this.timeoutMs)
+    const timer = setTimeout(() => timeoutController.abort('timeout'), timeoutMs)
     const abortFromCaller = () => timeoutController.abort(signal?.reason)
     signal?.addEventListener('abort', abortFromCaller, { once: true })
 

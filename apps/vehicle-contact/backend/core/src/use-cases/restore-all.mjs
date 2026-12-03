@@ -15,6 +15,7 @@ import {loadTableSet} from './backup-review.mjs';
 import {INIT_MARKER_KEY} from './system-init.mjs';
 
 export const RESTORE_ALL_MAX_WRITES = 15000; // puts + deletes of one restore (Firestore free: 20,000 writes + 20,000 deletes a day)
+const PLAN_PARALLEL = 6; // tables read at once for the plan (Drive bridge calls in flight)
 export const KEEP_SETTING_KEYS = Object.freeze([...Object.values(KEYS), LIMITS_KEY, INIT_MARKER_KEY]);
 const OWNER_TABLES = Object.freeze(['vc_users', 'vc_user_roles', 'vc_user_permissions', 'vc_user_identities']);
 const fail = code => { throw new Error(code); };
@@ -57,17 +58,24 @@ export function tableDiff(table, setRows, now, me) {
 export async function restoreAllPlan(ctx, setId, me) {
   if (!isSetId(setId)) fail('INVALID_REQUEST');
   const files = await listBackupFiles(ctx.media);
-  const tables = [], notInSet = [], sets = new Map(), manifests = new Map();
-  for (const table of RESTORE_TABLES) {
+  const notInSet = [], sets = new Map(), manifests = new Map();
+  // one table: its files checked against the manifest, then compared with the table now (null = not in this set)
+  const one = async table => {
     let set;
     try { set = await loadTableSet(ctx, setId, table, files, manifests); }
-    catch (e) { if (e.message === 'BACKUP_TABLE_NOT_IN_SET') { notInSet.push(table); continue; } throw e; }
+    catch (e) { if (e.message === 'BACKUP_TABLE_NOT_IN_SET') { notInSet.push(table); return null; } throw e; }
     if (!set.verified) fail('BACKUP_SET_NOT_VERIFIED');
     sets.set(table, set.rows);
     const d = tableDiff(table, set.rows, await tableNow(ctx.store, table), me);
-    tables.push({table, backupRows: set.rows.size, create: d.create.length, replace: d.replace.length, delete: d.drops.length,
-      same: d.same, kept: d.kept, expected: d.expected, createIds: d.create, dropIds: d.drops});
-  }
+    return {table, backupRows: set.rows.size, create: d.create.length, replace: d.replace.length, delete: d.drops.length,
+      same: d.same, kept: d.kept, expected: d.expected, createIds: d.create, dropIds: d.drops};
+  };
+  // live 2026-12-03: one table after another took ~10 s each through the Drive bridge (19 tables > the 60 s request);
+  // the first table reads the manifest once, the rest run PLAN_PARALLEL at a time. Order of the answer = RESTORE_TABLES.
+  const results = [await one(RESTORE_TABLES[0])];
+  for (let i = 1; i < RESTORE_TABLES.length; i += PLAN_PARALLEL) results.push(...await Promise.all(RESTORE_TABLES.slice(i, i + PLAN_PARALLEL).map(one)));
+  const tables = results.filter(Boolean);
+  notInSet.sort((x, y) => RESTORE_TABLES.indexOf(x) - RESTORE_TABLES.indexOf(y));
   const writes = tables.reduce((n, t) => n + (t.expected - t.kept) + t.delete, 0);
   if (writes > RESTORE_ALL_MAX_WRITES) fail('RESTORE_TOO_LARGE');
   const digest = ctx.sha256(JSON.stringify([setId, tables.map(t => [t.table, t.createIds, t.dropIds])]));

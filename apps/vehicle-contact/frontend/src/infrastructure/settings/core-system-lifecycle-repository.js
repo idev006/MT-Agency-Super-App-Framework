@@ -10,6 +10,7 @@ export class SystemLifecycleContractError extends Error {
     this.code = 'INVALID_SYSTEM_LIFECYCLE_RESPONSE'
   }
 }
+export const RESTORE_PLAN_TIMEOUT_MS = 58_000
 const need = (value) => { if (!value) throw new SystemLifecycleContractError(); return value }
 const str = (v) => (typeof v === 'string' ? v : '')
 const ids = (v) => (Array.isArray(v) ? v.map(str).filter(Boolean) : [])
@@ -23,7 +24,8 @@ export function createCoreSystemLifecycleRepository({ callOperation }) {
     },
     // VC-ADR-078 PR 5 (UC-ADMIN-10): the whole-system restore uses the same 4 steps with kind RESTORE + the set
     async restoreAllPreview({ setId, signal } = {}) {
-      return need(toRestorePreview(await data('system.lifecycle.preview', { kind: 'RESTORE', setId }, { signal })))
+      // live 2026-12-03: the plan reads every file of the set through the Drive bridge — wait up to the core's 60 s
+      return need(toRestorePreview(await data('system.lifecycle.preview', { kind: 'RESTORE', setId }, { signal, timeoutMs: RESTORE_PLAN_TIMEOUT_MS })))
     },
     async requestCode({ kind, planDigest, password, setId }) {
       const d = need(await data('system.lifecycle.requestCode', { kind, planDigest, password, ...(kind === 'RESTORE' ? { setId } : {}) }))

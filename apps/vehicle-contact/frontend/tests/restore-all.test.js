@@ -35,6 +35,7 @@ describe('RA-UI whole-system restore (UC-ADMIN-10)', () => {
     const callOperation = vi.fn(async (op) => ({ data: op === 'system.lifecycle.preview' ? plan : op === 'system.lifecycle.start' ? { runId: 'r1' } : { expiresAt: 'x' } }))
     const repo = createCoreSystemLifecycleRepository({ callOperation })
     expect((await repo.restoreAllPreview({ setId: '20261203' })).setId).toBe('20261203')
+    expect(callOperation.mock.calls[0][2].timeoutMs).toBe(58_000) // the plan reads every file of the set (live TIMEOUT at 20 s)
     await repo.requestCode({ kind: 'RESTORE', setId: '20261203', planDigest: 'd', password: 'p' })
     await repo.start({ kind: 'RESTORE', setId: '20261203', planDigest: 'd', confirmation: 'c', code: '123456' })
     await repo.requestCode({ kind: 'DEMO', setId: 'ignored', planDigest: 'd', password: 'p' })

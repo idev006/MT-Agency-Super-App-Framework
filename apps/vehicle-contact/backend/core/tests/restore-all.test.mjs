@@ -194,3 +194,21 @@ test('RA-08 set names: a pre-restore set never counts as a night; the newest 5 p
   assert.equal(keptRow('vc_settings', {key: KEYS.run}, 'o'), true); assert.equal(keptRow('vc_settings', {key: 'photo_policy'}, 'o'), false);
   assert.equal(keptRow('vc_user_roles', {user_id: 'o'}, 'o'), true); assert.equal(keptRow('vc_vehicles', {user_id: 'o'}, 'o'), false);
 });
+
+test('RA-09 the plan reads the tables in parallel (live: one after another went past the 60 s request), the manifest once, the order kept', async () => {
+  const w = await world();
+  const read = w.media.backupRead, names = new Map([...w.media.files.values()].map(f => [f.id, f.name]));
+  let inFlight = 0, most = 0, manifestReads = 0;
+  w.media.backupRead = async id => {
+    if (/manifest/.test(names.get(id) || '')) manifestReads++;
+    inFlight++; most = Math.max(most, inFlight);
+    await new Promise(r => setTimeout(r, 5));
+    try { return await read(id); } finally { inFlight--; }
+  };
+  const pv = await lifecyclePreview({kind: 'RESTORE', setId: SET}, OWNER, w.ctx);
+  assert.equal(manifestReads, 1);
+  assert.ok(most > 1, 'more than one table read at a time');
+  const {RESTORE_TABLES} = await import('../src/lib/domain/policies/BackupRestorePolicy.js');
+  const order = pv.tables.map(t => t.table);
+  assert.deepEqual(order, RESTORE_TABLES.filter(t => order.includes(t)));
+});
