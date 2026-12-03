@@ -88,4 +88,11 @@ their own confidence (settings → ข้อมูลระบบ → สำร�
 | G4 | Untested branches: ROW_COUNT_MISMATCH / BAD_LINE, a manifest put that fails, `backupList` paging, trash failure, mail failure, part split at exactly 4 MiB, a duplicate id across parts, a part file not in the manifest | low | add tests |
 | G5 | The manifest has no checksum of its own; editing a part and the manifest together passes | accepted | same trust level as Drive (VC-ADR-078) |
 
-Proposed next PR (needs the owner's OK): fix G1 + G2 and add the G4 tests. Not a go-live blocker.
+**Fixed in backend 0.9.113 / FE 0.9.63** (owner 2026-12-03 "Yes, start it"):
+
+- G1: compare answers `BACKUP_TABLE_NOT_IN_SET`; the card shows "— ข้าม" and the drill still passes.
+- G2: a re-run on a night whose set is complete keeps it (`existing: true`, nothing written or trashed).
+- A set whose files are fine but whose rows do not add up now names the reason: `DUPLICATE_ID` / `ROW_COUNT_MISMATCH`.
+- G4: tests BK-12, BK-12b, BK-07c, BK-05c, BK-05d, BK-04e, BK-06b, BK-13, BR-07, BR-08 (`backend/core/tests/backup-edge.test.mjs`) and BRV-UI-04.
+
+G3 and G5 are left as they are (see the table).

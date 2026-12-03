@@ -36,12 +36,15 @@ export async function backupCompare(p, actor, ctx) {
   if (!mf) fail('BACKUP_SET_INCOMPLETE'); // no manifest = the night did not finish: never used
   let manifest;
   try { manifest = JSON.parse(await readText(ctx.media, mf)); } catch { fail('BACKUP_MANIFEST_INVALID'); }
-  const entry = manifest && manifest.format === BACKUP_FORMAT && manifest.tables && manifest.tables[table];
+  if (!manifest || manifest.format !== BACKUP_FORMAT || !manifest.tables || typeof manifest.tables !== 'object') fail('BACKUP_MANIFEST_INVALID');
+  const entry = manifest.tables[table];
+  if (entry === undefined) fail('BACKUP_TABLE_NOT_IN_SET'); // G1: a table added to the schema after this night
   if (!entry || !Array.isArray(entry.files)) fail('BACKUP_MANIFEST_INVALID');
   if (entry.rows > MAX_ROWS) fail('BACKUP_TABLE_TOO_LARGE');
 
   // 1. the drill: each file exactly as the manifest says, each line a row
   const problems = [], backup = new Map();
+  let lineCount = 0;
   for (const part of entry.files) {
     const f = byName.get(part.name);
     if (!f) { problems.push({file: part.name, code: 'FILE_MISSING'}); continue; }
@@ -50,10 +53,13 @@ export async function backupCompare(p, actor, ctx) {
     if (ctx.sha256(text) !== part.sha256) { problems.push({file: part.name, code: 'CHECKSUM_MISMATCH'}); continue; }
     const lines = text.split('\n').filter(Boolean);
     if (lines.length !== part.rows) { problems.push({file: part.name, code: 'ROW_COUNT_MISMATCH'}); continue; }
-    try { for (const line of lines) { const row = decodeLine(line); backup.set(row.id, encodeLine(row)); } }
+    try { for (const line of lines) { const row = decodeLine(line); backup.set(row.id, encodeLine(row)); lineCount++; } }
     catch { problems.push({file: part.name, code: 'BAD_LINE'}); }
   }
-  const verified = problems.length === 0 && backup.size === entry.rows;
+  // every file fine but the set as a whole does not add up: say why (never a bare "not verified")
+  if (!problems.length && backup.size !== entry.rows)
+    problems.push({file: manifestName(date), code: backup.size < lineCount ? 'DUPLICATE_ID' : 'ROW_COUNT_MISMATCH'});
+  const verified = problems.length === 0;
 
   // 2. the table now (raw documents, the same encoding) — read in pages, capped
   const now = new Map();

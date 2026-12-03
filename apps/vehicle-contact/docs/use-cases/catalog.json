@@ -981,7 +981,7 @@
       ],
       "pre": "The session user is the data owner; the GAS bridge has the private backup folder (Script Property VEHICLE_BACKUP_FOLDER_ID) with the nightly sets of the housekeeping job (VC-ADR-078).",
       "success": "Read only: the list of nightly sets (date, complete, files, bytes); for one table of one complete set every file is checked against the manifest (size, sha256, rows, each line decodable = the restore drill) and compared row by row with the table now: same / changed / missing now / new since, with up to 20 document ids per kind. Nothing is written.",
-      "failure": "FORBIDDEN / LIFECYCLE_NOT_CONFIGURED (not the data owner); INVALID_REQUEST (bad date or a table that is not backed up); BACKUP_NOT_CONFIGURED; BACKUP_SET_INCOMPLETE (no manifest); BACKUP_MANIFEST_INVALID; BACKUP_TABLE_TOO_LARGE (over 20,000 rows); a file missing, unreadable, with a wrong checksum or row count is reported per file (verified false), never silently accepted.",
+      "failure": "FORBIDDEN / LIFECYCLE_NOT_CONFIGURED (not the data owner); INVALID_REQUEST (bad date or a table that is not backed up); BACKUP_NOT_CONFIGURED; BACKUP_SET_INCOMPLETE (no manifest); BACKUP_MANIFEST_INVALID; BACKUP_TABLE_NOT_IN_SET (a table added after that night, skipped by the card); BACKUP_TABLE_TOO_LARGE (over 20,000 rows); a file missing, unreadable, with a wrong checksum or row count is reported per file (verified false), never silently accepted.",
       "tables": [
         "vc_campaigns",
         "vc_change_audit",

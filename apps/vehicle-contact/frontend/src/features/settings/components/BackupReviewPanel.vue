@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { BACKUP_PROBLEMS, backupDateText, backupErrorText, backupSizeText, drillSummary } from '../../../domain/settings/backup-review.js'
+import { BACKUP_PROBLEMS, backupDateText, backupErrorText, backupSizeText, drillSummary, failedResult } from '../../../domain/settings/backup-review.js'
 
 // VC-ADR-078 PR 3 (UC-ADMIN-08): the data owner looks into the nightly backup sets — READ ONLY. "ตรวจชุดนี้" checks every
 // table of one set against its manifest (size, sha256, rows) and compares it with the data now = the restore drill (B2).
@@ -24,6 +24,7 @@ const completeSets = computed(() => sets.value.filter((s) => s.complete))
 const summary = computed(() => drillSummary(results.value, tables.value.length))
 const allVerified = computed(() => done.value && summary.value.passed)
 const differences = computed(() => summary.value.differences)
+const skipped = computed(() => results.value.filter((r) => r.notInSet).length)
 
 async function load() {
   loading.value = true; loadError.value = ''
@@ -39,7 +40,7 @@ async function check() {
   running.value = true; done.value = false; results.value = []
   for (const table of tables.value) {
     try { results.value.push(await props.repository.backupCompare({ date: date.value, table })) }
-    catch (error) { results.value.push({ table, verified: false, failed: message(error?.code) }) }
+    catch (error) { results.value.push(failedResult(table, error?.code)) }
   }
   running.value = false; done.value = true
 }
@@ -81,7 +82,7 @@ onMounted(load)
           </button>
         </div>
         <div v-if="done" :class="['alert', allVerified ? 'alert-success' : 'alert-error']" role="status">
-          <span v-if="allVerified">ไฟล์ทั้ง {{ tables.length }} ตารางถูกต้องครบ ใช้กู้คืนได้ · ต่างจากตอนนี้ {{ differences }} แถว (เปลี่ยน / หายไป)</span>
+          <span v-if="allVerified">ไฟล์ทั้ง {{ tables.length - skipped }} ตารางถูกต้องครบ ใช้กู้คืนได้<template v-if="skipped"> (ข้าม {{ skipped }} ตารางที่ไม่มีในชุดนี้)</template> · ต่างจากตอนนี้ {{ differences }} แถว (เปลี่ยน / หายไป)</span>
           <span v-else>พบปัญหาในชุดนี้ — ดูช่อง "ผลตรวจไฟล์" ด้านล่าง</span>
         </div>
         <div v-if="results.length" class="p6-table-wrap" tabindex="0" role="region" aria-label="ผลตรวจรายตาราง (เลื่อนได้)">
@@ -91,7 +92,7 @@ onMounted(load)
             <tbody>
               <tr v-for="r in results" :key="r.table">
                 <td><code>{{ r.table }}</code></td>
-                <template v-if="r.failed"><td colspan="6" class="text-error">{{ r.failed }}</td><td>✖</td></template>
+                <template v-if="r.failed"><td colspan="6" :class="r.notInSet ? 'text-base-content/70' : 'text-error'">{{ r.failed }}</td><td>{{ r.notInSet ? '— ข้าม' : '✖' }}</td></template>
                 <template v-else>
                   <td class="text-right">{{ r.backupRows }}</td><td class="text-right">{{ r.currentRows }}</td><td class="text-right">{{ r.same }}</td>
                   <td class="text-right">{{ r.changed }}</td><td :class="['text-right', r.missingNow ? 'font-semibold text-warning' : '']">{{ r.missingNow }}</td><td class="text-right">{{ r.newSince }}</td>
