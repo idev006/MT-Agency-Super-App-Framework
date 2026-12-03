@@ -1,5 +1,5 @@
 # UC-ADMIN-10 — Restore the whole system from a backup set
-**Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN
+**Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN
 **Actor:** any SYSTEM_ADMIN (the role in the session; VC-ADR-079), in the web app. Before VC-ADR-079 (owner 2026-12-03) only the data owner (P6VC_DATA_OWNER_USER_ID).
 
 ## 1. Authority and scope
@@ -34,8 +34,14 @@ Before any table is written: every session except the restoring admin's is revok
 ## 6. Acceptance trace
 - Test case IDs: `RA-01`..`RA-08` (`backend/core/tests/restore-all.test.mjs`), `RA-UI-01`..`RA-UI-04` (frontend), `BRV-E2E-03` (e2e, desktop + phone).
 - Live (2026-12-03, backend 0.9.115, GAS @170): live suite 125/125 + DATA_PROOF after the deploy; with the 3 new owner-only probes (`kind: RESTORE` preview / requestCode / start refused for an admin who is not the data owner) 128/128.
-- Live proof: the preview on a real set (read only); a refused start. A real restore needs a SYSTEM_ADMIN sign-in and the e-mail code.
+- Live proof: the preview on a real set (read only); a refused start; then the real restore below.
 - VC-ADR-079 (backend 0.9.116): the 3 RESTORE probes and the 4 backup probes moved to `SYSTEM_ADMIN_BACKUP_PROBES` — the suite admin (SYSTEM_ADMIN, not the data owner) now gets past the gate to answers that write nothing (a set that does not exist, a wrong password); the Init / owner e-mail probes stay refused.
+- **Real restore in the web app (2026-12-03, owner present, DEV data).** Run by the suite account (SYSTEM_ADMIN) in FE 0.9.68; the owner typed the password and the e-mail code. Set 20261203, plan: 0 rows back, 2 overwritten, 0 deleted, 11 users online.
+  - Run 1 (backend 0.9.117): stopped at BACKUP with `INVALID_BACKUP_NAME`, and no table was written. The Drive name rule knew only the nightly name `p6vc-YYYYMMDD-*`, not the pre-restore name `YYYYMMDDTHHMM`. The test Drive fake took any name, which hid this. Fixed in 0.9.118 (#486, GAS @173).
+  - Run 2 (0.9.118): DONE at 21:23 with 1,790 rows written and 0 deleted. Pre-restore set `20261203T2122`.
+  - Read-back (system.backup.compare per table after the run): every restorable table had 0 changed and 0 missing. `vc_settings` showed 5 changed rows: the lifecycle rows kept as now plus the run's own history, by design. History tables were not restored, also by design; for example `vc_change_audit` (verified) had 1,251 rows the same and 0 changed.
+  - Live suite on 0.9.118: 128/128 + DATA_PROOF 7/7 + SUITE_PURGE.
+  - The earlier `TIMEOUT` (plan 2026-12-03 on 0.9.116, sequential reads) was fixed in 0.9.117 (#485): the plan now takes about 16 s.
 
 ## 7. Development notes / explicit gaps
 Built 2026-12-03 (backend 0.9.115; screen FE 0.9.65: settings → ข้อมูลระบบ → สำรองข้อมูล → after a set checks out "กู้ทั้งระบบจากชุดนี้…"; the run is followed on the lifecycle card). Instances of the core may keep cached settings for their cache time after a restore.
