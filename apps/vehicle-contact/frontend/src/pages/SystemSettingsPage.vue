@@ -48,6 +48,7 @@ async function saveRejectedDays(days) { await systemSettings.saveRejectedDays(da
 async function saveDataLifecycle(value) { await systemSettings.saveDataLifecycle(value) }
 // VC-ADR-068: the press-limits card only for the data owner (known once the lifecycle panel's owner check answers)
 const isDataOwner = ref(false)
+const lifecyclePanel = ref(null) // VC-ADR-078 PR 5: follows a whole-system restore started from the backup card
 async function saveLifecycleLimits(limits) { await systemSettings.saveLifecycleLimits(limits) }
 // VC-ADR-070: sticker sizes + print-shop profiles; the sizes active person types use cannot be removed
 async function saveStickerPrint(value, done) { if (await systemSettings.saveStickerPrint(value) && done) done() }
@@ -93,10 +94,10 @@ const usedSizes = computed(() => [...new Set((systemSettings.settings.value?.sti
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.lifecyclePhase.value" :failure-code="systemSettings.lifecycleFailure.value?.code || ''" @save="saveDataLifecycle" />
       </div>
       <div v-show="tab === 'data'" id="settings-panel-data" role="tabpanel" aria-labelledby="settings-tab-data">
-      <SystemLifecyclePanel v-if="lifecycleRepository && systemSettings.canManage.value" class="mb-6" :repository="lifecycleRepository" @access="isDataOwner = $event === 'owner'" />
+      <SystemLifecyclePanel v-if="lifecycleRepository && systemSettings.canManage.value" ref="lifecyclePanel" class="mb-6" :repository="lifecycleRepository" @access="isDataOwner = $event === 'owner'" />
       <LifecycleLimitsSettings v-if="isDataOwner && systemSettings.settings.value?.lifecycleLimits" class="mb-6" :limits="systemSettings.settings.value.lifecycleLimits"
         :phase="systemSettings.limitsPhase.value" :failure-code="systemSettings.limitsFailure.value?.code || ''" @save="saveLifecycleLimits" />
-      <BackupReviewPanel v-if="isDataOwner && lifecycleRepository?.backupList" class="mb-6" :repository="lifecycleRepository" />
+      <BackupReviewPanel v-if="isDataOwner && lifecycleRepository?.backupList" class="mb-6" :repository="lifecycleRepository" @restore-started="lifecyclePanel?.started($event)" />
       <SystemLifecycleCards v-if="lifecycle" :lifecycle="lifecycle" :show-reset-card="canReset" />
       <SystemResetPanel v-if="canReset && (!lifecycle || lifecycle.testDataReset.available)" class="mt-6" :repository="settingsRepository" />
       </div>

@@ -1,12 +1,16 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import BackupRestoreForm from './BackupRestoreForm.vue'
+import RestoreAllDialog from './RestoreAllDialog.vue'
 import { BACKUP_PROBLEMS, backupDateText, backupErrorText, backupSizeText, drillSummary, failedResult } from '../../../domain/settings/backup-review.js'
 
 // VC-ADR-078 PR 3 (UC-ADMIN-08): the data owner looks into the nightly backup sets — READ ONLY. "ตรวจชุดนี้" checks every
 // table of one set against its manifest (size, sha256, rows) and compares it with the data now = the restore drill (B2).
-// The server answers counts only (never row content). Restoring rows is PR 4; nothing here writes.
+// The server answers counts only (never row content). Restoring rows: PR 4 (BackupRestoreForm); the whole system: PR 5
+// (RestoreAllDialog, 4 confirmations; the run is followed by the lifecycle panel).
 const props = defineProps({ repository: { type: Object, required: true } })
+const emit = defineEmits(['restore-started']) // VC-ADR-078 PR 5: the page hands the run to the lifecycle panel (progress)
+const restoreAll = ref('') // the set whose whole-system restore dialog is open
 const sets = ref([])
 const tables = ref([])
 const keep = ref(14)
@@ -40,7 +44,7 @@ async function load() {
 }
 async function check() {
   if (!date.value || running.value) return
-  running.value = true; done.value = false; results.value = []; restoring.value = ''
+  running.value = true; done.value = false; results.value = []; restoring.value = ''; restoreAll.value = ''
   for (const table of tables.value) {
     try { results.value.push(await props.repository.backupCompare({ date: date.value, table })) }
     catch (error) { results.value.push(failedResult(table, error?.code)) }
@@ -61,7 +65,7 @@ onMounted(load)
     <div class="card-body gap-4">
       <div>
         <h2 id="backup-review-title" class="card-title text-lg">สำรองข้อมูล</h2>
-        <p class="text-sm text-base-content/70">ระบบสำรองทุกคืนตี 3:30 เป็นไฟล์ข้อความ <code>.jsonl</code> ใน Google Drive ส่วนตัว เก็บ {{ keep }} ชุดล่าสุด · หน้านี้อ่านอย่างเดียว ไม่แก้ข้อมูล</p>
+        <p class="text-sm text-base-content/70">ระบบสำรองทุกคืนตี 3:30 เป็นไฟล์ข้อความ <code>.jsonl</code> ใน Google Drive ส่วนตัว เก็บ {{ keep }} ชุดล่าสุด · การตรวจไม่แก้ข้อมูล การกู้ต้องยืนยันก่อนเสมอ</p>
       </div>
       <p v-if="loading" class="text-sm" role="status">กำลังโหลดรายการชุดสำรอง…</p>
       <div v-else-if="loadError" class="alert alert-warning" role="alert">{{ loadError }}</div>
@@ -72,7 +76,7 @@ onMounted(load)
             <thead><tr><th>วันที่</th><th>สถานะ</th><th class="text-right">ไฟล์</th><th class="text-right">ขนาด</th></tr></thead>
             <tbody>
               <tr v-for="s in sets" :key="s.date">
-                <td>{{ dateText(s.date) }}</td>
+                <td>{{ dateText(s.date) }}<span v-if="s.pre" class="badge badge-ghost badge-sm ml-1">ก่อนกู้</span></td>
                 <td><span :class="['badge', s.complete ? 'badge-success' : 'badge-warning']">{{ s.complete ? 'สมบูรณ์' : 'ไม่สมบูรณ์ ห้ามใช้' }}</span></td>
                 <td class="text-right">{{ s.files }}</td><td class="text-right">{{ sizeText(s.bytes) }}</td>
               </tr>
@@ -94,6 +98,10 @@ onMounted(load)
           <span v-if="allVerified">ไฟล์ทั้ง {{ tables.length - skipped }} ตารางถูกต้องครบ ใช้กู้คืนได้<template v-if="skipped"> (ข้าม {{ skipped }} ตารางที่ไม่มีในชุดนี้)</template> · ต่างจากตอนนี้ {{ differences }} แถว (เปลี่ยน / หายไป)</span>
           <span v-else>พบปัญหาในชุดนี้ — ดูช่อง "ผลตรวจไฟล์" ด้านล่าง</span>
         </div>
+        <div v-if="allVerified" class="flex flex-wrap items-center justify-between gap-2 rounded-box border border-error/40 p-3">
+          <p class="text-sm">กู้ทั้งระบบให้กลับเป็นตามชุดนี้ (แถวที่สร้างหลังชุดนี้จะถูกลบ · สำรองข้อมูลตอนนี้ก่อนเสมอ · ยืนยัน 4 ขั้น)</p>
+          <button class="btn btn-error btn-outline min-h-11" type="button" @click="restoreAll = date">กู้ทั้งระบบจากชุดนี้…</button>
+        </div>
         <div v-if="results.length" class="p6-table-wrap" tabindex="0" role="region" aria-label="ผลตรวจรายตาราง (เลื่อนได้)">
           <table class="p6-table" aria-label="ผลตรวจและเทียบรายตาราง">
             <thead><tr><th>ตาราง</th><th class="text-right">ในชุดสำรอง</th><th class="text-right">ตอนนี้</th><th class="text-right">เหมือนเดิม</th>
@@ -114,6 +122,8 @@ onMounted(load)
         </div>
         <BackupRestoreForm v-if="restoring && results.find((r) => r.table === restoring)" :key="restoring" :repository="repository" :date="date"
           :result="results.find((r) => r.table === restoring)" @restored="recheck" @close="restoring = ''" />
+        <RestoreAllDialog v-if="restoreAll" :open="Boolean(restoreAll)" :set-id="restoreAll" :repository="repository"
+          @close="restoreAll = ''" @started="emit('restore-started', $event)" />
       </template>
     </div>
   </section>

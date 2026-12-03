@@ -1,6 +1,7 @@
 // VC-ADR-068 B5: the 7 data-owner operations of the core (system.lifecycle.* + system.ownerEmail.*). Passwords and codes
 // go straight into the call and are never kept here; the answers are checked against the contract.
 import { toLifecyclePreview, toLifecycleRun } from '../../domain/settings/system-mode.js'
+import { toRestorePreview } from '../../domain/settings/restore-all.js'
 
 export class SystemLifecycleContractError extends Error {
   constructor() {
@@ -20,12 +21,16 @@ export function createCoreSystemLifecycleRepository({ callOperation }) {
     async preview({ kind, signal } = {}) {
       return need(toLifecyclePreview(await data('system.lifecycle.preview', { kind }, { signal })))
     },
-    async requestCode({ kind, planDigest, password }) {
-      const d = need(await data('system.lifecycle.requestCode', { kind, planDigest, password }))
+    // VC-ADR-078 PR 5 (UC-ADMIN-10): the whole-system restore uses the same 4 steps with kind RESTORE + the set
+    async restoreAllPreview({ setId, signal } = {}) {
+      return need(toRestorePreview(await data('system.lifecycle.preview', { kind: 'RESTORE', setId }, { signal })))
+    },
+    async requestCode({ kind, planDigest, password, setId }) {
+      const d = need(await data('system.lifecycle.requestCode', { kind, planDigest, password, ...(kind === 'RESTORE' ? { setId } : {}) }))
       return { expiresAt: need(str(d.expiresAt)), maskedEmail: str(d.maskedEmail) }
     },
-    async start({ kind, planDigest, confirmation, code, demoPassword }) {
-      const payload = { kind, planDigest, confirmation, code, ...(kind === 'DEMO' ? { demoPassword } : {}) }
+    async start({ kind, planDigest, confirmation, code, demoPassword, setId }) {
+      const payload = { kind, planDigest, confirmation, code, ...(kind === 'DEMO' ? { demoPassword } : {}), ...(kind === 'RESTORE' ? { setId } : {}) }
       const d = need(await data('system.lifecycle.start', payload))
       return { runId: need(str(d.runId)) }
     },

@@ -1,7 +1,10 @@
-// VC-ADR-078 PR 3 (UC-ADMIN-08): words for the backup review card. A set is named by its Bangkok date YYYYMMDD.
+// VC-ADR-078 PR 3 (UC-ADMIN-08): words for the backup review card. A set is named by its Bangkok date YYYYMMDD; the set a
+// whole-system restore writes first (PR 5) by its Bangkok date and time YYYYMMDDTHHMM.
 export function backupDateText(d) {
-  const m = /^(\d{4})(\d{2})(\d{2})$/.exec(String(d))
-  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString('th-TH', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }) : String(d)
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?$/.exec(String(d))
+  if (!m) return String(d)
+  const day = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString('th-TH', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
+  return m[4] ? `${day} ${m[4]}:${m[5]} น. (ก่อนกู้)` : day
 }
 export const backupSizeText = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB')
 export const BACKUP_ERRORS = Object.freeze({

@@ -40,6 +40,11 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   const lifecycle = { init: { status: 'NOT_INITIALIZED', at: '', runLabel: '', backupUri: '' }, testDataReset: { available: true, reason: '' } }
   // VC-ADR-068 B5: the system mode and the data-owner lifecycle (the e2e admin IS the data owner unless a test says not)
   const life = { mode: 'PREPARED', owner: true, ownerEmail: '', statusCalls: 0, run: null, rateLimitedUntil: '' }
+  // VC-ADR-078 PR 5 (UC-ADMIN-10): the whole-system restore plan of the complete set 20261203
+  const restorePlan = (p) => (p.setId !== '20261203' ? { error: 'BACKUP_SET_INCOMPLETE' } : { kind: 'RESTORE', mode: life.mode, phrase: 'กู้ข้อมูลทั้งระบบ', planDigest: 'r'.repeat(64),
+    setId: p.setId, writes: 132, createTotal: 1, replaceTotal: 0, deleteTotal: 2, notInSet: [],
+    tables: [{ table: 'vc_users', backupRows: 9, create: 0, replace: 0, delete: 1, same: 8, kept: 1, expected: 9 }, { table: 'vc_vehicles', backupRows: 121, create: 1, replace: 0, delete: 1, same: 120, kept: 0, expected: 121 }],
+    usersOnline: 3, allowed: true, nextAllowedAt: '', maskedEmail: 'Gmail ของเจ้าของ Apps Script', running: false })
   const owner = (fn) => (p) => (life.owner ? fn(p) : { error: 'FORBIDDEN' })
   const orgName = (id) => orgs.find((o) => o.organization_id === id)?.name || ''
   const users = [
@@ -145,7 +150,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     'system.ownerEmail.requestChange': owner((p) => (p.password !== 'e2e-password-123' ? { error: 'INVALID_CREDENTIALS' }
       : { expiresAt: new Date(Date.now() + 600000).toISOString(), maskedOld: 'Gmail ของเจ้าของ Apps Script', maskedNew: 'n***@example.org' })),
     'system.ownerEmail.confirmChange': owner((p) => (p.oldCode === '111111' && p.newCode === '222222' ? (life.ownerEmail = 'n***@example.org', { changed: true, maskedEmail: 'n***@example.org' }) : { error: 'LIFECYCLE_CODE_INVALID' })),
-    'system.lifecycle.preview': owner((p) => ({ kind: p.kind, mode: life.mode, phrase: life.mode === 'PRODUCTION' ? 'ลบข้อมูลจริงทั้งหมด' : p.kind === 'DEMO' ? 'เตรียมข้อมูลนำเสนอ' : 'เริ่มใช้งานจริง',
+    'system.lifecycle.preview': owner((p) => (p.kind === 'RESTORE' ? restorePlan(p) : { kind: p.kind, mode: life.mode, phrase: life.mode === 'PRODUCTION' ? 'ลบข้อมูลจริงทั้งหมด' : p.kind === 'DEMO' ? 'เตรียมข้อมูลนำเสนอ' : 'เริ่มใช้งานจริง',
       planDigest: 'f'.repeat(64), toDelete: { vc_vehicles: 12, vc_registration_requests: 4, vc_sessions: 2 }, deleteTotal: 18,
       keptOrganizations: ['สภ.ปากช่อง'], deletedOrganizations: ['หน่วยงานเดิม'], warnings: [],
       demoSet: p.kind === 'DEMO' ? { organizations: 3, accounts: 6, vehicles: 20, pendingRegistrations: 3, changeRequests: 2, campaigns: 1, photos: 4 } : null,
@@ -154,13 +159,16 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     'system.lifecycle.requestCode': owner((p) => (p.password !== 'e2e-password-123' ? { error: 'INVALID_CREDENTIALS' } : { expiresAt: new Date(Date.now() + 600000).toISOString(), maskedEmail: 'Gmail ของเจ้าของ Apps Script' })),
     'system.lifecycle.start': owner((p) => {
       if (p.code !== '123456') return { error: 'LIFECYCLE_CODE_INVALID' }
-      life.run = { runId: 'run-e2e-0001', kind: p.kind }; life.statusCalls = 0
+      if (p.kind === 'RESTORE' && (p.setId !== '20261203' || p.confirmation !== 'กู้ข้อมูลทั้งระบบ')) return { error: 'LIFECYCLE_CONFIRMATION_INVALID' }
+      life.run = { runId: 'run-e2e-0001', kind: p.kind, setId: p.setId || '' }; life.statusCalls = 0
       return { runId: life.run.runId }
     }),
     'system.lifecycle.status': owner((p) => {
       if (!life.run || p.runId !== life.run.runId) return { error: 'NOT_FOUND' }
       life.statusCalls += 1
       const done = life.statusCalls > 1
+      if (life.run.kind === 'RESTORE') return { runId: life.run.runId, kind: 'RESTORE', setId: life.run.setId, status: done ? 'DONE' : 'RUNNING', phase: done ? 'DONE' : 'WRITE',
+        counts: done ? { put: 130, deleted: 2 } : {}, backupUri: 'drive:20261204T1207', startedAt: at(0), finishedAt: done ? at(2) : '', demoAccounts: [] }
       if (done) life.mode = life.run.kind
       return { runId: life.run.runId, kind: life.run.kind, status: done ? 'DONE' : 'RUNNING', phase: done ? 'DONE' : 'DELETE', counts: done ? { deleted: 18, seeded: { vehicles: 20 } } : {},
         backupUri: '', startedAt: at(0), finishedAt: done ? at(2) : '',
