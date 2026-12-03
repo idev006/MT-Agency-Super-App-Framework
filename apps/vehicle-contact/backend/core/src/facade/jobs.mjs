@@ -13,6 +13,7 @@ import {runReferenceSeedJob} from './reference-seed.mjs';
 import {runAdminTool} from './admin-tools.mjs';
 import {runSystemInit} from '../use-cases/system-init.mjs';
 import {runLifecycleJob} from '../use-cases/system-lifecycle-job.mjs';
+import {DISK_STAGE} from './backup-stage-disk.mjs'; // VC-ADR-081
 import {issueSessionFlow} from '../lib/application/flows/AuthFlows.js';
 import {createCoreFacade} from './operations.mjs';
 
@@ -32,7 +33,7 @@ export async function runLifecycleWithFacade({store, media, lifecycle}) {
     return sessionToken;
   };
   try { return await runLifecycleJob({store, media, exporter, runId, now, id, sha256, passwords, deriveSecret, photos, call, issueToken,
-    codec: BACKUP_CODEC, backendVersion: systemHealth().backendVersion}); } // codec + version: the RESTORE run's pre-restore set
+    codec: BACKUP_CODEC, backupStage: DISK_STAGE, backendVersion: systemHealth().backendVersion}); } // VC-ADR-081 stage; codec + version: the RESTORE run's pre-restore set
   finally {
     for (const digest of issued) {
       const s = await store.one('vc_sessions', {token_digest: digest}).catch(() => null);
