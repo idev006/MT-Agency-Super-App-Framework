@@ -168,11 +168,17 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     }),
     // VC-ADR-078 PR 3: two nightly sets (one incomplete); vc_vehicles has one row deleted since the backup
     'system.backup.list': owner(() => ({ sets: [{ date: '20261204', complete: false, files: 3, bytes: 4096 }, { date: '20261203', complete: true, files: 17, bytes: 2255650 }],
-      tables: ['vc_users', 'vc_vehicles'], keep: 14 })),
-    'system.backup.compare': owner((p) => (p.date !== '20261203' ? { error: 'BACKUP_SET_INCOMPLETE' }
+      tables: ['vc_users', 'vc_vehicles'], keep: 14, restorable: ['vc_users', 'vc_vehicles'] })),
+    'system.backup.compare': owner((p) => { const gone = p.table === 'vc_vehicles' && !life.restored; return p.date !== '20261203' ? { error: 'BACKUP_SET_INCOMPLETE' }
       : { date: p.date, table: p.table, verified: true, problems: [], backupRows: p.table === 'vc_vehicles' ? 121 : 9, manifestRows: p.table === 'vc_vehicles' ? 121 : 9,
-        currentRows: p.table === 'vc_vehicles' ? 120 : 9, same: p.table === 'vc_vehicles' ? 120 : 9, changed: 0, missingNow: p.table === 'vc_vehicles' ? 1 : 0, newSince: 0,
-        samples: { changed: [], missingNow: p.table === 'vc_vehicles' ? ['v0003'] : [], newSince: [] }, backupStartedAt: '2026-12-03T05:08:24.373Z', backendVersion: '0.9.112' })),
+        currentRows: gone ? 120 : p.table === 'vc_vehicles' ? 121 : 9, same: gone ? 120 : p.table === 'vc_vehicles' ? 121 : 9, changed: 0, missingNow: gone ? 1 : 0, newSince: 0,
+        samples: { changed: [], missingNow: gone ? ['v0003'] : [], newSince: [] }, backupStartedAt: '2026-12-03T05:08:24.373Z', backendVersion: '0.9.112' } }),
+    // VC-ADR-078 PR 4: v0003 comes back with its contact, QR and photo rows; the password is "owner-pass"
+    'system.backup.restorePreview': owner((p) => ({ planDigest: 'p'.repeat(64), writes: life.restored ? 0 : 4, conflicts: 0,
+      rows: [['vc_vehicles', p.ids[0]], ['vc_vehicle_contacts', 'c0003'], ['vc_qr_tokens', 'q0003'], ['vc_vehicle_photos', 'p0003']]
+        .map(([table, id]) => ({ table, id, action: life.restored ? 'SAME' : 'CREATE', conflict: false })) })),
+    'system.backup.restoreRows': owner((p) => { if (p.password !== 'owner-pass') return { error: 'INVALID_CREDENTIALS' }
+      life.restored = true; return { date: p.date, table: p.table, restored: 4, created: 4, replaced: 0, auditId: 'a1b2c3d4e5f60718' } }),
     'system.reset.preview': (p) => ({ phrase: 'RESET P6VC', planDigest: 'd'.repeat(64), options: { keepUsers: p.keepUsers !== false, keepCampaigns: p.keepCampaigns === true },
       deleteByTable: { vc_vehicles: vehicles.length, vc_vehicle_photos: vehicles.length * 5, ...(p.keepCampaigns ? {} : { vc_campaigns: campaigns.length }), ...(p.keepUsers === false ? { vc_users: users.length - 1 } : {}) },
       deleteTotal: vehicles.length * 6 + (p.keepCampaigns ? 0 : campaigns.length) + (p.keepUsers === false ? users.length - 1 : 0),

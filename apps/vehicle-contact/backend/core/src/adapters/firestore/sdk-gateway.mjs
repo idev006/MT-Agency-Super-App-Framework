@@ -2,7 +2,7 @@
 // backend/core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js. Same interface the store rules expect
 // (query, count, commit, queryMany, queryManyAndCommit) and the SAME value rules as the REST gateway, so both engines
 // read and write identical documents: undefined → null, Date ⇄ timestamp, integers as integers, nested maps/arrays.
-import {Timestamp, FieldPath} from '@google-cloud/firestore';
+import {Timestamp, FieldPath, FieldValue} from '@google-cloud/firestore';
 
 const GRPC = {5: 'NOT_FOUND', 6: 'ALREADY_EXISTS', 9: 'FAILED_PRECONDITION'};
 const plainObject = v => v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) && !(v instanceof Timestamp);
@@ -41,10 +41,21 @@ export function createSdkGateway({db}) {
       if (w.type === 'create') batch.create(ref, toFirestore(w.fields));                       // must not exist
       else if (w.type === 'patch') batch.update(ref, toFirestore(w.fields), ...(w.ifUpdateTime ? [{lastUpdateTime: timestampOf(w.ifUpdateTime)}] : [])); // must exist
       else if (w.type === 'delete') batch.delete(ref, {exists: true});
-      else throw new Error('INVALID_WRITE');
+      else if (w.type === 'replace') { // VC-ADR-078 PR 4: the whole document, only if it has not changed since it was read
+        if (!w.ifUpdateTime) throw new Error('INVALID_WRITE');
+        const data = toFirestore(w.fields);
+        for (const k of w.remove || []) data[k] = FieldValue.delete();
+        batch.update(ref, data, {lastUpdateTime: timestampOf(w.ifUpdateTime)});
+      } else throw new Error('INVALID_WRITE');
     }
     await batch.commit().catch(e => { throw mapError(e); });
     return true;
+  }
+  // VC-ADR-078 PR 4: RAW documents by id (every field) with their version; a missing one → fields null
+  async function getRaw(coll, ids) {
+    if (!ids.length) return [];
+    const snaps = await db.getAll(...ids.map(id => db.collection(coll).doc(id))).catch(e => { throw mapError(e); });
+    return snaps.map((d, i) => ({id: ids[i], fields: d.exists ? fromFirestore(d.data()) : null, updateTime: d.exists ? versionOf(d.updateTime) : null}));
   }
   // VC-ADR-078 nightly backup: one page of RAW documents in document-id order (every field, the internal ones included)
   async function scan(coll, {after = null, limit = 500} = {}) {
@@ -123,5 +134,5 @@ export function createSdkGateway({db}) {
       });
     } catch (e) { throw (typeof e?.code === 'number' && GRPC[e.code]) ? mapError(e) : e; }
   }
-  return Object.freeze({query, count, commit, queryMany, queryManyAndCommit, runTransaction, scan});
+  return Object.freeze({query, count, commit, queryMany, queryManyAndCommit, runTransaction, scan, getRaw});
 }

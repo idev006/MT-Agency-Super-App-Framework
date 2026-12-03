@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 75,
-    "sessionProtectedOperations": 67,
+    "operations": 77,
+    "sessionProtectedOperations": 69,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -1003,7 +1003,7 @@
         "vc_vehicle_photos",
         "vc_vehicles"
       ],
-      "notes": "VC-ADR-078 PR 3 (brief v2 diagram 2). Restore of selected rows (PR 4) and the full restore job (PR 5) are not built.",
+      "notes": "VC-ADR-078 PR 3 (brief v2 diagram 2). Restoring selected rows is UC-ADMIN-09 (PR 4); the full restore job (PR 5) is not built.",
       "kind": "API_AND_SCREEN_BUILT",
       "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
@@ -1014,6 +1014,57 @@
       ],
       "testSources": [
         "backend/core/tests/backup-review.test.mjs"
+      ]
+    },
+    {
+      "id": "UC-ADMIN-09",
+      "title": "Restore chosen rows from a nightly backup set",
+      "actor": "systemadmin only (the data owner named by P6VC_DATA_OWNER_USER_ID), in the web app",
+      "ops": [
+        "system.backup.restorePreview",
+        "system.backup.restoreRows"
+      ],
+      "tests": [
+        "RS-01",
+        "RS-02",
+        "RS-03",
+        "RS-04",
+        "RS-05",
+        "RS-06",
+        "BRV-UI-05",
+        "BRV-E2E-02"
+      ],
+      "pre": "The session user is the data owner; a complete nightly set (manifest present) whose files for the table, and for a vehicle its contacts / QR / photo tables, check out against the manifest (VC-ADR-078).",
+      "success": "Preview (read only): per row CREATE (gone now) / REPLACE (different now) / SAME, a vehicle with its contacts, QR tokens and photo rows from the same set, conflicts, a plan digest. Restore: the owner password (live hash) + the same digest → ONE atomic Firestore commit of the rows exactly as backed up (fields added since are removed) plus one vc_change_audit row (BACKUP_RESTORE_CREATE / BACKUP_RESTORE_REPLACE) per written row. A restore never deletes a row.",
+      "failure": "FORBIDDEN / LIFECYCLE_NOT_CONFIGURED (not the data owner); INVALID_REQUEST (bad date, a history table or 1-20 distinct ids not given); BACKUP_SET_INCOMPLETE / BACKUP_MANIFEST_INVALID / BACKUP_TABLE_TOO_LARGE; BACKUP_SET_NOT_VERIFIED (a file of the table or a linked table does not match the manifest); ROW_NOT_IN_BACKUP; INVALID_CREDENTIALS (wrong password); RESTORE_PLAN_STALE (a row changed since the preview, or between the plan and the commit: nothing written); RESTORE_CONFLICT (another row now holds the same plate + province (ACTIVE), QR token or username); RESTORE_TOO_LARGE.",
+      "tables": [
+        "vc_campaigns",
+        "vc_change_audit",
+        "vc_change_requests",
+        "vc_organizations",
+        "vc_qr_tokens",
+        "vc_reference_values",
+        "vc_registration_requests",
+        "vc_settings",
+        "vc_user_identities",
+        "vc_user_permissions",
+        "vc_user_roles",
+        "vc_users",
+        "vc_vehicle_contacts",
+        "vc_vehicle_photos",
+        "vc_vehicles"
+      ],
+      "notes": "VC-ADR-078 PR 4 (owner 2026-12-03 \"start pr4\"; brief v2 diagram 2). History tables (vc_change_audit, vc_lookup_audit, vc_operation_journal, vc_retention_jobs, vc_security_events) are never rewritten. Photo FILES are not restored (rows only; a file of a permanently deleted vehicle may be in the Drive trash for 30 days).",
+      "kind": "API_AND_SCREEN_BUILT",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
+      "source": [
+        "backend/core/src/use-cases/backup-restore.mjs",
+        "backend/core/src/lib/domain/policies/BackupRestorePolicy.js",
+        "backend/core/src/adapters/firestore/store.mjs"
+      ],
+      "testSources": [
+        "backend/core/tests/backup-restore.test.mjs"
       ]
     },
     {

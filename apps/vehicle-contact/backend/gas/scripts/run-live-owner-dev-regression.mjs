@@ -3,6 +3,7 @@
 // and never prints credentials, session tokens, raw responses, or personal data.
 // The case list is transport-agnostic (createRegressionCases): the live GAS HTTP
 // runner below and the Node→Firestore local pipeline suite share ONE case source.
+import {OWNER_ONLY_PROBES} from './owner-only-probes.mjs';
 import './load-env.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -85,13 +86,7 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    const r=await request('system.mode',{});
    assert.equal(r.ok,true,r.error?.code);assert.ok(['DEVELOPMENT','PREPARED','DEMO','PRODUCTION'].includes(r.data.mode),r.data.mode);
   });
-  for(const [name,op,payload] of [['SYSTEM.LIFECYCLE.PREVIEW','system.lifecycle.preview',{kind:'DEMO'}],
-   ['SYSTEM.LIFECYCLE.REQUEST_CODE','system.lifecycle.requestCode',{kind:'DEMO',planDigest:'0'.repeat(64),password:'not-the-password'}],
-   ['SYSTEM.LIFECYCLE.START','system.lifecycle.start',{kind:'DEMO',planDigest:'0'.repeat(64),confirmation:'x',code:'000000'}],
-   ['SYSTEM.LIFECYCLE.STATUS','system.lifecycle.status',{runId:'no-such-run'}],['SYSTEM.OWNER_EMAIL.GET','system.ownerEmail.get',{}],
-   ['SYSTEM.OWNER_EMAIL.REQUEST_CHANGE','system.ownerEmail.requestChange',{password:'not-the-password',newEmail:'nobody@example.org'}],
-   ['SYSTEM.OWNER_EMAIL.CONFIRM_CHANGE','system.ownerEmail.confirmChange',{oldCode:'0',newCode:'0'}],['SYSTEM.BACKUP.LIST','system.backup.list',{}],
-   ['SYSTEM.BACKUP.COMPARE','system.backup.compare',{date:'20261203',table:'vc_users'}]])
+  for(const [name,op,payload] of OWNER_ONLY_PROBES)
    await test(name,op,async()=>{const r=await request(op,payload,adminToken);
     assert.ok(r.ok===false&&['FORBIDDEN','LIFECYCLE_NOT_CONFIGURED'].includes(r.error?.code),'EXPECTED_REFUSED_GOT_'+(r.error?.code||r.ok));});
   await test('SYSTEM.RESET.EXECUTE','system.reset.execute',async()=>{

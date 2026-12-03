@@ -522,6 +522,20 @@
       "enabled": false
     },
     {
+      "id": "VC-SYSTEM-016",
+      "operation": "system.backup.restorePreview",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-017",
+      "operation": "system.backup.restoreRows",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
       "id": "VC-REGISTRATIONS-006",
       "operation": "registrations.status",
       "requiredPermission": null,

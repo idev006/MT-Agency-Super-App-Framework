@@ -14,7 +14,7 @@
   },
   "baseline": {
     "apps/vehicle-contact/backend/gas/tests/actor-usecase-acceptance.test.mjs": { "lines": 399, "chars": 37780 },
-    "apps/vehicle-contact/backend/gas/scripts/run-live-owner-dev-regression.mjs": { "lines": 462, "chars": 31397 },
+    "apps/vehicle-contact/backend/gas/scripts/run-live-owner-dev-regression.mjs": { "lines": 457, "chars": 30623 },
     "apps/vehicle-contact/frontend/src/styles.css": { "lines": 405, "chars": 13506 }
   }
 }

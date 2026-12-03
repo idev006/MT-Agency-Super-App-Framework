@@ -101,6 +101,26 @@ export function createFirestoreStoreAsync({gateway, clientIp = () => ''}) {
       if (after !== null && (typeof after !== 'string' || !after)) throw new Error('INVALID_CURSOR');
       return gw.scan(name, {after, limit});
     }
+    // VC-ADR-078 PR 4 (restore rows) ONLY: raw documents by id with their version, and ONE atomic commit that puts raw
+    // documents back (create = must not exist; replace = only if unchanged since read) together with the audit rows.
+    async function readRaw(name, ids) {
+      columns(name);
+      if (!Array.isArray(ids) || ids.length > 500 || ids.some(id => typeof id !== 'string' || !id)) throw new Error('INVALID_REQUEST');
+      if (typeof gw.getRaw !== 'function') throw new Error('SCAN_NOT_SUPPORTED');
+      return gw.getRaw(name, ids);
+    }
+    async function restoreRaw(rows, inserts = []) {
+      if (!fast) throw new Error('SEQUENCE_NOT_SUPPORTED');
+      const writes = rows.map(r => {
+        columns(r.table);
+        if (r.kind === 'create') return {type: 'create', coll: r.table, id: r.id, fields: r.fields};
+        if (r.kind === 'replace') return {type: 'replace', coll: r.table, id: r.id, fields: r.fields, remove: r.remove || [], ifUpdateTime: r.ifUpdateTime};
+        throw new Error('INVALID_WRITE');
+      }).concat(inserts.map(([table, data]) => R.createWrite(table, data)));
+      if (writes.length > 450) throw new Error('RESTORE_TOO_LARGE');
+      await commit(writes);
+      return true;
+    }
     async function patch(name, filter, fields) {
       const cols = columns(name);
       if (!fields || !Object.keys(fields).length || Object.keys(fields).some(k => !cols.some(c => c.name === k))) throw new Error('INVALID_PATCH');
@@ -116,7 +136,7 @@ export function createFirestoreStoreAsync({gateway, clientIp = () => ''}) {
       if (typeof gw.runTransaction !== 'function') throw new Error('SEQUENCE_NOT_SUPPORTED');
       return gw.runTransaction(tx => fn(build(tx)));
     }
-    return Object.freeze({one, list, listNewest, count, insert, update, remove, withLock, sequence, readMany, patch, writeMany, scanRaw, supportsTtl: true});
+    return Object.freeze({one, list, listNewest, count, insert, update, remove, withLock, sequence, readMany, patch, writeMany, scanRaw, readRaw, restoreRaw, supportsTtl: true});
   }
   return build(gateway);
 }

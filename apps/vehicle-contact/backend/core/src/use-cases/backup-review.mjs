@@ -4,6 +4,7 @@
 // compared row by row with the table now. The answer holds counts and document ids only — never a row's content.
 import {BACKUP_TABLES, BACKUP_KEEP_SETS, BACKUP_FORMAT, BACKUP_PAGE, manifestName, encodeLine, decodeLine, textFromBase64, summarizeSets}
   from '../lib/domain/policies/BackupPolicy.js';
+import {RESTORE_TABLES} from '../lib/domain/policies/BackupRestorePolicy.js';
 import {owner} from './system-lifecycle.mjs';
 
 const SAMPLE = 20;              // ids shown per kind of difference
@@ -24,14 +25,13 @@ const readText = async (media, file) => textFromBase64((await media.backupRead(f
 export async function backupList(_p, actor, ctx) {
   owner(actor, ctx);
   const sets = summarizeSets(await listFiles(ctx.media));
-  return {sets, tables: [...BACKUP_TABLES], keep: BACKUP_KEEP_SETS};
+  return {sets, tables: [...BACKUP_TABLES], keep: BACKUP_KEEP_SETS, restorable: [...RESTORE_TABLES]};
 }
 
-export async function backupCompare(p, actor, ctx) {
-  owner(actor, ctx);
-  const date = String(p.date || ''), table = String(p.table || '');
-  if (!/^[0-9]{8}$/.test(date) || !BACKUP_TABLES.includes(table)) fail('INVALID_REQUEST');
-  const files = await listFiles(ctx.media), byName = new Map(files.map(f => [f.name, f]));
+// one table of one set, checked: every file exactly as the manifest says, each line a row. Shared with the restore
+// (backup-restore.mjs), which uses a table's rows only when the check found no problem. rows: id → {fields, line}
+export async function loadTableSet(ctx, date, table, files = null) {
+  const byName = new Map((files || await listFiles(ctx.media)).map(f => [f.name, f]));
   const mf = byName.get(manifestName(date));
   if (!mf) fail('BACKUP_SET_INCOMPLETE'); // no manifest = the night did not finish: never used
   let manifest;
@@ -41,9 +41,7 @@ export async function backupCompare(p, actor, ctx) {
   if (entry === undefined) fail('BACKUP_TABLE_NOT_IN_SET'); // G1: a table added to the schema after this night
   if (!entry || !Array.isArray(entry.files)) fail('BACKUP_MANIFEST_INVALID');
   if (entry.rows > MAX_ROWS) fail('BACKUP_TABLE_TOO_LARGE');
-
-  // 1. the drill: each file exactly as the manifest says, each line a row
-  const problems = [], backup = new Map();
+  const problems = [], rows = new Map();
   let lineCount = 0;
   for (const part of entry.files) {
     const f = byName.get(part.name);
@@ -53,13 +51,23 @@ export async function backupCompare(p, actor, ctx) {
     if (ctx.sha256(text) !== part.sha256) { problems.push({file: part.name, code: 'CHECKSUM_MISMATCH'}); continue; }
     const lines = text.split('\n').filter(Boolean);
     if (lines.length !== part.rows) { problems.push({file: part.name, code: 'ROW_COUNT_MISMATCH'}); continue; }
-    try { for (const line of lines) { const row = decodeLine(line); backup.set(row.id, encodeLine(row)); lineCount++; } }
+    try { for (const line of lines) { const row = decodeLine(line); rows.set(row.id, {fields: row.fields, line: encodeLine(row)}); lineCount++; } }
     catch { problems.push({file: part.name, code: 'BAD_LINE'}); }
   }
   // every file fine but the set as a whole does not add up: say why (never a bare "not verified")
-  if (!problems.length && backup.size !== entry.rows)
-    problems.push({file: manifestName(date), code: backup.size < lineCount ? 'DUPLICATE_ID' : 'ROW_COUNT_MISMATCH'});
-  const verified = problems.length === 0;
+  if (!problems.length && rows.size !== entry.rows)
+    problems.push({file: manifestName(date), code: rows.size < lineCount ? 'DUPLICATE_ID' : 'ROW_COUNT_MISMATCH'});
+  return {manifest, entry, problems, verified: problems.length === 0, rows};
+}
+export {listFiles};
+
+export async function backupCompare(p, actor, ctx) {
+  owner(actor, ctx);
+  const date = String(p.date || ''), table = String(p.table || '');
+  if (!/^[0-9]{8}$/.test(date) || !BACKUP_TABLES.includes(table)) fail('INVALID_REQUEST');
+  // 1. the drill
+  const {manifest, entry, problems, verified, rows} = await loadTableSet(ctx, date, table);
+  const backup = new Map([...rows].map(([id, r]) => [id, r.line]));
 
   // 2. the table now (raw documents, the same encoding) — read in pages, capped
   const now = new Map();
