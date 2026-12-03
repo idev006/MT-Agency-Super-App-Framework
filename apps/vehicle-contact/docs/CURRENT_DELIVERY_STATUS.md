@@ -1,6 +1,11 @@
 # P6 Vehicle Contact — Current Delivery Status / Resume Here
 
-**Last verified:** 2026-12-03 (Asia/Bangkok) — backend **0.9.118** (GAS bridge @173) + FE **0.9.68** live. **The first real whole-system restore (UC-ADMIN-10) is proven:**
+**Last verified:** 2026-12-03 (Asia/Bangkok) — backend **0.9.121** (GAS bridge @176) + FE **0.9.68** live.
+**VC-ADR-081 (0.9.119–0.9.121):** the files a restore uses are downloaded to the core first: one list + parallel `backupReadMany` calls, into a private temp folder that is always deleted afterwards. The plan, the restore job, the row restore and compare then read them from there.
+- Live timing: the plan took 13.7–15 s (16.4 s before), and compare took 5.5–10 s per table.
+- Live suite 128/128 + DATA_PROOF 7/7 + SUITE_PURGE on 0.9.121.
+
+Before that, on 0.9.118, **the first real whole-system restore (UC-ADMIN-10) was proven:**
 - It ran in the web app on set 20261203: DONE, 1,790 written, 0 deleted; the undo is pre-restore set 20261203T2122.
 - Read-back: 0 changed and 0 missing in every restorable table.
 - Live suite 128/128 + DATA_PROOF 7/7 + SUITE_PURGE on 0.9.118.
