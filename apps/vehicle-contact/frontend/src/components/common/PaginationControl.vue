@@ -25,15 +25,17 @@ function changePageSize(event) {
 </script>
 
 <template>
-  <nav class="flex min-w-0 flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-3 sm:flex-row sm:items-center sm:justify-between" :aria-label="label">
-    <p class="text-sm text-base-content/70" aria-live="polite">แสดง {{ firstItem }}–{{ lastItem }} จาก {{ totalItems }} รายการ</p>
-    <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-      <label class="flex min-h-11 min-w-0 items-center gap-2 text-sm"><span class="whitespace-nowrap">รายการต่อหน้า</span><select class="select select-bordered select-sm min-h-11 min-w-20" :value="pageSize" :disabled="disabled" aria-label="จำนวนรายการต่อหน้า" @change="changePageSize"><option v-for="option in PAGE_SIZE_OPTIONS" :key="option" :value="option">{{ option }}</option></select></label>
-      <div class="join grid grid-cols-[minmax(2.75rem,auto)_minmax(5rem,1fr)_minmax(2.75rem,auto)]" role="group" aria-label="เลือกหน้า">
-        <button class="btn join-item min-h-11 gap-1" type="button" :disabled="disabled || safePage <= 1" aria-label="ก่อนหน้า" @click="emit('update:page', safePage - 1)"><AppIcon name="previous" size-class="size-4" /><span>ก่อนหน้า</span></button>
-        <select class="select join-item min-h-11 min-w-0 text-center" :value="safePage" :disabled="disabled" aria-label="เลือกหน้าปัจจุบัน" @change="emit('update:page', Number($event.target.value))"><option v-for="option in pageOptions" :key="option" :value="option">หน้า {{ option }} / {{ totalPages }}</option></select>
-        <button class="btn join-item min-h-11 gap-1" type="button" :disabled="disabled || safePage >= totalPages" aria-label="ถัดไป" @click="emit('update:page', safePage + 1)"><span>ถัดไป</span><AppIcon name="next" size-class="size-4" /></button>
-      </div>
+  <!-- owner 2026-12-03 "ทำเป็น 2 บรรทัด จะได้ไม่บู้บี้": always two lines, whatever the width of the box it sits in
+       (a viewport breakpoint put all of it on one row inside narrow panels) — line 1 = count + page size, line 2 = pages -->
+  <nav class="flex min-w-0 flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-3" :aria-label="label">
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <p class="text-sm text-base-content/70" aria-live="polite">แสดง {{ firstItem }}–{{ lastItem }} จาก {{ totalItems }} รายการ</p>
+      <label class="flex min-h-11 items-center gap-2 text-sm"><span class="whitespace-nowrap">รายการต่อหน้า</span><select class="select select-bordered select-sm min-h-11 min-w-20" :value="pageSize" :disabled="disabled" aria-label="จำนวนรายการต่อหน้า" @change="changePageSize"><option v-for="option in PAGE_SIZE_OPTIONS" :key="option" :value="option">{{ option }}</option></select></label>
+    </div>
+    <div class="join grid w-full grid-cols-[auto_minmax(7rem,1fr)_auto]" role="group" aria-label="เลือกหน้า">
+      <button class="btn join-item min-h-11 gap-1 whitespace-nowrap" type="button" :disabled="disabled || safePage <= 1" aria-label="ก่อนหน้า" @click="emit('update:page', safePage - 1)"><AppIcon name="previous" size-class="size-4" /><span>ก่อนหน้า</span></button>
+      <select class="select join-item min-h-11 w-full min-w-0 text-center" :value="safePage" :disabled="disabled" aria-label="เลือกหน้าปัจจุบัน" @change="emit('update:page', Number($event.target.value))"><option v-for="option in pageOptions" :key="option" :value="option">หน้า {{ option }} / {{ totalPages }}</option></select>
+      <button class="btn join-item min-h-11 gap-1 whitespace-nowrap" type="button" :disabled="disabled || safePage >= totalPages" aria-label="ถัดไป" @click="emit('update:page', safePage + 1)"><span>ถัดไป</span><AppIcon name="next" size-class="size-4" /></button>
     </div>
   </nav>
 </template>
