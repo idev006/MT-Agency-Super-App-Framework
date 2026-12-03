@@ -26,10 +26,10 @@
 
 | เอกสาร | หมวด | อัปเดต (git) | วันที่ในไฟล์ | สถานะ / หมายเหตุ |
 |---|---|---|---|---|
+| [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-03 | 2026-12-03 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
 | [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-03 | 2026-12-03 |  |
+| [GO_LIVE_CHECKLIST.md](GO_LIVE_CHECKLIST.md) — เช็กลิสต์ก่อนใช้งานจริง (Go-live) — P6 Vehicle Contact | Reference | 2026-12-03 | 2026-12-02 |  |
 | [SCRIPT_PROPERTIES.md](SCRIPT_PROPERTIES.md) — P6VC — GAS Script Properties catalog | Reference | 2026-12-03 | **⚠ ไม่ระบุ** |  |
-| [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-02 | 2026-12-02 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
-| [GO_LIVE_CHECKLIST.md](GO_LIVE_CHECKLIST.md) — เช็กลิสต์ก่อนใช้งานจริง (Go-live) — P6 Vehicle Contact | Reference | 2026-12-02 | 2026-12-02 |  |
 | [LIFECYCLE_DESIGN_BRIEF_20261202.md](LIFECYCLE_DESIGN_BRIEF_20261202.md) — บรีฟ: วงจรชีวิตของคำขอ รถ และรูปภาพ (ยังไม่เขียนโค้ด) | Reference | 2026-12-02 | 2026-12-02 |  |
 | [MASTER_PLAN_20261202.md](MASTER_PLAN_20261202.md) — แผนดำเนินการทั้งหมด (ฉบับทบทวนแล้ว) — 2026-12-02 | Plan / process | 2026-12-02 | 2026-12-02 |  |
 | [PRINT_FILE_TEST_CASES.md](PRINT_FILE_TEST_CASES.md) — Test cases: preparing the print-shop file (QR stickers) | Engineering reference | 2026-12-02 | 2026-12-02 |  |

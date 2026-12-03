@@ -16,7 +16,7 @@ import {createVehicleListOperations,withPrintStateStore} from '../../application
 const permissions={
  'system.config.get':'system.settings.read','system.config.update':'system.settings.manage','system.reset.preview':'system.reset','system.reset.execute':'system.reset',
  // VC-ADR-068: the system admin permission + the data-owner check inside the use case
- 'system.lifecycle.preview':'system.settings.manage','system.lifecycle.requestCode':'system.settings.manage','system.lifecycle.start':'system.settings.manage','system.lifecycle.status':'system.settings.manage',
+ 'system.lifecycle.preview':'system.settings.manage','system.lifecycle.requestCode':'system.settings.manage','system.lifecycle.start':'system.settings.manage','system.lifecycle.status':'system.settings.manage','system.backup.list':'system.settings.manage','system.backup.compare':'system.settings.manage',
  'system.ownerEmail.get':'system.settings.manage','system.ownerEmail.requestChange':'system.settings.manage','system.ownerEmail.confirmChange':'system.settings.manage',
  'auth.changePassword':'session.authenticated','auth.logout':'session.authenticated','auth.session':'session.authenticated','auth.linkGoogle':'session.authenticated',
  'users.create':'users.manage','users.list':'users.manage','users.update':'users.manage','users.suspend':'users.manage','users.reactivate':'users.manage','users.resetPassword':'users.manage','users.assignRoles':'users.manage',
@@ -34,7 +34,7 @@ const permissions={
 };
 const publicOps=new Set(['auth.login','auth.googleLogin','campaigns.validate','registrations.submit','photos.upload','system.mode','registrations.status']);
 export const CORE_ONLY_OPERATIONS=Object.freeze(['system.mode','registrations.status','system.lifecycle.preview','system.lifecycle.requestCode','system.lifecycle.start',
- 'system.lifecycle.status','system.ownerEmail.get','system.ownerEmail.requestChange','system.ownerEmail.confirmChange']);
+ 'system.lifecycle.status','system.ownerEmail.get','system.ownerEmail.requestChange','system.ownerEmail.confirmChange','system.backup.list','system.backup.compare']);
 export const OPERATION_PERMISSIONS=Object.freeze({...permissions});
 export const PUBLIC_OPERATIONS=Object.freeze([...publicOps]);
 const safeErrors=new Set([

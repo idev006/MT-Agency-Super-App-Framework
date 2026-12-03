@@ -24,7 +24,8 @@ export async function dropSetting(store, key) { if (await store.one('vc_settings
 const audit = (ctx, actor, action, summary) => ctx.store.insert('vc_change_audit', {audit_id: ctx.id(), actor_id: actor, entity_type: 'administration',
   entity_id: 'GLOBAL', action, redacted_summary: summary, correlation_id: ctx.id().slice(0, 16), created_at: ctx.now()});
 
-function owner(actor, ctx) {
+// also the gate of the backup review (VC-ADR-078 PR 3): only the data owner may look into the backup sets
+export function owner(actor, ctx) {
   if (!ctx.dataOwnerUserId) throw new Error('LIFECYCLE_NOT_CONFIGURED');
   if (!actor || String(actor.userId) !== String(ctx.dataOwnerUserId)) throw new Error('FORBIDDEN');
   return String(actor.userId);

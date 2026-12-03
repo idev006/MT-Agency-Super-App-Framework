@@ -26,7 +26,7 @@ export function createMediaBridgeServer({propertiesService,utilities,driveApp,ma
    // VC-ADR-078: backup files, their own folder (never the photo folder)
    if(op.startsWith('backup')){
     const backups=createDriveBackups({driveApp,utilities,folderId:props.getProperty('VEHICLE_BACKUP_FOLDER_ID'),photoFolderId:props.getProperty('VEHICLE_PHOTOS_FOLDER_ID')});
-    return {ok:true,data:op==='backupPut'?backups.put(args):op==='backupList'?backups.list(args):backups.trash(args),error:null};
+    return {ok:true,data:op==='backupPut'?backups.put(args):op==='backupList'?backups.list(args):op==='backupRead'?backups.read(args):backups.trash(args),error:null};
    }
    const photos=createDrivePhotos({driveApp,utilities,folderId:props.getProperty('VEHICLE_PHOTOS_FOLDER_ID')});
    if(op==='upload')return {ok:true,data:photos.upload(args.base64,args.mime),error:null};

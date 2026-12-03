@@ -43,5 +43,19 @@ export function createCoreSystemLifecycleRepository({ callOperation }) {
       const d = need(await data('system.ownerEmail.confirmChange', { oldCode, newCode }))
       return { maskedEmail: str(d.maskedEmail) }
     },
+    // VC-ADR-078 PR 3 (UC-ADMIN-08): the nightly backup sets, read only (data owner)
+    async backupList({ signal } = {}) {
+      const d = need(await data('system.backup.list', {}, { signal }))
+      if (!Array.isArray(d.sets) || !Array.isArray(d.tables)) throw new SystemLifecycleContractError()
+      return { sets: d.sets.map((x) => ({ date: need(str(x.date)), complete: x.complete === true, files: Number(x.files) || 0, bytes: Number(x.bytes) || 0 })),
+        tables: d.tables.map(str).filter(Boolean), keep: Number(d.keep) || 0 }
+    },
+    async backupCompare({ date, table, signal }) {
+      const d = need(await data('system.backup.compare', { date, table }, { signal }))
+      const n = (k) => { if (!Number.isInteger(d[k])) throw new SystemLifecycleContractError(); return d[k] }
+      return { table: need(str(d.table)), verified: d.verified === true,
+        problems: Array.isArray(d.problems) ? d.problems.map((x) => ({ file: str(x.file), code: str(x.code) })) : [],
+        backupRows: n('backupRows'), currentRows: n('currentRows'), same: n('same'), changed: n('changed'), missingNow: n('missingNow'), newSince: n('newSince') }
+    },
   })
 }

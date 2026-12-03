@@ -508,6 +508,20 @@
       "enabled": false
     },
     {
+      "id": "VC-SYSTEM-014",
+      "operation": "system.backup.list",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-015",
+      "operation": "system.backup.compare",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
       "id": "VC-REGISTRATIONS-006",
       "operation": "registrations.status",
       "requiredPermission": null,

@@ -83,6 +83,17 @@ test('BK-02d brief v2: a plain-text .jsonl part is accepted as newline-delimited
   assert.deepEqual((await gateway.backupList()).files.map((x) => x.name), ['p6vc-20261203-vc_vehicles-01.jsonl']);
 });
 
+test('BK-11 PR 3 backupRead: the content of a backup file only — never a photo, the owner\'s own file or a trashed file', async () => {
+  const {gateway, drive} = setup();
+  const r = await gateway.backupPut('p6vc-20261203-vc_users-01.jsonl', b64('{"id":"u1","data":{}}\n'));
+  const f = drive.files.get(r.id); f.getBlob = () => ({getBytes: () => [...Buffer.from('{"id":"u1","data":{}}\n')]});
+  const got = await gateway.backupRead(r.id);
+  assert.deepEqual([got.name, Buffer.from(got.base64, 'base64').toString()], ['p6vc-20261203-vc_users-01.jsonl', '{"id":"u1","data":{}}\n']);
+  const photo = drive.addFile('photos', 'p6vc-20261203-vc_users-01.jsonl', 10), own = drive.addFile('backups', 'notes.txt', 3);
+  for (const x of [photo, own]) await assert.rejects(gateway.backupRead(x.id), /NOT_A_BACKUP_FILE/);
+  f.trashed = true; await assert.rejects(gateway.backupRead(r.id), /NOT_A_BACKUP_FILE/);
+});
+
 test('BK-02c bad names and data are refused; the folder must be set and must not sit in the photo folder', async () => {
   const {gateway, drive} = setup();
   for (const name of ['vc_users.json', 'p6vc-2026120-x.json', 'p6vc-20261203-../x.json', 'p6vc-20261203-X.json', 'p6vc-20261203-x.txt', 'p6vc-20261203-x.jpg'])
