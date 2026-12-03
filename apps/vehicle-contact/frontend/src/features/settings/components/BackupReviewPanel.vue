@@ -95,12 +95,12 @@ onMounted(load)
         <p v-if="!sets.length" class="text-sm">ยังไม่มีชุดสำรอง (ชุดแรกจะเกิดหลังงานกลางคืน)</p>
         <div v-else class="p6-table-wrap" tabindex="0" role="region" aria-label="รายการชุดสำรอง (เลื่อนได้)">
           <table class="p6-table" aria-label="ชุดสำรองข้อมูล">
-            <thead><tr><th>วันที่</th><th>สถานะ</th><th class="text-right">ไฟล์</th><th class="text-right">ขนาด</th></tr></thead>
+            <thead><tr><th>วันที่</th><th>สถานะ</th><th class="p6-col-number">ไฟล์</th><th class="p6-col-number">ขนาด</th></tr></thead>
             <tbody>
               <tr v-for="s in sets" :key="s.date">
                 <td>{{ dateText(s.date) }}<span v-if="s.pre" class="badge badge-ghost badge-sm ml-1">ระหว่างวัน</span></td>
                 <td><span :class="['badge', s.complete ? 'badge-success' : 'badge-warning']">{{ s.complete ? 'สมบูรณ์' : 'ไม่สมบูรณ์ ห้ามใช้' }}</span></td>
-                <td class="text-right">{{ s.files }}</td><td class="text-right">{{ sizeText(s.bytes) }}</td>
+                <td class="p6-col-number">{{ s.files }}</td><td class="p6-col-number">{{ sizeText(s.bytes) }}</td>
               </tr>
             </tbody>
           </table>
@@ -126,15 +126,15 @@ onMounted(load)
         </div>
         <div v-if="results.length" class="p6-table-wrap" tabindex="0" role="region" aria-label="ผลตรวจรายตาราง (เลื่อนได้)">
           <table class="p6-table" aria-label="ผลตรวจและเทียบรายตาราง">
-            <thead><tr><th>ตาราง</th><th class="text-right">ในชุดสำรอง</th><th class="text-right">ตอนนี้</th><th class="text-right">เหมือนเดิม</th>
-              <th class="text-right">เปลี่ยน</th><th class="text-right">หายไป</th><th class="text-right">ใหม่</th><th>ผลตรวจไฟล์</th><th><span class="sr-only">กู้</span></th></tr></thead>
+            <thead><tr><th>ตาราง</th><th class="p6-col-number">ในชุดสำรอง</th><th class="p6-col-number">ตอนนี้</th><th class="p6-col-number">เหมือนเดิม</th>
+              <th class="p6-col-number">เปลี่ยน</th><th class="p6-col-number">หายไป</th><th class="p6-col-number">ใหม่</th><th>ผลตรวจไฟล์</th><th><span class="sr-only">กู้</span></th></tr></thead>
             <tbody>
               <tr v-for="r in results" :key="r.table">
                 <td><code>{{ r.table }}</code></td>
                 <template v-if="r.failed"><td colspan="6" :class="r.notInSet ? 'text-base-content/70' : 'text-error'">{{ r.failed }}</td><td>{{ r.notInSet ? '— ข้าม' : '✖' }}</td><td></td></template>
                 <template v-else>
-                  <td class="text-right">{{ r.backupRows }}</td><td class="text-right">{{ r.currentRows }}</td><td class="text-right">{{ r.same }}</td>
-                  <td class="text-right">{{ r.changed }}</td><td :class="['text-right', r.missingNow ? 'font-semibold text-warning' : '']">{{ r.missingNow }}</td><td class="text-right">{{ r.newSince }}</td>
+                  <td class="p6-col-number">{{ r.backupRows }}</td><td class="p6-col-number">{{ r.currentRows }}</td><td class="p6-col-number">{{ r.same }}</td>
+                  <td class="p6-col-number">{{ r.changed }}</td><td :class="['p6-col-number', r.missingNow ? 'font-semibold text-warning' : '']">{{ r.missingNow }}</td><td class="p6-col-number">{{ r.newSince }}</td>
                   <td>{{ r.verified ? '✔ ถูกต้อง' : '✖ ' + r.problems.map((p) => PROBLEM[p.code] || p.code).join(', ') }}</td>
                   <td><button v-if="canRestore(r)" class="btn btn-sm btn-outline min-h-11 whitespace-nowrap" type="button" :aria-label="`กู้แถวของ ${r.table}`" @click="restoring = r.table">กู้แถว…</button></td>
                 </template>

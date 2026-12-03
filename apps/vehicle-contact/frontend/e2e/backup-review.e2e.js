@@ -1,6 +1,9 @@
 // VC-ADR-078 PR 3 (UC-ADMIN-08): the backup card (any SYSTEM_ADMIN since VC-ADR-079) on the settings tab ข้อมูลระบบ — read only.
 import { test, expect, signIn, expectNoSeriousA11y, openSettingsTab } from './fixtures.js'
 
+// owner 2026-12-04: numbers that carry arithmetic meaning sit on the right of a table cell (header too)
+const align = (cell) => cell.evaluate((e) => getComputedStyle(e).textAlign)
+
 test('BRV-E2E-01 the sets are listed; checking the complete set compares every table with now', async ({ page }) => {
   await signIn(page, '/#/app/admin/settings')
   await openSettingsTab(page, 'ข้อมูลระบบ')
@@ -14,6 +17,9 @@ test('BRV-E2E-01 the sets are listed; checking the complete set compares every t
   const rows = card.getByRole('table', { name: 'ผลตรวจและเทียบรายตาราง' })
   await expect(rows).toContainText('vc_vehicles')
   await expect(rows).toContainText('✔ ถูกต้อง')
+  const sets = card.getByRole('table', { name: 'ชุดสำรองข้อมูล' })
+  for (const cell of [sets.locator('thead th').nth(2), sets.locator('tbody tr').first().locator('td').nth(3), rows.locator('thead th').nth(1), rows.locator('tbody tr').first().locator('td').nth(1)]) expect(await align(cell)).toBe('right')
+  expect(await align(rows.locator('tbody tr').first().locator('td').first())).toBe('left')
   await expectNoSeriousA11y(page)
   if (test.info().project.name === 'desktop') await page.screenshot({ path: 'e2e-results/backup-review.png', fullPage: true })
 })
@@ -54,6 +60,7 @@ async function restoreWholeSystem(page, api) {
   await expect(dialog.locator('[data-restore-summary]')).toContainText('กลับมา 1 · เขียนทับ 0 · ลบ 2 แถว')
   await expect(dialog.locator('[data-users-online]')).toContainText('3 คน')
   await expect(dialog.getByRole('table', { name: 'แผนกู้รายตาราง' })).toContainText('vc_vehicles')
+  expect(await align(dialog.getByRole('table', { name: 'แผนกู้รายตาราง' }).locator('thead th').nth(1))).toBe('right')
   await expectNoSeriousA11y(page)
   await dialog.getByRole('button', { name: 'ถัดไป' }).click()
   await dialog.getByLabel('พิมพ์ กู้ข้อมูลทั้งระบบ เพื่อยืนยัน').fill('กู้ข้อมูลทั้งระบบ')
