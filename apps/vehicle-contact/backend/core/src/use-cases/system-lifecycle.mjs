@@ -38,7 +38,8 @@ export function systemAdmin(actor) {
   if (!actor || !actor.userId || !Array.isArray(actor.roles) || !actor.roles.includes('SYSTEM_ADMIN')) throw new Error('FORBIDDEN');
   return String(actor.userId);
 }
-const gateFor = (kind, actor, ctx) => (kind === 'RESTORE' ? systemAdmin(actor) : owner(actor, ctx));
+// RESTORE (VC-ADR-079) and BACKUP (back up now, VC-ADR-082): any SYSTEM_ADMIN; the Init kinds: the data owner
+const gateFor = (kind, actor, ctx) => (['RESTORE', 'BACKUP'].includes(kind) ? systemAdmin(actor) : owner(actor, ctx));
 const kindOf = p => { if (!KINDS.includes(p.kind)) throw new Error('INVALID_REQUEST'); return p.kind; };
 const codeHash = (ctx, purpose, code) => {
   if (typeof ctx.deriveSecret !== 'function') throw new Error('LIFECYCLE_NOT_CONFIGURED');

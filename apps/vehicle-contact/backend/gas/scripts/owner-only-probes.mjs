@@ -25,6 +25,8 @@ export const SYSTEM_ADMIN_BACKUP_PROBES = Object.freeze([
   ['SYSTEM.LIFECYCLE.PREVIEW_RESTORE', 'system.lifecycle.preview', {kind: 'RESTORE', setId: NO_SET}, ['BACKUP_SET_INCOMPLETE']],
   ['SYSTEM.LIFECYCLE.REQUEST_CODE_RESTORE', 'system.lifecycle.requestCode', {kind: 'RESTORE', setId: NO_SET, planDigest: NO_DIGEST, password: 'not-the-password'}, ['INVALID_CREDENTIALS']],
   ['SYSTEM.LIFECYCLE.START_RESTORE', 'system.lifecycle.start', {kind: 'RESTORE', setId: NO_SET, planDigest: NO_DIGEST, confirmation: 'x', code: '000000'}, ['BACKUP_SET_INCOMPLETE', 'LIFECYCLE_CONFIRMATION_INVALID']],
+  // VC-ADR-082: without confirm:true nothing starts
+  ['SYSTEM.BACKUP.NOW', 'system.backup.now', {confirm: false}, ['BACKUP_NOW_NOT_CONFIRMED']],
 ]);
 
 export const GATE_PROBES = Object.freeze([...OWNER_ONLY_PROBES, ...SYSTEM_ADMIN_BACKUP_PROBES]);

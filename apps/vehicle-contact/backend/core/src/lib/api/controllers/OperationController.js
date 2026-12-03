@@ -16,7 +16,7 @@ import {createVehicleListOperations,withPrintStateStore} from '../../application
 const permissions={
  'system.config.get':'system.settings.read','system.config.update':'system.settings.manage','system.reset.preview':'system.reset','system.reset.execute':'system.reset',
  // VC-ADR-068: the system admin permission + the data-owner check inside the use case
- 'system.lifecycle.preview':'system.settings.manage','system.lifecycle.requestCode':'system.settings.manage','system.lifecycle.start':'system.settings.manage','system.lifecycle.status':'system.settings.manage','system.backup.list':'system.settings.manage','system.backup.compare':'system.settings.manage','system.backup.restorePreview':'system.settings.manage','system.backup.restoreRows':'system.settings.manage',
+ 'system.lifecycle.preview':'system.settings.manage','system.lifecycle.requestCode':'system.settings.manage','system.lifecycle.start':'system.settings.manage','system.lifecycle.status':'system.settings.manage','system.backup.list':'system.settings.manage','system.backup.compare':'system.settings.manage','system.backup.restorePreview':'system.settings.manage','system.backup.restoreRows':'system.settings.manage','system.backup.now':'system.settings.manage',
  'system.ownerEmail.get':'system.settings.manage','system.ownerEmail.requestChange':'system.settings.manage','system.ownerEmail.confirmChange':'system.settings.manage',
  'auth.changePassword':'session.authenticated','auth.logout':'session.authenticated','auth.session':'session.authenticated','auth.linkGoogle':'session.authenticated',
  'users.create':'users.manage','users.list':'users.manage','users.update':'users.manage','users.suspend':'users.manage','users.reactivate':'users.manage','users.resetPassword':'users.manage','users.assignRoles':'users.manage',
@@ -34,7 +34,7 @@ const permissions={
 };
 const publicOps=new Set(['auth.login','auth.googleLogin','campaigns.validate','registrations.submit','photos.upload','system.mode','registrations.status']);
 export const CORE_ONLY_OPERATIONS=Object.freeze(['system.mode','registrations.status','system.lifecycle.preview','system.lifecycle.requestCode','system.lifecycle.start',
- 'system.lifecycle.status','system.ownerEmail.get','system.ownerEmail.requestChange','system.ownerEmail.confirmChange','system.backup.list','system.backup.compare','system.backup.restorePreview','system.backup.restoreRows']);
+ 'system.lifecycle.status','system.ownerEmail.get','system.ownerEmail.requestChange','system.ownerEmail.confirmChange','system.backup.list','system.backup.compare','system.backup.restorePreview','system.backup.restoreRows','system.backup.now']);
 export const OPERATION_PERMISSIONS=Object.freeze({...permissions});
 export const PUBLIC_OPERATIONS=Object.freeze([...publicOps]);
 const safeErrors=new Set([
@@ -54,7 +54,7 @@ const safeErrors=new Set([
  'LIFECYCLE_IN_PROGRESS','LIFECYCLE_RUNNER_NOT_CONFIGURED','LIFECYCLE_RUNNER_FAILED','MAIL_UNAVAILABLE','INVALID_EMAIL','DEMO_PASSWORD_INVALID','INIT_PLAN_TOO_LARGE',
  // VC-ADR-078 (the PR 3 codes were missing: the card got OPERATION_FAILED) + PR 4 restore rows
  'BACKUP_NOT_CONFIGURED','BACKUP_SET_INCOMPLETE','BACKUP_MANIFEST_INVALID','BACKUP_TABLE_NOT_IN_SET','BACKUP_TABLE_TOO_LARGE','BACKUP_UNENCODABLE',
- 'BACKUP_SET_NOT_VERIFIED','ROW_NOT_IN_BACKUP','RESTORE_PLAN_STALE','RESTORE_CONFLICT','RESTORE_TOO_LARGE'
+ 'BACKUP_SET_NOT_VERIFIED','ROW_NOT_IN_BACKUP','BACKUP_NOW_NOT_CONFIRMED','RESTORE_PLAN_STALE','RESTORE_CONFLICT','RESTORE_TOO_LARGE'
 ]);
 // VC-ADR-046: shared with the Node core facade (one source) — how an operation's session is checked, and how any error
 // becomes the public code (never an internal message).

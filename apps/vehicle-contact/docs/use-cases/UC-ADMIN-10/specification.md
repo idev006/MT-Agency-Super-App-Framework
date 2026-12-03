@@ -17,7 +17,7 @@ Every restorable table equals the set:
 - kept as they are now: the restoring admin's own rows in `vc_users`, `vc_user_roles`, `vc_user_permissions`, `vc_user_identities`, and the lifecycle / owner e-mail / limits / init-marker rows of `vc_settings`;
 - a table the set does not have (added later) is left as it is.
 
-Before any table is written: every session except the restoring admin's is revoked, and the data as it is is written to a pre-restore set `YYYYMMDDTHHMM` in the same Drive folder (the newest 5 are kept). Restoring that set is the undo. The run ends with each table counted against the plan, a history row, one `vc_change_audit` row `BACKUP_RESTORE_ALL` and an e-mail naming the pre-restore set.
+Before any table is written: every session except the restoring admin's is revoked, and the data as it is is written to a pre-restore set `YYYYMMDDTHHMM` in the same Drive folder (the newest 10 T sets — pre-restore and back up now, UC-ADMIN-11 — are kept; 5 before 0.9.122). Restoring that set is the undo. The run ends with each table counted against the plan, a history row, one `vc_change_audit` row `BACKUP_RESTORE_ALL` and an e-mail naming the pre-restore set.
 
 ## 4. Failure and alternate paths
 - FORBIDDEN: not a SYSTEM_ADMIN.

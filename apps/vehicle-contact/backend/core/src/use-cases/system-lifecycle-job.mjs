@@ -11,6 +11,7 @@ import {countToDelete, deleteByPlan, trashAllPhotos} from './system-init.mjs';
 import {dropSetting, lifecyclePlan, mail, putSetting} from './system-lifecycle.mjs';
 import {seedDemoSet} from './demo-set.mjs';
 import {runRestoreAll} from './restore-all-job.mjs';
+import {runBackupNow} from './backup-now.mjs';
 import {checkPhotoSize, photoPolicyRead, readPhotoPolicy} from '../lib/domain/policies/PhotoPolicy.js';
 
 export async function runLifecycleJob(deps) {
@@ -24,6 +25,7 @@ export async function runLifecycleJob(deps) {
   const step = async (phase, extra = {}) => { Object.assign(run, {phase, ...extra}); await putSetting(store, KEYS.run, run, now(), by); };
   const ctx = {...deps, dataOwnerUserId: me};
   if (kind === 'RESTORE') return runRestoreAll({deps, ctx, ticket, run, step, tell, me}); // VC-ADR-078 PR 5
+  if (kind === 'BACKUP') return runBackupNow({deps, run, step, tell: (s, b) => tell(ctx, s, b), me}); // VC-ADR-082
   try {
     await step('CHECK');
     const {plan, mode, digest} = await lifecyclePlan(kind, me, ctx);
