@@ -2,7 +2,7 @@
 // backend/core/src/lib/infrastructure/persistence/firestore/FirestoreRestGateway.js. Same interface the store rules expect
 // (query, count, commit, queryMany, queryManyAndCommit) and the SAME value rules as the REST gateway, so both engines
 // read and write identical documents: undefined → null, Date ⇄ timestamp, integers as integers, nested maps/arrays.
-import {Timestamp} from '@google-cloud/firestore';
+import {Timestamp, FieldPath} from '@google-cloud/firestore';
 
 const GRPC = {5: 'NOT_FOUND', 6: 'ALREADY_EXISTS', 9: 'FAILED_PRECONDITION'};
 const plainObject = v => v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) && !(v instanceof Timestamp);
@@ -45,6 +45,13 @@ export function createSdkGateway({db}) {
     }
     await batch.commit().catch(e => { throw mapError(e); });
     return true;
+  }
+  // VC-ADR-078 nightly backup: one page of RAW documents in document-id order (every field, the internal ones included)
+  async function scan(coll, {after = null, limit = 500} = {}) {
+    let q = db.collection(coll).orderBy(FieldPath.documentId()).limit(limit);
+    if (after) q = q.startAfter(after);
+    const snap = await q.get().catch(e => { throw mapError(e); });
+    return snap.docs.map(d => ({id: d.id, fields: fromFirestore(d.data())}));
   }
   const queryMany = specs => Promise.all(specs.map(s => (s.count ? count(s.coll, s) : query(s.coll, s))));
   async function queryManyAndCommit(specs, writes) {
@@ -116,5 +123,5 @@ export function createSdkGateway({db}) {
       });
     } catch (e) { throw (typeof e?.code === 'number' && GRPC[e.code]) ? mapError(e) : e; }
   }
-  return Object.freeze({query, count, commit, queryMany, queryManyAndCommit, runTransaction});
+  return Object.freeze({query, count, commit, queryMany, queryManyAndCommit, runTransaction, scan});
 }

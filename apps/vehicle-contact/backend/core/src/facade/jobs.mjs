@@ -4,7 +4,9 @@ import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
 import {drivePhotoHousekeepingFlow} from '../lib/application/flows/DrivePhotoHousekeepingFlow.js';
 import {drivePhotoAuditFlow} from '../lib/application/flows/DrivePhotoAuditFlow.js';
 import {pendingExpiryFlow, approvedTrimFlow} from '../lib/application/flows/RequestLifecycleFlow.js';
-import {randomBytes} from 'node:crypto';
+import {randomBytes, createHash} from 'node:crypto';
+import {runNightlyBackup} from '../use-cases/nightly-backup.mjs';
+import {systemHealth} from '../lib/api/groups/system/SystemGroup.js';
 import {retentionExecute} from '../use-cases/photos-retention-audit.mjs';
 import {DATA_LIFECYCLE_KEY, readDataLifecycle, DELETE_PER_RUN, RETENTION_ACTOR} from '../lib/domain/policies/DataLifecyclePolicy.js';
 import {runReferenceSeedJob} from './reference-seed.mjs';
@@ -41,7 +43,8 @@ export async function runLifecycleWithFacade({store, media, lifecycle}) {
 // VC-ADR-073 PR 3 (owner "ลบรถต้องมีผู้อนุมัติ"): the nightly job carries out the deletions of cancelled vehicles that a person
 // APPROVED (retention.approve), that are due and not on legal hold — through retention.execute itself, so every rule of it
 // holds. retention.execute stays OFF on the service; only this job, with the setting ON, may run it. OFF / dry run = counts.
-export async function runApprovedVehicleDeletes({store, media, apply, nowMs, id}) {
+// backupOk (VC-ADR-078 R3): the nightly job deletes permanently only on a night whose backup is complete.
+export async function runApprovedVehicleDeletes({store, media, apply, nowMs, id, backupOk = true}) {
   const [settingRow, listed] = await store.readMany([{kind: 'one', name: 'vc_settings', filter: {key: DATA_LIFECYCLE_KEY}},
     {kind: 'list', name: 'vc_retention_jobs', limit: 5000}]);
   const setting = readDataLifecycle(settingRow);
@@ -53,6 +56,7 @@ export async function runApprovedVehicleDeletes({store, media, apply, nowMs, id}
   const out = {rule: 'cancelled-vehicle-delete', enabled: setting.cancelledDeleteEnabled, mode: apply && setting.cancelledDeleteEnabled ? 'APPLY' : 'COUNT_ONLY',
     waitingApproval: jobs.filter(j => j.status === 'WAITING_RETENTION' && due(j)).length, onHold: jobs.filter(held).length,
     executable: executable.length, deleted: 0, failed: 0, truncated: executable.length > DELETE_PER_RUN, sample: executable.slice(0, 10).map(j => String(j.job_id).slice(0, 8))};
+  if (out.mode === 'APPLY' && !backupOk) return Object.freeze({...out, mode: 'SKIPPED_NO_BACKUP', status: 'PASS'});
   if (out.mode !== 'APPLY') return Object.freeze({...out, status: 'PASS'});
   for (const j of executable.slice(0, DELETE_PER_RUN)) {
     try { await retentionExecute({jobId: j.job_id}, RETENTION_ACTOR, {store, now: () => at, id, media, retentionExecuteEnabled: true}); out.deleted++; }
@@ -61,17 +65,23 @@ export async function runApprovedVehicleDeletes({store, media, apply, nowMs, id}
   return Object.freeze({...out, status: out.failed ? 'PARTIAL' : 'PASS'});
 }
 
+// VC-ADR-078: text → Drive file parts (Buffer / node:crypto stay out of the use case)
+export const BACKUP_CODEC = Object.freeze({bytes: t => Buffer.byteLength(t, 'utf8'), base64: t => Buffer.from(t, 'utf8').toString('base64'),
+  sha256: t => createHash('sha256').update(t, 'utf8').digest('hex')});
+
 // name -> ({store, media, apply, nowMs}) -> report
 export const JOBS = Object.freeze({
   // daily: (VC-ADR-073) pending requests of long-closed campaigns expire — counted only while the setting is off — then
   // abandoned uploads + unreferenced files of the photo folder to the Drive trash (30-day undo)
+  // VC-ADR-078: the backup runs FIRST (the night's data before any cleanup); a failed backup does not stop the cleanups
   'drive-photo-housekeeping': async ({store, media, apply = false, nowMs = Date.now(), id = () => randomBytes(32).toString('hex')}) => {
+    const backup = await runNightlyBackup({store, media, apply, nowMs, codec: BACKUP_CODEC, backendVersion: systemHealth().backendVersion});
     const requestExpiry = await runFlowAsync(pendingExpiryFlow({apply, nowMs, id}), {store});
     const requestTrim = await runFlowAsync(approvedTrimFlow({apply, nowMs, id}), {store}); // VC-ADR-073 PR 2
-    const vehicleDelete = await runApprovedVehicleDeletes({store, media, apply, nowMs, id}); // VC-ADR-073 PR 3
+    const vehicleDelete = await runApprovedVehicleDeletes({store, media, apply, nowMs, id, backupOk: backup.complete}); // VC-ADR-073 PR 3
     const photos = await runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store, media});
-    return {...photos, requestExpiry, requestTrim, vehicleDelete,
-      status: [photos, requestExpiry, requestTrim, vehicleDelete].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
+    return {...photos, requestExpiry, requestTrim, vehicleDelete, backup,
+      status: [photos, requestExpiry, requestTrim, vehicleDelete, backup].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
   },
   // on demand, read-only: Firestore photo rows <-> files in the Drive photo folder (L4 SSOT file proof)
   'drive-photo-audit': ({store, media}) => runFlowAsync(drivePhotoAuditFlow(), {store, media}),

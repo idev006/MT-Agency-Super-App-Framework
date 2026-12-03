@@ -2,7 +2,7 @@
 // in the owner's Google Drive — free (no Cloud Storage, no PITR). A folder of their own (Script Property VEHICLE_BACKUP_FOLDER_ID),
 // never the photo folder: the photo housekeeping trashes any file there that no row refers to. Files are PRIVATE (personal data
 // + password hashes); these ops touch only files directly inside the backup folder whose name starts "p6vc-".
-const NAME = /^p6vc-[0-9]{8}-[a-z0-9][a-z0-9_.-]{0,100}\.(json|json\.gz)$/;
+const NAME = /^p6vc-[0-9]{8}-[a-z0-9][a-z0-9_.-]{0,100}\.(json|json\.gz|jsonl)$/; // .jsonl: brief v2 (owner "ก. .jsonl อย่างเดียว")
 export const BACKUP_MAX_BASE64 = 7000000; // ≈ 5.2 MB of bytes: a bridge request is at most 8 MB (gas-bridge WebApp.js)
 const fail = (code) => { throw new Error(code); };
 
@@ -26,7 +26,7 @@ export function createDriveBackups({driveApp, utilities, folderId, photoFolderId
     if (typeof name !== 'string' || !NAME.test(name)) fail('INVALID_BACKUP_NAME');
     if (typeof base64 !== 'string' || !base64 || base64.length > BACKUP_MAX_BASE64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) fail('INVALID_BACKUP_DATA');
     const bytes = utilities.base64Decode(base64);
-    const mime = name.endsWith('.gz') ? 'application/gzip' : 'application/json';
+    const mime = name.endsWith('.gz') ? 'application/gzip' : name.endsWith('.jsonl') ? 'application/x-ndjson' : 'application/json';
     const dir = folder(), before = [];
     const same = dir.getFilesByName(name);
     while (same.hasNext()) before.push(same.next());

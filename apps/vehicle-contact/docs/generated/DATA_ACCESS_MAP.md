@@ -10,6 +10,7 @@
 | `withLogPolicyStore` | `application/use-cases/LogPolicyOperations.js` | skips switched-off log rows, adds expire_at (VC-ADR-040) |
 | `withPrintStateStore` | `application/use-cases/VehicleListOperations.js` | a new ACTIVE QR puts the vehicle back to NOT_PRINTED (VC-ADR-042) |
 | bulk `system.reset.execute` | `application/use-cases/SystemResetOperations.js` | removes the rows of EVERY table except the master tables (and the kept users / organizations / own session) — VC-ADR-039 |
+| bulk `job drive-photo-housekeeping (backup step)` | `core: use-cases/nightly-backup.mjs` | READS every row of every table except the 4 transient ones (BackupPolicy.js) → .jsonl files in the owner's Drive — VC-ADR-078 |
 
 ## Table → modules (who writes / reads it)
 

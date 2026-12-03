@@ -92,6 +92,15 @@ export function createFirestoreStoreAsync({gateway, clientIp = () => ''}) {
       } else results = await gw.queryMany(specs);
       return results.map((hits, i) => R.readResult(reqs[i], hits));
     }
+    // VC-ADR-078 nightly backup ONLY: one page of raw documents ({id, fields} with _seq / expire_at kept, so a restore keeps
+    // order and TTL), in document-id order; after = the last id of the previous page. Outside a transaction only.
+    async function scanRaw(name, {after = null, limit = 500} = {}) {
+      columns(name);
+      if (typeof gw.scan !== 'function') throw new Error('SCAN_NOT_SUPPORTED');
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw new Error('INVALID_LIMIT');
+      if (after !== null && (typeof after !== 'string' || !after)) throw new Error('INVALID_CURSOR');
+      return gw.scan(name, {after, limit});
+    }
     async function patch(name, filter, fields) {
       const cols = columns(name);
       if (!fields || !Object.keys(fields).length || Object.keys(fields).some(k => !cols.some(c => c.name === k))) throw new Error('INVALID_PATCH');
@@ -107,7 +116,7 @@ export function createFirestoreStoreAsync({gateway, clientIp = () => ''}) {
       if (typeof gw.runTransaction !== 'function') throw new Error('SEQUENCE_NOT_SUPPORTED');
       return gw.runTransaction(tx => fn(build(tx)));
     }
-    return Object.freeze({one, list, listNewest, count, insert, update, remove, withLock, sequence, readMany, patch, writeMany, supportsTtl: true});
+    return Object.freeze({one, list, listNewest, count, insert, update, remove, withLock, sequence, readMany, patch, writeMany, scanRaw, supportsTtl: true});
   }
   return build(gateway);
 }

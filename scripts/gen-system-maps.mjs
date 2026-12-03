@@ -60,8 +60,9 @@ modules.push(...allModules.filter(m => m.reads.length || m.writes.length || m.op
 const RULES = [['withLogPolicyStore', 'skips switched-off log rows, adds expire_at (VC-ADR-040)'], ['withPrintStateStore', 'a new ACTIVE QR puts the vehicle back to NOT_PRINTED (VC-ADR-042)']]
   .map(([name, what]) => ({name, what, file: allModules.find(m => read(path.join(root, m.file)).includes('export function ' + name))?.file || 'NOT FOUND'}));
 // bulk operations whose table names are computed at run time (a static scan cannot list them)
-const BULK = [['SystemResetOperations.js', 'system.reset.execute', 'removes the rows of EVERY table except the master tables (and the kept users / organizations / own session) — VC-ADR-039']]
-  .map(([f, op, what]) => ({op, what, file: modules.find(m => m.file.endsWith('/' + f))?.file || 'NOT FOUND'}));
+const BULK = [['SystemResetOperations.js', 'system.reset.execute', 'removes the rows of EVERY table except the master tables (and the kept users / organizations / own session) — VC-ADR-039'],
+  ['nightly-backup.mjs', 'job drive-photo-housekeeping (backup step)', 'READS every row of every table except the 4 transient ones (BackupPolicy.js) → .jsonl files in the owner\'s Drive — VC-ADR-078']]
+  .map(([f, op, what]) => ({op, what, file: allModules.find(m => m.file.endsWith('/' + f))?.file || 'NOT FOUND'}));
 if ([...RULES, ...BULK].some(r => r.file === 'NOT FOUND')) throw new Error('a store rule or bulk operation moved: update scripts/gen-system-maps.mjs');
 
 const short = f => f.replace('apps/vehicle-contact/backend/core/src/lib/', '').replace('apps/vehicle-contact/backend/core/src/', 'core: ');
