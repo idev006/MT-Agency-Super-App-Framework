@@ -9,6 +9,7 @@ import { parseRejectedDays } from '../../backend/core/src/lib/domain/policies/Re
 import { LIMIT_DEFAULTS, parseLimits } from '../../backend/core/src/lib/domain/policies/LifecyclePolicy.js'
 import { STICKER_PRINT_DEFAULTS, parseStickerPrint } from '../../backend/core/src/lib/domain/policies/StickerPrintPolicy.js'
 import { PUBLIC_DEFAULTS, parsePublicRegistration } from '../../backend/core/src/lib/domain/policies/PublicRegistrationPolicy.js'
+import { backupHandlers } from './mock-api-backup.js'
 export const PUBLIC_CAMPAIGN = 'c'.repeat(64) // VC-ADR-071: the campaign of the public-path E2E
 
 const CODE = (n) => n.toString(16).padStart(2, '0').repeat(32)
@@ -49,7 +50,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   // VC-ADR-079: backup + restore are any SYSTEM_ADMIN; the Init kinds stay the data owner
   const admin = (fn) => (p) => (roles.includes('SYSTEM_ADMIN') ? fn(p) : { error: 'FORBIDDEN' })
   const byKind = (fn) => (p) => (p.kind === 'RESTORE' ? admin(fn) : owner(fn))(p)
-  const byRun = (fn) => (p) => (life.run?.kind === 'RESTORE' && p.runId === life.run.runId ? admin(fn) : owner(fn))(p)
+  const byRun = (fn) => (p) => (['RESTORE', 'BACKUP'].includes(life.run?.kind) && p.runId === life.run.runId ? admin(fn) : owner(fn))(p)
   const orgName = (id) => orgs.find((o) => o.organization_id === id)?.name || ''
   const users = [
     { userId: 'u-admin', username: 'e2e_admin', displayName: 'ผู้ดูแลระบบทดสอบ', organizationId: '', status: 'ACTIVE', roles: ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] },
@@ -171,6 +172,9 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       if (!life.run || p.runId !== life.run.runId) return { error: 'NOT_FOUND' }
       life.statusCalls += 1
       const done = life.statusCalls > 1
+      if (life.run.kind === 'BACKUP') { if (done) life.backedUp = true
+        return { runId: life.run.runId, kind: 'BACKUP', setId: done ? '20261204T1530' : '', status: done ? 'DONE' : 'RUNNING', phase: done ? 'DONE' : 'BACKUP',
+          counts: done ? { setId: '20261204T1530', rows: 1790, files: 20, bytes: 2300000 } : {}, backupUri: done ? 'drive:20261204T1530' : '', startedAt: at(0), finishedAt: done ? at(1) : '', demoAccounts: [] } }
       if (life.run.kind === 'RESTORE') return { runId: life.run.runId, kind: 'RESTORE', setId: life.run.setId, status: done ? 'DONE' : 'RUNNING', phase: done ? 'DONE' : 'WRITE',
         counts: done ? { put: 130, deleted: 2 } : {}, backupUri: 'drive:20261204T1207', startedAt: at(0), finishedAt: done ? at(2) : '', demoAccounts: [] }
       if (done) life.mode = life.run.kind
@@ -179,18 +183,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
         demoAccounts: done && life.run.kind === 'DEMO' ? [{ username: 'demo_admin', role: 'ผู้ดูแลระบบ' }, { username: 'demo_approver', role: 'ผู้อนุมัติลงทะเบียน' }] : [] }
     }),
     // VC-ADR-078 PR 3: two nightly sets (one incomplete); vc_vehicles has one row deleted since the backup
-    'system.backup.list': admin(() => ({ sets: [{ date: '20261204', complete: false, files: 3, bytes: 4096 }, { date: '20261203', complete: true, files: 17, bytes: 2255650 }],
-      tables: ['vc_users', 'vc_vehicles'], keep: 14, restorable: ['vc_users', 'vc_vehicles'] })),
-    'system.backup.compare': admin((p) => { const gone = p.table === 'vc_vehicles' && !life.restored; return p.date !== '20261203' ? { error: 'BACKUP_SET_INCOMPLETE' }
-      : { date: p.date, table: p.table, verified: true, problems: [], backupRows: p.table === 'vc_vehicles' ? 121 : 9, manifestRows: p.table === 'vc_vehicles' ? 121 : 9,
-        currentRows: gone ? 120 : p.table === 'vc_vehicles' ? 121 : 9, same: gone ? 120 : p.table === 'vc_vehicles' ? 121 : 9, changed: 0, missingNow: gone ? 1 : 0, newSince: 0,
-        samples: { changed: [], missingNow: gone ? ['v0003'] : [], newSince: [] }, backupStartedAt: '2026-12-03T05:08:24.373Z', backendVersion: '0.9.112' } }),
-    // VC-ADR-078 PR 4: v0003 comes back with its contact, QR and photo rows; the password is "owner-pass"
-    'system.backup.restorePreview': admin((p) => ({ planDigest: 'p'.repeat(64), writes: life.restored ? 0 : 4, conflicts: 0,
-      rows: [['vc_vehicles', p.ids[0]], ['vc_vehicle_contacts', 'c0003'], ['vc_qr_tokens', 'q0003'], ['vc_vehicle_photos', 'p0003']]
-        .map(([table, id]) => ({ table, id, action: life.restored ? 'SAME' : 'CREATE', conflict: false })) })),
-    'system.backup.restoreRows': admin((p) => { if (p.password !== 'owner-pass') return { error: 'INVALID_CREDENTIALS' }
-      life.restored = true; return { date: p.date, table: p.table, restored: 4, created: 4, replaced: 0, auditId: 'a1b2c3d4e5f60718' } }),
+    ...backupHandlers({ life, admin }),
     'system.reset.preview': (p) => ({ phrase: 'RESET P6VC', planDigest: 'd'.repeat(64), options: { keepUsers: p.keepUsers !== false, keepCampaigns: p.keepCampaigns === true },
       deleteByTable: { vc_vehicles: vehicles.length, vc_vehicle_photos: vehicles.length * 5, ...(p.keepCampaigns ? {} : { vc_campaigns: campaigns.length }), ...(p.keepUsers === false ? { vc_users: users.length - 1 } : {}) },
       deleteTotal: vehicles.length * 6 + (p.keepCampaigns ? 0 : campaigns.length) + (p.keepUsers === false ? users.length - 1 : 0),

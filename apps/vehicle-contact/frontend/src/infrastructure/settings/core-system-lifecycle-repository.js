@@ -36,6 +36,11 @@ export function createCoreSystemLifecycleRepository({ callOperation }) {
       const d = need(await data('system.lifecycle.start', payload))
       return { runId: need(str(d.runId)) }
     },
+    // VC-ADR-082 (UC-ADMIN-11): back up now — the run is followed with status like the others
+    async backupNow() {
+      const d = need(await data('system.backup.now', { confirm: true }))
+      return { runId: need(str(d.runId)) }
+    },
     async status({ runId, signal }) {
       return need(toLifecycleRun(await data('system.lifecycle.status', { runId }, { signal })))
     },

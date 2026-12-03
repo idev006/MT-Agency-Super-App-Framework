@@ -27,9 +27,17 @@ describe('RA-UI whole-system restore (UC-ADMIN-10)', () => {
     expect([r.kind, r.setId, r.put, r.deleted]).toEqual(['RESTORE', '20261203', 130, 2])
     expect(RESTORE_UNTOUCHED).toContain('BACKUP'); expect(RESTORE_UNTOUCHED).not.toContain('WRITE')
   })
-  it('RA-UI-03 a pre-restore set reads as a date + time', () => {
-    expect(backupDateText('20261204T1207')).toMatch(/4 ธ\.ค\. 2569 12:07 น\. \(ก่อนกู้\)/)
+  it('RA-UI-03 a T set (pre-restore or back up now, VC-ADR-082) reads as a date + time', () => {
+    expect(backupDateText('20261204T1207')).toMatch(/^4 ธ\.ค\. 2569 12:07 น\.$/)
     expect(backupDateText('20261204')).not.toContain('ก่อนกู้')
+  })
+  it('BN-UI-01 VC-ADR-082: a back-up-now run — 3 phases, the set and the rows; the repository sends confirm:true', async () => {
+    expect(progressSteps('BACKUP', false)).toEqual(['QUEUED', 'BACKUP', 'DONE'])
+    const r = toLifecycleRun({ runId: 'b1', kind: 'BACKUP', setId: '20261204T1530', status: 'DONE', phase: 'DONE', counts: { setId: '20261204T1530', rows: 1790 }, backupUri: 'drive:20261204T1530' })
+    expect([r.kind, r.setId, r.rows]).toEqual(['BACKUP', '20261204T1530', 1790])
+    const callOperation = vi.fn(async () => ({ data: { runId: 'b1' } }))
+    expect(await createCoreSystemLifecycleRepository({ callOperation }).backupNow()).toEqual({ runId: 'b1' })
+    expect(callOperation.mock.calls[0].slice(0, 2)).toEqual(['system.backup.now', { confirm: true }])
   })
   it('RA-UI-04 repository: kind RESTORE + setId on preview, requestCode and start; DEMO payloads unchanged', async () => {
     const callOperation = vi.fn(async (op) => ({ data: op === 'system.lifecycle.preview' ? plan : op === 'system.lifecycle.start' ? { runId: 'r1' } : { expiresAt: 'x' } }))

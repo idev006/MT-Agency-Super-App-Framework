@@ -5,7 +5,8 @@
 export const SYSTEM_MODES = Object.freeze(['DEVELOPMENT', 'PREPARED', 'DEMO', 'PRODUCTION'])
 export const LIFECYCLE_KINDS = Object.freeze(['DEMO', 'PRODUCTION'])
 // a run the panel follows may also be a whole-system restore (VC-ADR-078 PR 5, UC-ADMIN-10), started from the backup card
-export const RUN_KINDS = Object.freeze([...LIFECYCLE_KINDS, 'RESTORE'])
+// VC-ADR-082: or a "back up now" run (UC-ADMIN-11), started from the backup card too
+export const RUN_KINDS = Object.freeze([...LIFECYCLE_KINDS, 'RESTORE', 'BACKUP'])
 export const DEMO_PASSWORD_MIN = 12 // = LifecyclePolicy.js DEMO_PASSWORD_MIN (the server checks it)
 export const CODE_LENGTH = 6
 
@@ -27,6 +28,8 @@ export const KIND_TEXT = Object.freeze({
     about: 'ลบข้อมูลการใช้งาน ข้อมูลสาธิต และข้อมูลทดสอบทั้งหมด เก็บข้อมูลหลัก บัญชีของคุณ และหน่วยงานจริง แล้วเปิดใช้งานจริง' }),
   RESTORE: Object.freeze({ title: 'กู้ข้อมูลทั้งระบบ', uc: 'UC-ADMIN-10', start: 'เริ่มกู้ข้อมูลทั้งระบบ',
     about: 'ทุกตารางกลับเป็นตามชุดสำรอง: แถวที่หายกลับมา แถวที่เปลี่ยนถูกเขียนทับ แถวที่สร้างหลังชุดนั้นถูกลบ' }),
+  BACKUP: Object.freeze({ title: 'สำรองข้อมูลตอนนี้', uc: 'UC-ADMIN-11', start: 'สำรองข้อมูลตอนนี้',
+    about: 'เขียนข้อมูลทุกตารางตอนนี้เป็นชุดสำรองใหม่ใน Google Drive ไม่แก้ข้อมูลในระบบ ใช้ชุดนี้กู้ข้อมูลได้ภายหลัง' }),
 })
 
 // the 4 steps of the dialog (U4); back is allowed before step 4
@@ -41,6 +44,7 @@ export const PHASES = Object.freeze({
 export const RESTORE_UNTOUCHED = Object.freeze(['QUEUED', 'NOT_STARTED', 'CHECK', 'SIGNOUT', 'BACKUP'])
 export function progressSteps(kind, withBackup) {
   if (kind === 'RESTORE') return ['QUEUED', 'CHECK', 'SIGNOUT', 'BACKUP', 'WRITE', 'DONE']
+  if (kind === 'BACKUP') return ['QUEUED', 'BACKUP', 'DONE']
   return ['QUEUED', 'CHECK', ...(withBackup ? ['BACKUP'] : []), 'DELETE', ...(kind === 'DEMO' ? ['SEED'] : []), 'DONE']
 }
 
@@ -62,6 +66,7 @@ export const LIFECYCLE_ERRORS = Object.freeze({
   INVALID_EMAIL: 'รูปแบบอีเมลไม่ถูกต้อง',
   NO_CHANGES: 'เป็นอีเมลเดิมอยู่แล้ว',
   INIT_PLAN_TOO_LARGE: 'ข้อมูลที่ต้องเก็บมีมากเกินกว่าที่งานนี้รองรับ',
+  BACKUP_NOW_NOT_CONFIRMED: 'ยังไม่ได้ยืนยันการสำรองข้อมูล',
 })
 export const lifecycleError = (code) => LIFECYCLE_ERRORS[code] || (code ? `ไม่สำเร็จ (${code})` : '')
 
@@ -85,7 +90,7 @@ export function toLifecycleRun(d) {
   return Object.freeze({
     runId: d.runId, kind: RUN_KINDS.includes(d.kind) ? d.kind : '', status: str(d.status), phase: str(d.phase), backupUri: str(d.backupUri),
     startedAt: str(d.startedAt), finishedAt: str(d.finishedAt), error: str(d.error),
-    deleted: int(d.counts?.deleted), seeded: counts(d.counts?.seeded), setId: str(d.setId), put: int(d.counts?.put),
+    deleted: int(d.counts?.deleted), seeded: counts(d.counts?.seeded), setId: str(d.setId), put: int(d.counts?.put), rows: int(d.counts?.rows),
     demoAccounts: Array.isArray(d.demoAccounts) ? d.demoAccounts.filter((a) => a && typeof a.username === 'string').map((a) => Object.freeze({ username: a.username, role: str(a.role) })) : [],
   })
 }
