@@ -11,7 +11,7 @@ export async function runNightlyBackup({store, media, apply = false, nowMs = Dat
   now = () => new Date().toISOString(), readCap = BACKUP_READ_CAP, partBytes = BACKUP_PART_BYTES, keep = BACKUP_KEEP_SETS}) {
   const date = backupDate(nowMs);
   const out = {rule: 'nightly-backup', mode: apply ? 'APPLY' : 'COUNT_ONLY', date, tables: BACKUP_TABLES.length, rows: 0,
-    files: 0, bytes: 0, trashed: 0, trashFailed: 0, complete: false, code: null, mailed: false};
+    files: 0, bytes: 0, trashed: 0, trashFailed: 0, complete: false, existing: false, code: null, mailed: false};
   const finish = async code => {
     out.code = code;
     if (typeof media?.mailOwner === 'function') {
@@ -35,6 +35,9 @@ export async function runNightlyBackup({store, media, apply = false, nowMs = Dat
       const page = await media.backupList(token);
       listed.push(...page.files); token = page.nextPageToken;
     }
+    // G2 (test report 2026-12-03): today's set is already complete (a manual re-run) → keep it as it is. Writing again would
+    // replace its files one by one; a failure half way would leave the old manifest over a mix of old and new files.
+    if (listed.some(f => f.name === manifestName(date))) return Object.freeze({...out, complete: true, existing: true, status: 'PASS'});
 
     const manifest = {format: BACKUP_FORMAT, date, startedAt: now(), finishedAt: null, backendVersion, excluded: BACKUP_EXCLUDED, tables: {}};
     const put = async (name, text) => {
