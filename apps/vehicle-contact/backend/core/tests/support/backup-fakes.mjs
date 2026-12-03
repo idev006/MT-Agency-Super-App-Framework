@@ -2,6 +2,7 @@
 // keeps the SDK's write rules: create = must not exist, replace = only if unchanged since read, patch / delete = must exist,
 // put = the whole document, drop = gone either way; a commit is all-or-nothing.
 // Firestore: {coll: Map(id → {fields, v})}
+import {BACKUP_FILE_NAME} from '../../src/lib/infrastructure/media/DriveBackups.js';
 export function fakeGateway(seed) {
   const db = {}; let v = 0; const commits = [];
   const coll = c => (db[c] ||= new Map());
@@ -39,7 +40,8 @@ export function fakeDrive() {
   const files = new Map(); let n = 0;
   return {files,
     backupList: async () => ({files: [...files.values()].map(({id, name, size}) => ({id, name, size})), nextPageToken: null}),
-    backupPut: async (name, base64) => { const id = 'f' + (++n); files.set(id, {id, name, base64, size: Buffer.from(base64, 'base64').length}); return {id, name, size: files.get(id).size}; },
+    // the real Drive name rule (live 2026-12-03: a fake that took any name hid INVALID_BACKUP_NAME for pre-restore sets)
+    backupPut: async (name, base64) => { if (!BACKUP_FILE_NAME.test(name)) throw new Error('INVALID_BACKUP_NAME'); const id = 'f' + (++n); files.set(id, {id, name, base64, size: Buffer.from(base64, 'base64').length}); return {id, name, size: files.get(id).size}; },
     backupTrash: async id => { files.delete(id); return {trashed: true}; },
     backupRead: async id => { const f = files.get(id); if (!f) throw new Error('NOT_A_BACKUP_FILE'); return {id, name: f.name, size: f.size, base64: f.base64}; },
     mailOwner: async () => ({sent: true})};

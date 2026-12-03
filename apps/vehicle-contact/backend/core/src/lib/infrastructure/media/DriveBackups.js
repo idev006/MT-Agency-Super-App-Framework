@@ -2,7 +2,10 @@
 // in the owner's Google Drive — free (no Cloud Storage, no PITR). A folder of their own (Script Property VEHICLE_BACKUP_FOLDER_ID),
 // never the photo folder: the photo housekeeping trashes any file there that no row refers to. Files are PRIVATE (personal data
 // + password hashes); these ops touch only files directly inside the backup folder whose name starts "p6vc-".
-const NAME = /^p6vc-[0-9]{8}-[a-z0-9][a-z0-9_.-]{0,100}\.(json|json\.gz|jsonl)$/; // .jsonl: brief v2 (owner "ก. .jsonl อย่างเดียว")
+// .jsonl: brief v2 (owner "ก. .jsonl อย่างเดียว"); the set is a night YYYYMMDD or a pre-restore set YYYYMMDDTHHMM (PR 5 —
+// live 2026-12-03 the first real restore stopped at BACKUP with INVALID_BACKUP_NAME because this rule knew only the night)
+export const BACKUP_FILE_NAME = /^p6vc-[0-9]{8}(T[0-9]{4})?-[a-z0-9][a-z0-9_.-]{0,100}\.(json|json\.gz|jsonl)$/;
+const NAME = BACKUP_FILE_NAME;
 export const BACKUP_MAX_BASE64 = 7000000; // ≈ 5.2 MB of bytes: a bridge request is at most 8 MB (gas-bridge WebApp.js)
 const fail = (code) => { throw new Error(code); };
 
