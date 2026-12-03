@@ -31,6 +31,7 @@ const backupError = ref('')
 
 const dateText = backupDateText
 const sizeText = backupSizeText
+const n = (v) => (Number.isFinite(v) ? v.toLocaleString('th-TH') : v) // 1,749 (owner 2026-12-04)
 const PROBLEM = BACKUP_PROBLEMS
 const message = backupErrorText
 const completeSets = computed(() => sets.value.filter((s) => s.complete))
@@ -100,7 +101,7 @@ onMounted(load)
               <tr v-for="s in sets" :key="s.date">
                 <td>{{ dateText(s.date) }}<span v-if="s.pre" class="badge badge-ghost badge-sm ml-1">ระหว่างวัน</span></td>
                 <td><span :class="['badge', s.complete ? 'badge-success' : 'badge-warning']">{{ s.complete ? 'สมบูรณ์' : 'ไม่สมบูรณ์ ห้ามใช้' }}</span></td>
-                <td class="p6-col-number">{{ s.files }}</td><td class="p6-col-number">{{ sizeText(s.bytes) }}</td>
+                <td class="p6-col-number">{{ n(s.files) }}</td><td class="p6-col-number">{{ sizeText(s.bytes) }}</td>
               </tr>
             </tbody>
           </table>
@@ -133,8 +134,8 @@ onMounted(load)
                 <td><code>{{ r.table }}</code></td>
                 <template v-if="r.failed"><td colspan="6" :class="r.notInSet ? 'text-base-content/70' : 'text-error'">{{ r.failed }}</td><td>{{ r.notInSet ? '— ข้าม' : '✖' }}</td><td></td></template>
                 <template v-else>
-                  <td class="p6-col-number">{{ r.backupRows }}</td><td class="p6-col-number">{{ r.currentRows }}</td><td class="p6-col-number">{{ r.same }}</td>
-                  <td class="p6-col-number">{{ r.changed }}</td><td :class="['p6-col-number', r.missingNow ? 'font-semibold text-warning' : '']">{{ r.missingNow }}</td><td class="p6-col-number">{{ r.newSince }}</td>
+                  <td class="p6-col-number">{{ n(r.backupRows) }}</td><td class="p6-col-number">{{ n(r.currentRows) }}</td><td class="p6-col-number">{{ n(r.same) }}</td>
+                  <td class="p6-col-number">{{ n(r.changed) }}</td><td :class="['p6-col-number', r.missingNow ? 'font-semibold text-warning' : '']">{{ n(r.missingNow) }}</td><td class="p6-col-number">{{ n(r.newSince) }}</td>
                   <td>{{ r.verified ? '✔ ถูกต้อง' : '✖ ' + r.problems.map((p) => PROBLEM[p.code] || p.code).join(', ') }}</td>
                   <td><button v-if="canRestore(r)" class="btn btn-sm btn-outline min-h-11 whitespace-nowrap" type="button" :aria-label="`กู้แถวของ ${r.table}`" @click="restoring = r.table">กู้แถว…</button></td>
                 </template>
