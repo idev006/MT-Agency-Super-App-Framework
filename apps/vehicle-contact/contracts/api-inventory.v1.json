@@ -1150,6 +1150,20 @@
       "implementationVerified": false,
       "integrationVerified": false,
       "liveVerified": false
+    },
+    {
+      "id": "VC-OWNERS-001",
+      "group": "owners",
+      "action": "activate",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": false,
+      "requestSchemaRef": "#/definitions/requests/owners.activate",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
     }
   ],
   "definitions": {
@@ -1178,6 +1192,30 @@
           "phoneLast4": {
             "type": "string",
             "pattern": "^[0-9]{4}$"
+          }
+        }
+      },
+      "owners.activate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "receiptCode",
+          "phone",
+          "newPassword"
+        ],
+        "properties": {
+          "receiptCode": {
+            "type": "string",
+            "pattern": "^P6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{2}$"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
           }
         }
       }

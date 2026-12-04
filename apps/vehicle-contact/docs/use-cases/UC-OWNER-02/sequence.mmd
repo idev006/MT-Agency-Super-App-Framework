@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor Owner as Vehicle owner (no account yet, holds the receipt)
+  participant FE as Web app (Vue) #/owner/activate
+  participant Core as p6vc-core /api/frontend
+  participant DB as Firestore
+  Owner->>FE: Receipt code (P6-XXXX-XX) + the contact phone + a new password (12+ characters)
+  FE->>Core: owners.activate(receiptCode, phone, newPassword) — no session
+  Core->>DB: One round: requests with this receipt, this receipt's failures this hour, per-IP counters
+  alt 5 failures this hour for this receipt OR over the per-IP limit
+    Core-->>FE: RATE_LIMITED (nothing counted)
+  else Counted
+    Core->>DB: per-IP counters +1
+    Core->>DB: Read the vehicle, its contacts, the account named after the phone
+    alt APPROVED request AND vehicle ACTIVE AND primary contact phone matches AND (no account OR an OWNER-only account) AND (no owner OR this owner)
+      Core->>DB: ONE commit: account + OWNER role (new) or the new password; the vehicle's owner; audit rows
+      Core->>DB: Revoke the old sessions (password reset only)
+      Core-->>FE: username = the phone (0xxxxxxxxx), created, linked
+      Owner->>FE: Sign in with the phone + the new password
+    else Any miss
+      Core->>DB: this receipt's failures +1
+      Core-->>FE: ACTIVATION_NOT_MATCHED (one answer for every miss: no oracle)
+    end
+  end

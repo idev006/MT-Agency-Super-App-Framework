@@ -569,6 +569,13 @@
       "requiredPermission": null,
       "identitySource": "SERVER_VERIFIED_RECEIPT",
       "enabled": false
+    },
+    {
+      "id": "VC-OWNERS-001",
+      "operation": "owners.activate",
+      "requiredPermission": null,
+      "identitySource": "SERVER_VERIFIED_RECEIPT",
+      "enabled": false
     }
   ]
 }
