@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const inventory=JSON.parse(fs.readFileSync(new URL('../../../contracts/api-inventory.v1.json',import.meta.url),'utf8'));
-// the runner + the data-owner probe list + the public system checks it imports (split out for the file-size rule, VC-ADR-077)
+// the runner + the data-owner probe list + the public system and receipt checks it imports (split out for the file-size rule, VC-ADR-077)
 const source=fs.readFileSync(new URL('../scripts/run-live-owner-dev-regression.mjs',import.meta.url),'utf8')
  +fs.readFileSync(new URL('../scripts/owner-only-probes.mjs',import.meta.url),'utf8')
- +fs.readFileSync(new URL('../scripts/live-system-checks.mjs',import.meta.url),'utf8');
+ +fs.readFileSync(new URL('../scripts/live-system-checks.mjs',import.meta.url),'utf8')
+ +fs.readFileSync(new URL('../scripts/live-public-checks.mjs',import.meta.url),'utf8');
 const loginSource=fs.readFileSync(new URL('../scripts/login-http-acceptance.mjs',import.meta.url),'utf8');
 const suiteSource=fs.readFileSync(new URL('../scripts/run-live-api-suite.mjs',import.meta.url),'utf8');
 const smokeSource=fs.readFileSync(new URL('../scripts/smoke-api.mjs',import.meta.url),'utf8');
