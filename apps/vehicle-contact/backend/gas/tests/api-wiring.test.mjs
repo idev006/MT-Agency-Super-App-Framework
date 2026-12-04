@@ -19,7 +19,8 @@ for(const op of inventory.operations){
 for(const forbidden of [['__proto__','constructor'],['system','configure'],['vehicles','delete'],['audit','download']])
   assert.equal(isDeclaredRoute(...forbidden),false);
 assert.throws(()=>validateOperationPayload('users.create',{username:'valid',displayName:'Tester',temporaryPassword:'long-password',permissions:['*']}));
-assert.throws(()=>validateOperationPayload('vehicles.lookup',{plate:'TEST'}));
+// VC-ADR-087: plate / province / query are each optional (a partial search); an unknown field is still refused
+assert.throws(()=>validateOperationPayload('vehicles.lookup',{plate:'TEST',ownerUserId:'u1'}));
 const container=readFileSync(resolve(root,'backend/core/src/lib/composition/Container.js'),'utf8');
 const controller=readFileSync(resolve(root,'backend/core/src/lib/api/controllers/OperationController.js'),'utf8');
 const entry=readFileSync(resolve(root,'backend/core/src/lib/entrypoints/WebApp.js'),'utf8');

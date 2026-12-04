@@ -26,3 +26,24 @@ export async function publicReceiptChecks({test, request, ok, receiptCode, phone
     await request('auth.logout', {}, login.sessionToken);
   });
 }
+
+// vehicles.lookup by a STAFF token: the old full call, then the partial search (VC-ADR-087) — the suite's plate is
+// TST + 8 unique digits, so the number alone and TST + number each find exactly this vehicle (the full view); a series
+// alone answers a list without contacts (or the single vehicle); too little to search is refused.
+export async function vehicleLookupChecks({test, request, ok, plate, token, vehicleId}) {
+  await test('VEHICLES.LOOKUP', 'vehicles.lookup', async () => {
+    assert.equal(ok(await request('vehicles.lookup', {plate, province: 'TH-10'}, token)).vehicleId, vehicleId);
+  });
+  await test('VEHICLES.LOOKUP.PARTIAL', 'vehicles.lookup', async () => {
+    const number = plate.replace(/^\D+/, '');
+    for (const query of [number, 'TST ' + number, 'TST-' + number]) { // no province: the suite's vehicle has the made-up code TH-10 (LK-08 covers real codes offline)
+      const one = ok(await request('vehicles.lookup', {query}, token));
+      assert.equal(one.vehicleId, vehicleId, query); assert.ok(Array.isArray(one.contacts), query);
+    }
+    const list = ok(await request('vehicles.lookup', {query: 'TST'}, token));
+    if (list.candidates) assert.ok(list.total >= 1 && list.candidates.every(c => !('contacts' in c)), 'list without contacts');
+    else assert.ok(list.vehicleId, 'one vehicle');
+    const short = await request('vehicles.lookup', {query: '12'}, token);
+    assert.equal(short.ok, false); assert.equal(short.error.code, 'SEARCH_TOO_SHORT');
+  });
+}

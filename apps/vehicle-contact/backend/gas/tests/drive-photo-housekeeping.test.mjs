@@ -78,7 +78,7 @@ test('HK-05 the core job (async, through the SIGNED bridge to the GAS bridge ser
   const ops = [];
   const http = {request: async ({body}) => { const req = JSON.parse(body); ops.push(req.op); return {json: server.handle(req)}; }};
   const media = createMediaBridgeGateway({http, secret: SECRET});
-  const {requestExpiry, requestTrim, vehicleDelete, backup, status, ...got} = await JOBS['drive-photo-housekeeping']({store: coreRun.asyncStore, media, apply: true, nowMs: NOW});
+  const {requestExpiry, requestTrim, vehicleDelete, backup, plateParts, status, ...got} = await JOBS['drive-photo-housekeeping']({store: coreRun.asyncStore, media, apply: true, nowMs: NOW});
   const {status: wantStatus, ...wantRest} = want;
   assert.deepEqual(got, wantRest); assert.equal(wantStatus, 'PASS');
   // VC-ADR-078: the backup step runs first; this test store cannot count → the step fails with a fixed code before any
@@ -88,6 +88,7 @@ test('HK-05 the core job (async, through the SIGNED bridge to the GAS bridge ser
   assert.deepEqual([requestExpiry.enabled, requestExpiry.mode, requestExpiry.expired], [false, 'COUNT_ONLY', 0]);
   assert.deepEqual([requestTrim.enabled, requestTrim.mode, requestTrim.trimmed], [false, 'COUNT_ONLY', 0]);
   assert.deepEqual([vehicleDelete.enabled, vehicleDelete.mode, vehicleDelete.deleted], [false, 'COUNT_ONLY', 0]);
+  assert.ok(['PASS', 'FAILED'].includes(plateParts.status), 'the plate-parts step reports (VC-ADR-087; this test store has no writeMany)');
   assert.deepEqual(trashedIds(coreRun.files), trashedIds(gasRun.files));
   assert.deepEqual(coreRun.tables, gasRun.tables);
   assert.deepEqual([...new Set(ops)].sort(), ['list', 'mailOwner', 'trash'], 'photo ops list + trash; the backup failure mail');
