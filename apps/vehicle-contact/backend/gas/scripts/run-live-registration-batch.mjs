@@ -15,7 +15,7 @@ import {randomUUID} from 'node:crypto';
 import {coreFrontendEndpoint} from './core-frontend-endpoint.mjs';
 
 const endpoint = coreFrontendEndpoint();
-const origin = process.env.P6VC_FRONTEND_ORIGIN || 'https://idev006.github.io';
+const origin = process.env.P6VC_FRONTEND_ORIGIN || 'https://p6-vehicle-contact.github.io';
 const user = process.env.P6VC_ADMIN_USER, password = process.env.P6VC_ADMIN_PASS;
 const argCount = process.argv.indexOf('--count');
 const COUNT = argCount > 0 ? Number(process.argv[argCount + 1]) : 20;

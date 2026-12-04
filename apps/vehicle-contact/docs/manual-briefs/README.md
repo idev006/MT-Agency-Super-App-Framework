@@ -12,8 +12,8 @@
 
 ## 2. ที่อยู่เว็บแอป
 
-- เว็บแอป: `https://idev006.github.io/MT-Agency-Super-App-Framework/apps/vehicle-contact/frontend/`
-- หน้าเข้าสู่ระบบ: `…/frontend/#/signin`
+- เว็บแอป: `https://p6-vehicle-contact.github.io/`
+- หน้าเข้าสู่ระบบ: `https://p6-vehicle-contact.github.io/#/signin`
 - ลิงก์สาธารณะ (ไม่ต้องเข้าสู่ระบบ): `#/register?c=<รหัสแคมเปญ>`, `#/register/status`, `#/q/<รหัส QR>`, `#/maintenance`
 - การเข้าสู่ระบบแยกตามแท็บ — เปิดแท็บใหม่ต้องเข้าสู่ระบบใหม่ (ใช้ประโยชน์ได้: เปิดหลายบทบาทพร้อมกันคนละแท็บ)
 

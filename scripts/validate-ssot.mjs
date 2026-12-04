@@ -100,9 +100,11 @@ if(process.argv[2]==='--built'){
  const built=join(out,canonical);
  check(existsSync(built),'Missing generated QR scanner');
  if(existsSync(built)&&has(canonical))check(readFileSync(built,'utf8')===read(canonical),'Published scanner differs from canonical source');
- check(existsSync(join(out,'index.html')),'Missing generated app directory');
+ check(existsSync(join(out,'portal/index.html')),'Missing generated app directory');
  check(existsSync(join(out,'qr-scanner-poc/index.html')),'Missing legacy URL redirect in generated artifact');
- check(existsSync(join(out,'apps/vehicle-contact/frontend/index.html')),'Missing generated Vehicle Contact frontend');
+ // the web app is the site root (QR sticker links); the old in-site path only redirects
+ check(existsSync(join(out,'index.html'))&&readFileSync(join(out,'index.html'),'utf8').includes('id="app"'),'Missing Vehicle Contact frontend at the site root');
+ check(existsSync(join(out,'apps/vehicle-contact/frontend/index.html')),'Missing redirect from the old web-app path');
 }
 for(const m of warnings)console.warn('WARN '+m);
 for(const m of failures)console.error('FAIL '+m);

@@ -5,7 +5,7 @@ This is a **standalone HTML/JavaScript diagnostic prototype**, not yet converted
 
 ## Publishing / SSOT
 The **only** QR Scanner HTML source is [index.html](index.html). GitHub Actions builds an ephemeral Pages artifact from this source; **no duplicate** `docs/qr-scanner-poc/` directory is kept in Git. The Pages source setting must be **GitHub Actions**.
-Intended deployed route: https://idev006.github.io/MT-Agency-Super-App-Framework/apps/vehicle-contact/poc/qr-scanner/
+Intended deployed route: https://p6-vehicle-contact.github.io/apps/vehicle-contact/poc/qr-scanner/
 The legacy `/qr-scanner-poc/` URL is redirected by the deployment artifact when Actions-based Pages is active.
 
 ## Verification

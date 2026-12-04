@@ -13,7 +13,7 @@ import { stickerOf } from '../src/domain/reference/sticker-categories.js'
 import { useQrScanner } from '../src/features/qr-scanner/useQrScanner.js'
 
 const CODE = 'ab'.repeat(32)
-const here = { origin: 'https://idev006.github.io', pathname: '/MT-Agency-Super-App-Framework/apps/vehicle-contact/frontend/' }
+const here = { origin: 'https://p6-vehicle-contact.github.io', pathname: '/' }
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 
 describe('S5 QR link, export and print', () => {

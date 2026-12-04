@@ -8,7 +8,7 @@ set -euo pipefail
 
 PROJECT_ID="mt-iam-core-2026"
 REGION="asia-southeast3"
-REPO="idev006/MT-Agency-Super-App-Framework"
+REPO="p6-vehicle-contact/p6-vehicle-contact.github.io"
 AR_REPO="p6vc"
 RUNTIME_SA="p6vc-api-runtime"
 DEPLOYER_SA="p6vc-github-deployer"

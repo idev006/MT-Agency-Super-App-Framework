@@ -13,11 +13,11 @@
     },
     {
       "id": "vehicle-contact-frontend",
-      "name": "P6 Vehicle Contact — Frontend POC",
-      "description": "Vue SPA สำหรับทดสอบ Sign in, role-based dashboard และการเชื่อมต่อ GAS ผ่าน Cloudflare Worker",
-      "kind": "poc",
-      "stage": "prototype",
-      "path": "./apps/vehicle-contact/frontend/",
+      "name": "P6 Vehicle Contact — เว็บแอป",
+      "description": "ศูนย์ประสานข้อมูลยานพาหนะ ตำรวจภูธรภาค 6 (หน้าแรกของเว็บไซต์ — ลิงก์ QR สติกเกอร์ชี้มาที่นี่)",
+      "kind": "app",
+      "stage": "dev",
+      "path": "./",
       "source": "apps/vehicle-contact/frontend/index.html",
       "notice": "Development POC — ห้ามใช้ข้อมูลบุคคลจริงหรือบัญชี production"
     }
