@@ -10,7 +10,7 @@ const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const VEHICLE_ENTITY = 'vehicle';
 
 const need = v => { if (typeof v !== 'string' || !v.trim() || v.length > 256) throw new Error('INVALID_USER_ID'); return v.trim(); };
-function kindsOf(value) {
+export function kindsOf(value) {
   if (value === undefined) return ACTIVITY_KINDS;
   if (!Array.isArray(value) || !value.length || value.some(k => !ACTIVITY_KINDS.includes(k))) throw new Error('INVALID_KINDS');
   return ACTIVITY_KINDS.filter(k => value.includes(k));

@@ -71,6 +71,7 @@ export const CHANGE_LABEL = Object.freeze({
   LIFECYCLE_DONE: 'งานข้อมูลเสร็จ',
   USER_ACTIVITY_VIEWED: 'ดูประวัติการใช้งานของผู้ใช้',
   USER_ACTIVITY_REPORTED: 'ออกรายงานประวัติการใช้งาน',
+  VEHICLE_ACCESS_REPORTED: 'ออกรายงานผู้เปิดดูข้อมูลรถ',
   EDITOR_ADMIN_PASSWORD_RESET: 'ตั้งรหัสผ่านผู้ดูแลใหม่',
   JOB_ADMIN_BOOTSTRAP: 'สร้างผู้ดูแลคนแรก',
   JOB_ADMIN_PASSWORD_RESET: 'ตั้งรหัสผ่านผู้ดูแลใหม่ (งานระบบ)',
@@ -114,4 +115,49 @@ export function thaiDateTime(iso, {time = true} = {}) {
   const d = new Date(ms + BANGKOK_MS);
   const day = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear() + 543}`;
   return time ? `${day} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}` : day;
+}
+
+// the IP exactly as recorded, with its kind (owner 2026-12-04: "แสดงตามจริง และบอกด้วยว่าเป็น IPv4 หรือ IPv6") — never shortened
+// or converted: a phone on IPv6 has no IPv4 address in that connection, and its IPv6 + time is what a network can trace.
+export function ipVersion(ip) {
+  const s = String(ip || '').trim();
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(s)) return 'IPv4';
+  return s.includes(':') ? 'IPv6' : '';
+}
+export function ipText(ip) {
+  const s = String(ip || '').trim(), v = ipVersion(s);
+  return v ? `${v} ${s}` : s;
+}
+
+// what a report answers (UC-ADMIN-13, owner 2026-12-04): who opened this vehicle / what this user looked up / when this
+// user signed in — the title names it
+export const REPORT_TITLE = Object.freeze({
+  ALL: 'รายงานประวัติการใช้งานระบบของผู้ใช้',
+  LOOKUP: 'รายงานการค้นและเปิดดูข้อมูลรถของผู้ใช้',
+  LOGIN: 'รายงานการเข้าสู่ระบบของผู้ใช้',
+  CHANGE: 'รายงานการแก้ไข / อนุมัติของผู้ใช้',
+  VEHICLE: 'รายงานผู้ค้นและเปิดดูข้อมูลรถ',
+});
+export const reportTitleOf = kinds => (kinds && kinds.length === 1 ? REPORT_TITLE[kinds[0]] || REPORT_TITLE.ALL : REPORT_TITLE.ALL);
+
+// a report range edge: 'YYYY-MM-DD' (that whole Bangkok day) or 'YYYY-MM-DDTHH:mm' (that Bangkok minute)
+const EDGE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/;
+export function isRangeEdge(v) {
+  const m = EDGE.exec(String(v || ''));
+  if (!m) return false;
+  const [y, mo, d, h = 0, mi = 0] = m.slice(1).filter(x => x !== undefined).map(Number);
+  const t = new Date(Date.UTC(y, mo - 1, d, h, mi));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d && t.getUTCHours() === h && t.getUTCMinutes() === mi;
+}
+// → the first (or, with end, the last) millisecond it covers; null when not given; NaN when malformed
+export function rangeEdgeMs(v, end) {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v !== 'string' || !isRangeEdge(v)) return NaN;
+  const [day, time] = v.split('T');
+  return Date.parse(`${day}T${time ? `${time}:${end ? '59.999' : '00.000'}` : end ? '23:59:59.999' : '00:00:00.000'}+07:00`);
+}
+export function rangeEdgeText(v) {
+  if (!isRangeEdge(v)) return '';
+  const [day, time] = v.split('T');
+  return thaiDateTime(`${day}T12:00:00.000+07:00`, {time: false}) + (time ? ` เวลา ${time} น.` : '');
 }
