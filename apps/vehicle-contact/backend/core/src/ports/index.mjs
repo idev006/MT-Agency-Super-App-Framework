@@ -7,7 +7,7 @@ export const PORTS = Object.freeze({
   //   list(pageToken|null) -> {files: [{id, createdMs, trashed}], nextPageToken|null} (housekeeping, phase 2c)
   //   organize({folderId, path, files}) -> {folderId}; stat(refs) -> {files: [{id, exists, trashed, mime, size}]} (VC-ADR-050)
   // printable reports (UC-ADMIN-13 PR 2, VC-ADR-090): activityReport(model) -> {base64, size, pages, sha256} (a PDF; sha256 = hex of the bytes)
-  ReportRenderer: ['activityReport'],
+  ReportRenderer: ['activityReport', 'vehicleAccessReport'],
 });
 
 // Fails fast when an adapter does not implement its port (used by the Integration Manager and the tests).

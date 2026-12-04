@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 85,
-    "sessionProtectedOperations": 75,
+    "operations": 86,
+    "sessionProtectedOperations": 76,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -1248,7 +1248,8 @@
       "ops": [
         "audit.userActivity",
         "audit.userActivityReport",
-        "audit.verifyActivityReport"
+        "audit.verifyActivityReport",
+        "audit.vehicleAccessReport"
       ],
       "jobs": [],
       "tests": [
@@ -1268,11 +1269,17 @@
         "RPT-05",
         "RPT-06",
         "RPT-07",
-        "STORE-04"
+        "STORE-04",
+        "VAR-01",
+        "VAR-02",
+        "VAR-03",
+        "VAR-04",
+        "VAR-05",
+        "VAR-06"
       ],
       "pre": "A session with audit.read. userId of an existing account; optional kinds (LOOKUP / CHANGE / LOGIN); page + pageSize.",
-      "success": "user + the newest page of that user's lookups (vc_lookup_audit actor_id, with plate + province or the partial-search query), changes (vc_change_audit actor_id) and sign-ins (vc_security_events by the login's username digest, failed ones too), with time, result and IP; total; no phone, password, token or digest. Every call leaves vc_change_audit USER_ACTIVITY_VIEWED. PR 2: audit.userActivityReport {userId, from?, to?, reference?} → {reportId, rows, pages, sha256, size, fileName, pdfBase64}: every row of the user in the Bangkok-day range as an A4 Thai PDF (rows attached as JSON); USER_ACTIVITY_REPORTED with entity_id = the SHA-256. audit.verifyActivityReport {sha256} → {match, reportId, userId, username, from, to, reference, rows, pages, issuedAt, issuedBy}.",
-      "failure": "FORBIDDEN (no audit.read); UNAUTHENTICATED; USER_NOT_FOUND (nothing audited); INVALID_REQUEST (kinds, paging). Report: REPORT_TOO_LARGE (> 20,000 rows; nothing recorded); INVALID_REQUEST (date not YYYY-MM-DD, from after to, reference > 200 chars, sha256 not 64 hex).",
+      "success": "user + the newest page of that user's lookups (vc_lookup_audit actor_id, with plate + province or the partial-search query), changes (vc_change_audit actor_id) and sign-ins (vc_security_events by the login's username digest, failed ones too), with time, result and IP; total; no phone, password, token or digest. Every call leaves vc_change_audit USER_ACTIVITY_VIEWED. PR 2: audit.userActivityReport {userId, from?, to?, reference?} → {reportId, rows, pages, sha256, size, fileName, pdfBase64}: every row of the user in the Bangkok-day range as an A4 Thai PDF (rows attached as JSON); USER_ACTIVITY_REPORTED with entity_id = the SHA-256. audit.verifyActivityReport {sha256} → {match, reportId, userId, username, from, to, reference, rows, pages, issuedAt, issuedBy}. 0.9.133 (owner 2026-12-04, three questions): the user report takes kinds (LOOKUP = what this user looked up, LOGIN = when this user signed in; the title says which) and a range in Bangkok days or minutes; audit.vehicleAccessReport {plate, province, from?, to?, reference?} → every lookup of every vehicle row under that plate + province (who, unit, how, result, IP) as a PDF, VEHICLE_ACCESS_REPORTED with the SHA-256; every IP printed whole with IPv4 / IPv6.",
+      "failure": "FORBIDDEN (no audit.read); UNAUTHENTICATED; USER_NOT_FOUND (nothing audited); INVALID_REQUEST (kinds, paging). Report: REPORT_TOO_LARGE (> 20,000 rows; nothing recorded); INVALID_REQUEST (date not YYYY-MM-DD, from after to, reference > 200 chars, sha256 not 64 hex). Vehicle report: VEHICLE_NOT_FOUND (no vehicle row under that plate + province); INVALID_REQUEST (bad plate / province, time not HH:mm).",
       "tables": [
         "vc_users",
         "vc_lookup_audit",

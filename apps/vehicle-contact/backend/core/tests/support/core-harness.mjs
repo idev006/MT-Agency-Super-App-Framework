@@ -3,7 +3,7 @@
 // operations it has, everything else is forwarded to the legacy engine; both work on ONE in-memory store. So the legacy
 // acceptance tests (generated as async copies by scripts/gen-core-acceptance.mjs) run end to end through the core, and
 // keep passing while operations move from the legacy engine to the core.
-import {pdfReportRenderer} from '../../src/adapters/pdf/activity-report-pdf.mjs';
+import {pdfReportRenderer} from '../../src/adapters/pdf/report-renderer.mjs';
 import {createAcceptanceHarness as legacyHarness, PHOTO_SLOTS} from '../../../gas/tests/acceptance-fixture.mjs';
 import {BOT_PROOF_OPS, solveBotProof} from '../../src/lib/domain/policies/BotProof.js';
 import {createCoreFacade} from '../../src/facade/operations.mjs';

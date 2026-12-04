@@ -33,4 +33,18 @@ sequenceDiagram
   Web->>Core: audit.verifyActivityReport {sha256 of that copy}
   Core->>DB: vc_change_audit entity_id = sha256
   Core-->>Web: match + reportId, user, range, reference, rows, issuedAt, issuedBy (or match false)
+  Note over Admin,DB: 0.9.133 (owner 2026-12-04): the three questions, the IP whole with IPv4 / IPv6
+  Admin->>Web: what did this user look up / when did this user sign in (kinds LOOKUP or LOGIN), range in days or minutes
+  Web->>Core: audit.userActivityReport {userId, kinds?, from?, to?, reference?}
+  Core-->>Web: the PDF titled for that question (A4 landscape)
+  Admin->>Web: who opened this vehicle (plate + province, range)
+  Web->>Core: audit.vehicleAccessReport {plate, province, from?, to?, reference?}
+  Core->>DB: vc_vehicles plate_normalized + province_code (every row, any status; VEHICLE_NOT_FOUND if none)
+  loop each vehicle row, batches of 500 newest first (index vehicle_id + _seq desc, existing)
+    Core->>DB: pageNewest(vc_lookup_audit, vehicle_id, cursor)
+  end
+  Core->>DB: vc_users + vc_organizations of the people who opened it (rounds of 200)
+  Core->>Core: render the PDF + SHA-256
+  Core->>DB: vc_change_audit VEHICLE_ACCESS_REPORTED (entity_id = SHA-256, details)
+  Core-->>Web: reportId, rows, users, pages, sha256, pdfBase64 (audit.verifyActivityReport knows it too)
   Note over Admin,DB: PR 3: the tab ประวัติการใช้งาน (screen + report + check)
