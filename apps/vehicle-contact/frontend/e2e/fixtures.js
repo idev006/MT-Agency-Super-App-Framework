@@ -18,7 +18,11 @@ export const test = base.extend({
       if (url.startsWith('http://localhost:') || url.startsWith('data:')) return route.continue()
       return route.abort() // hermetic: nothing leaves the machine
     })
+    // CSP (csp.config.js): the built app runs under its policy; any blocked load or script fails the test
+    const blocked = []
+    page.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) blocked.push(m.text()) })
     await use(api)
+    expect(blocked, 'CSP blocked something the app needs').toEqual([])
   }, { auto: true }],
 })
 export { expect }
@@ -70,7 +74,7 @@ export async function expectTableRules(page) {
 }
 
 export async function expectNoSeriousA11y(page) {
-  await page.addScriptTag({ content: AXE })
+  await page.evaluate(AXE) // not a <script> tag: the CSP allows no inline script
   const violations = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ['violations'] })).violations
     .filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.length} ${v.nodes.map((n) => n.target.join(' ') + ' ' + (n.any[0]?.message || '')).join(' | ').slice(0, 300)}`))
   expect(violations, 'serious/critical accessibility violations').toEqual([])
