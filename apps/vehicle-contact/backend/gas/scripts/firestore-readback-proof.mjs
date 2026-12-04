@@ -93,6 +93,8 @@ await check('RB-03.CONTACT_UPDATED', async () => {
   const updated = snap.docs.map(d => d.data()).find(c => c.display_name === 'Synthetic Updated');
   assert.ok(updated, 'CONTACTS.UPDATE not persisted');
   assert.equal(updated.phone_e164, '+66810000003', 'updated phone not persisted');
+  // 0.9.134 (PhonePolicy, owner 2026-12-04): the store rule writes the stored form too (older backends: no field yet)
+  if (updated.phone !== undefined) assert.equal(updated.phone, '0810000003', 'stored phone form');
   return 'contacts=' + snap.size + ' updatedName=Synthetic Updated';
 });
 

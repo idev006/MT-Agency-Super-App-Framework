@@ -11,17 +11,17 @@ import {RECEIPT, rateBuckets, rateReads, rateCheck, isRateRace, RATE_RETRY_ATTEM
   from '../lib/domain/policies/PublicRegistrationPolicy.js';
 import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
 import {revokeUserFlow} from '../lib/application/flows/AuthFlows.js';
+import {thaiPhone as storedPhone, phoneE164} from '../lib/domain/policies/PhonePolicy.js';
 
 export const ACTIVATE_LIMITS = Object.freeze({perIpPerHour: 10, perIpPerDay: 30});
 export const FAILS_PER_RECEIPT = 5;
 export const MISS = 'ACTIVATION_NOT_MATCHED';
 const PASSWORD_MIN = 12, PASSWORD_MAX = 128; // = PasswordHash.js (checked here first: no hashing work on a bad request)
 
-// 0xxxxxxxx(x) / +66xxxxxxxx(x) / with spaces or dashes → {local: '0…', e164: '+66…'}; anything else → null
+// any Thai form (the shared rule, PhonePolicy.js) → {local: '0…', e164: '+66…'}; anything else → null
 export function thaiPhone(value) {
-  const digits = String(value || '').replace(/[\s-]/g, '');
-  const m = /^(?:\+66|0)([1-9]\d{7,8})$/.exec(digits);
-  return m ? {local: '0' + m[1], e164: '+66' + m[1]} : null;
+  const local = storedPhone(value);
+  return local ? {local, e164: phoneE164(local)} : null;
 }
 export const ownerUserIdOf = (local, sha256) => 'owner-' + sha256('owner-account:' + local).slice(0, 32);
 
@@ -61,7 +61,7 @@ export async function ownersActivate(p, _principal, deps) {
     {kind: 'one', name: 'vc_users', filter: {username_normalized: phone.local}}]);
   const vehicle = vehicleRead && vehicleRead.row;
   const primary = (contacts || []).find(c => (c.is_primary === true || c.is_primary === 'true') && c.status === 'ACTIVE');
-  if (!vehicle || vehicle.status !== 'ACTIVE' || !primary || String(primary.phone_e164) !== phone.e164) return miss();
+  if (!vehicle || vehicle.status !== 'ACTIVE' || !primary || storedPhone(primary.phone || primary.phone_e164) !== phone.local) return miss();
 
   // the account of this phone: none yet, or an ACTIVE account whose only active role is OWNER (never touch a staff account)
   let user = byName || null;

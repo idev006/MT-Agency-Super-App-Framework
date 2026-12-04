@@ -75,7 +75,7 @@ test('ACTOR-03 REGISTRATION: anonymous 5-photo staging, idempotent submit, admin
  assert.equal(detail.vehicleId,approved.vehicleId);
  const qrLookup=assertOk(assert,(await h.as('staff','qr.resolve',{token:approved.qrToken})),'authorized QR resolve');
  assert.equal(qrLookup.vehicleId,approved.vehicleId);
- assert.equal(assertOk(assert,(await h.as('staff','contacts.read',{vehicleId:approved.vehicleId})),'contact read')[0].phone,'+66810000001');
+ assert.equal(assertOk(assert,(await h.as('staff','contacts.read',{vehicleId:approved.vehicleId})),'contact read')[0].phone,'0810000001');
  assert.equal(assertOk(assert,(await h.as('staff','photos.list',{vehicleId:approved.vehicleId})),'photos list').length,5);
  assert.ok(h.read('vc_lookup_audit').length>=4);
  // VC-ADR-036: SYSTEM_ADMIN may look vehicles up (full view); still no registration approval.
@@ -193,7 +193,7 @@ test('ACTOR-ADR036 SYSTEM_ADMIN: full vehicle view + QR management without regis
  assertOk(assert,(await h.as('reg','registrations.review',{requestId:r.requestId,decision:'APPROVE',stickerCategory:'NCO',platePhotoVerified:true})),'approve');
  const auditBefore=h.read('vc_lookup_audit').length;
  const found=assertOk(assert,(await h.as('sys','vehicles.lookup',{plate:'กข 1234',province:'TH-10'})),'SYSTEM_ADMIN lookup');
- assert.equal(found.contacts[0].phone,'+66810000001','contacts visible (owner decision)');
+ assert.equal(found.contacts[0].phone,'0810000001','contacts visible (owner decision)');
  assert.equal(found.photos.length,5);
  assert.equal(h.read('vc_lookup_audit').length,auditBefore+1,'every view is still audited');
  const detail=assertOk(assert,(await h.as('sys','vehicles.detail',{vehicleId:found.vehicleId})),'SYSTEM_ADMIN detail');

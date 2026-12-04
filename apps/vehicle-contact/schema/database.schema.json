@@ -237,6 +237,14 @@
           "notes": "Candidate; pending business/data steward approval"
         },
         {
+          "name": "phone",
+          "key": null,
+          "type": "string",
+          "required": false,
+          "classification": "restricted",
+          "notes": "The phone in the stored form (PhonePolicy, owner 2026-12-04): 0991546895 (mobile) / 021234567 (landline); written by the phone store rule from phone_e164; searched by equality"
+        },
+        {
           "name": "relationship",
           "type": "string",
           "required": false,
@@ -1167,6 +1175,14 @@
           "key": null,
           "classification": "restricted",
           "notes": "Versioned forward-only extension; deployment approval separate"
+        },
+        {
+          "name": "contact_phone",
+          "key": null,
+          "type": "string",
+          "required": false,
+          "classification": "restricted",
+          "notes": "The applicant phone of application_json in the stored form (PhonePolicy): written by the phone store rule so requests can be found by phone (the application itself is one JSON text)"
         },
         {
           "name": "idempotency_key",

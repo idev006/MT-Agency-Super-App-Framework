@@ -12,11 +12,12 @@ import {registrationSubmitFlow} from '../flows/RegistrationSubmitFlow.js';
 import {LEGACY_ENGINE} from '../../domain/policies/PublicRegistrationPolicy.js';
 import {photoLinks} from '../../domain/policies/PhotoLayout.js';
 import {PHOTO_POLICY_KEY,readPhotoPolicy} from '../../domain/policies/PhotoPolicy.js';
+import {needThaiPhone, phoneE164} from '../../domain/policies/PhonePolicy.js';
 export function createVehicleOperations({store,security,campaigns,references,drivePhotos=null}) {
  const need=(v,name,max=200)=>{if(typeof v!=='string'||!v.trim()||v.length>max||/^[=+@]/.test(v.trim()))throw new Error('INVALID_'+name);return v.trim();};
  const now=()=>security.now(),id=()=>security.secretToken();
  const deps={now,id,sha256:x=>security.sha256(x)}; // what the shared flows need
- const phone=v=>{if(typeof v!=='string'||!/^\+[1-9][0-9]{6,14}$/.test(v))throw new Error('INVALID_PHONE_E164');return v;};
+ const phone = v => phoneE164(needThaiPhone(v)); // any Thai form (PhonePolicy) → the stored E.164; the store rule adds phone
  const audit=(actor,kind,entity,action,identity={})=>store.insert('vc_change_audit',{
   audit_id:identity.auditId||id(),actor_id:actor&&actor.userId||'PUBLIC_CAMPAIGN',entity_type:kind,entity_id:entity,
   action,redacted_summary:action,correlation_id:identity.correlationId||id().slice(0,16),created_at:now()

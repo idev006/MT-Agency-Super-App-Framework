@@ -12,13 +12,14 @@ import {STICKER_SETTING_KEY, stickerCategoriesFrom, stickerCategory, stickerCode
   from '../lib/domain/policies/StickerCategoryPolicy.js';
 import {REJECTED_DAYS_KEY, REJECTED_STATUS, readRejectedDays, rejectedExpireAt} from '../lib/domain/policies/RejectedRetentionPolicy.js';
 import {parseRejectReason} from '../lib/domain/policies/RejectReasons.js';
+import {needThaiPhone, phoneE164} from '../lib/domain/policies/PhonePolicy.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const need = (v, name, max = 200) => {
   if (typeof v !== 'string' || !v.trim() || v.length > max || /^[=+@]/.test(v.trim())) throw new Error('INVALID_' + name);
   return v.trim();
 };
-const phone = v => { if (typeof v !== 'string' || !/^\+[1-9][0-9]{6,14}$/.test(v)) throw new Error('INVALID_PHONE_E164'); return v; };
+const phone = v => phoneE164(needThaiPhone(v)); // any Thai form (PhonePolicy) → the stored E.164; the store rule adds phone
 const auditRow = ({id, at}, actor, kind, entity, action) => ({op: 'insert', table: 'vc_change_audit', data: {audit_id: id(),
   actor_id: actor && actor.userId || 'PUBLIC_CAMPAIGN', entity_type: kind, entity_id: entity, action, redacted_summary: action,
   correlation_id: id().slice(0, 16), created_at: at}});

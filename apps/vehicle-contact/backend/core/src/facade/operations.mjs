@@ -30,6 +30,7 @@ import {createLogManager} from '../lib/application/logging/LogManager.js';
 import {LOG_SETTING_KEY, defaultLogPolicy, readLogPolicy} from '../lib/domain/policies/LogPolicy.js';
 import {withPrintState} from '../use-cases/print-state.mjs';
 import {withPlateParts} from '../use-cases/plate-parts.mjs';
+import {withPhoneNumbers} from '../use-cases/phone-number.mjs';
 import {needsBotCheck, botCheckGate} from '../use-cases/bot-check.mjs';
 import {vehiclesLookup} from '../use-cases/vehicle-search.mjs';
 import {vehiclesList, qrMarkPrinted} from '../use-cases/vehicle-list.mjs';
@@ -222,7 +223,7 @@ export function createCoreFacade({store, media = null, passwords = null, google 
   // the same Log Manager as the legacy engine decides every log row the core writes (switched off → not written; kept → expire_at);
   // and the QR print-state rule (VC-ADR-042) on every write path — the legacy controller's order (print state outside the logs)
   const storeOf = () => {
-    if (!logged) { raw = typeof store === 'function' ? store() : store; logs = createLogManager({policy: () => policy.value, now}); logged = withPlateParts(withPrintState(logs.wrapStore(raw))); }
+    if (!logged) { raw = typeof store === 'function' ? store() : store; logs = createLogManager({policy: () => policy.value, now}); logged = withPhoneNumbers(withPlateParts(withPrintState(logs.wrapStore(raw)))); }
     return logged;
   };
   const mediaOf = () => (mediaPort ||= typeof media === 'function' ? media() : media);
