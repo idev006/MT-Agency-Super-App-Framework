@@ -5,6 +5,7 @@
 // runner below and the Node→Firestore local pipeline suite share ONE case source.
 import {GATE_PROBES, gateAnswerOk} from './owner-only-probes.mjs';
 import {systemChecks} from './live-system-checks.mjs';
+import {auditChecks} from './live-audit-checks.mjs';
 import {publicReceiptChecks,vehicleLookupChecks,botProofFor} from './live-public-checks.mjs';
 import './load-env.mjs';
 import assert from 'node:assert/strict';
@@ -321,12 +322,7 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
   await test('PHOTOS.REPLACE','photos.replace',async()=>{
    assert.equal(ok(await request('photos.replace',{vehicleId:state.approved.vehicleId,slot:'FRONT',base64Image:png,mimeType:'image/png'},state.tokens.reg)).replaced,true);
   });
-  await test('AUDIT.QUERY','audit.query',async()=>{
-   assert.ok(ok(await request('audit.query',{vehicleId:state.approved.vehicleId,limit:100},adminToken)).length>0);
-  });
-  await test('AUDIT.EXPORT','audit.export',async()=>{
-   assert.equal(ok(await request('audit.export',{vehicleId:state.approved.vehicleId,limit:100},adminToken)).format,'JSON');
-  });
+  await auditChecks({test,request,ok,denied,adminToken,state});
   await test('VEHICLES.CANCEL','vehicles.cancel',async()=>{
    assert.equal(ok(await request('vehicles.cancel',{vehicleId:state.approved.vehicleId},state.tokens.reg)).status,'INACTIVE');state.cancelled=true;
   });

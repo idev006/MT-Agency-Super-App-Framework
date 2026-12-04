@@ -10,6 +10,7 @@ import {createVehicleOperations} from '../../core/src/lib/application/use-cases/
 import {createVehicleListOperations} from '../../core/src/lib/application/use-cases/VehicleListOperations.js';
 import {createMediaRetentionOperations} from '../../core/src/lib/application/use-cases/MediaRetentionOperations.js';
 import {INDEX_SSOT} from '../scripts/ensure-firestore-indexes.mjs';
+import {auditUserActivity} from '../../core/src/use-cases/user-activity.mjs';
 import {createFakeFirestoreRest, makeFakeUtilities, fakeServiceAccountKey, PROJECT, DATABASE} from './fake-firestore-rest-server.mjs';
 
 function strictStore() {
@@ -53,4 +54,17 @@ test('IX-04 every partial vehicle search shape (VC-ADR-087) is backed by a decla
       assert.equal(Number(store.count('vc_vehicles', filter)), 1, 'count ' + JSON.stringify(f));
     }
   }
+});
+
+test('IX-05 one user\'s activity (UC-ADMIN-13) reads only through declared indexes: newest + count of the three trails', async () => {
+  const {fake, store} = strictStore();
+  fake.state.seed('vc_users', 'u1', {user_id: 'u1', username_normalized: 'staff', display_name: 'S', status: 'ACTIVE', _seq: 1});
+  fake.state.seed('vc_lookup_audit', 'l1', {audit_id: 'l1', actor_id: 'u1', vehicle_id: 'v1', lookup_source: 'PLATE', result: 'FOUND', created_at: 'x', _seq: 2});
+  fake.state.seed('vc_change_audit', 'c1', {audit_id: 'c1', actor_id: 'u1', entity_type: 'vehicle', entity_id: 'v1', action: 'VEHICLE_UPDATED', created_at: 'x', _seq: 3});
+  fake.state.seed('vc_security_events', 'e1', {event_id: 'e1', username_digest: 'h14', status: 'SUCCESS', created_at: 'x', _seq: 4});
+  const asyncStore = {readMany: async reqs => store.readMany(reqs), writeMany: async ops => store.writeMany(ops)};
+  const r = await auditUserActivity({userId: 'u1', page: 1, pageSize: 10}, {userId: 'admin'},
+    {store: asyncStore, sha256: security.sha256, id: security.secretToken, now: security.now});
+  assert.deepEqual(r.items.map(x => x.kind).sort(), ['CHANGE', 'LOGIN', 'LOOKUP']);
+  assert.equal(r.total, 3);
 });

@@ -1,6 +1,6 @@
 {
   "schema": "p6vc.firestore-field-config.v1",
-  "note": "T2 (owner 2026-11-25 'Start T2'). Field-level Firestore config, applied add-only by backend/gas/scripts/ensure-firestore-field-config.mjs. ttl = Firestore deletes the document by itself once the timestamp field expire_at (written by FirestoreStore, TTL_RULES) has passed: no read, no job. indexExemptions = long text fields that are never filtered or sorted, so no single-field index is kept for them (less storage, cheaper writes). A field used in a where/orderBy must never be listed here. VC-ADR-064 (2026-11-30): client_ip on the 3 history tables, the never-queried vc_lookup_audit fields (correlation_id, result, actor_id, created_at) and vc_vehicle_contacts.phone_e164 are not indexed (cheaper writes on the busiest table; a phone number is never searchable). VC-ADR-065 (2026-11-30): TTL on vc_registration_requests / vc_change_requests — only a REJECTED row carries expire_at (reviewed_at + the days the system admin set); pending and approved rows never expire.",
+  "note": "T2 (owner 2026-11-25 'Start T2'). Field-level Firestore config, applied add-only by backend/gas/scripts/ensure-firestore-field-config.mjs. ttl = Firestore deletes the document by itself once the timestamp field expire_at (written by FirestoreStore, TTL_RULES) has passed: no read, no job. indexExemptions = long text fields that are never filtered or sorted, so no single-field index is kept for them (less storage, cheaper writes). A field used in a where/orderBy must never be listed here. VC-ADR-064 (2026-11-30): client_ip on the 3 history tables, the never-queried vc_lookup_audit fields (correlation_id, result, actor_id, created_at) and vc_vehicle_contacts.phone_e164 are not indexed (cheaper writes on the busiest table; a phone number is never searchable). VC-ADR-065 (2026-11-30): TTL on vc_registration_requests / vc_change_requests — only a REJECTED row carries expire_at (reviewed_at + the days the system admin set); pending and approved rows never expire. VC-ADR-090 (2026-12-04): vc_lookup_audit.actor_id is queried now (one user's activity) — removed from indexExemptions and listed in indexRestores (the script turns its default index back on, once).",
   "ttl": [
     {
       "collection": "vc_sessions",
@@ -111,15 +111,18 @@
     },
     {
       "collection": "vc_lookup_audit",
-      "field": "actor_id"
-    },
-    {
-      "collection": "vc_lookup_audit",
       "field": "created_at"
     },
     {
       "collection": "vc_vehicle_contacts",
       "field": "phone_e164"
+    }
+  ],
+  "indexRestores": [
+    {
+      "collection": "vc_lookup_audit",
+      "field": "actor_id",
+      "why": "UC-ADMIN-13 (VC-ADR-090): audit.userActivity filters and counts the lookups of one user by actor_id — exempted in VC-ADR-064 as never queried; its default single-field index is turned back on"
     }
   ]
 }

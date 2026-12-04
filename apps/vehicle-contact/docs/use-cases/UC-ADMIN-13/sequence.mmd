@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  actor Admin as systemadmin (SYSTEM_ADMIN, audit.read)
+  participant Web as web app (GitHub Pages, PR 3)
+  participant Core as p6vc-core
+  participant DB as Firestore
+  Note over Admin,DB: PR 1 (0.9.130): one user's activity on screen
+  Admin->>Web: users → manage → ประวัติการใช้งาน (kinds, page)
+  Web->>Core: audit.userActivity {userId, kinds?, page, pageSize}
+  Core->>Core: permission audit.read
+  Core->>DB: vc_users (the user; USER_NOT_FOUND if none)
+  par newest page + COUNT of each trail (one round)
+    Core->>DB: vc_lookup_audit actor_id = userId (index actor_id + _seq desc)
+    Core->>DB: vc_change_audit actor_id = userId (index actor_id + _seq desc)
+    Core->>DB: vc_security_events username_digest = digest(username) (sign-ins, failed ones too)
+  end
+  Core->>Core: merge newest first, cut to the page
+  Core->>DB: plate + province of the vehicles on this page (one round)
+  Core->>DB: vc_change_audit USER_ACTIVITY_VIEWED (who looked at whom)
+  Core-->>Web: user + items (time, kind, action, plate / query, result, IP) + total — no phone, password or token
+  Note over Admin,DB: PR 2 (0.9.131): the complete PDF report with its SHA-256 recorded; PR 3: the screen

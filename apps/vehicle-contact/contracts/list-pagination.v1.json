@@ -10,7 +10,8 @@
     "changes.listPending",
     "vehicles.list",
     "retention.listDue",
-    "audit.query"
+    "audit.query",
+    "audit.userActivity"
   ],
   "request": {
     "required": ["page", "pageSize"],

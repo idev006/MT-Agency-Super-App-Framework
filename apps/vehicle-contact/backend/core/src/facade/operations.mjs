@@ -51,6 +51,7 @@ import {systemMode, lifecyclePreview, lifecycleRequestCode, lifecycleStart, life
   ownerEmailConfirmChange} from '../use-cases/system-lifecycle.mjs';
 import {photosList, photosReplace, retentionListDue, retentionListExecutable, retentionApprove, retentionJobStatus, retentionExecute,
   auditQuery, auditExport} from '../use-cases/photos-retention-audit.mjs';
+import {auditUserActivity} from '../use-cases/user-activity.mjs';
 import {DISK_STAGE} from './backup-stage-disk.mjs'; // VC-ADR-081: a backup set is staged on disk before the pipeline
 import {usersCreate, usersList, usersUpdate, usersSuspend, usersReactivate, usersResetPassword, usersAssignRoles,
   organizationsList, organizationsCreate, organizationsUpdate, organizationsDisable, organizationsEnable,
@@ -147,6 +148,7 @@ export const USE_CASES = Object.freeze({
   'retention.execute': retentionExecute,
   'audit.query': auditQuery,
   'audit.export': auditExport,
+  'audit.userActivity': auditUserActivity, // UC-ADMIN-13 (VC-ADR-090): one user's activity
   // N3: users (core password port, shared session revoke), organizations, campaigns
   'users.create': usersCreate,
   'users.list': usersList,
