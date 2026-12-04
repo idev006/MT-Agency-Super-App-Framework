@@ -17,6 +17,7 @@ test('MNT-E2E-01 the admin sets a window ahead: everyone sees the notice; cancel
   await page.getByRole('dialog').getByRole('button', { name: 'ตั้งช่วงปิดปรับปรุง' }).click()
   await expect(card.locator('[data-maintenance-state]')).toContainText('ตั้งไว้แล้ว')
   await expect(page.locator('[data-maintenance-banner="SCHEDULED"]')).toContainText('แจ้งปิดปรับปรุงระบบ')
+  await expect(page.getByRole('dialog')).toBeHidden() // the confirm dialog has finished closing before the accessibility check (CI race)
   await expectNoSeriousA11y(page)
   if (test.info().project.name === 'desktop') await page.screenshot({ path: 'e2e-results/maintenance-card.png', fullPage: true })
   await card.getByRole('button', { name: 'ยกเลิกการปิดปรับปรุง' }).click()
