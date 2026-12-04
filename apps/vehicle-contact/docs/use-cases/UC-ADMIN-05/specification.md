@@ -6,7 +6,7 @@ PREVIEW live proof 2026-11-29 (run 46255819426, execution p6vc-system-init-g74w9
 
 ## 1. Authority and scope
 - Business baseline: [Approved requirements](../../APPROVED_REQUIREMENTS_BASELINE_R01_R26.md). Decision: VC-ADR-039 (reset), VC-ADR-060 (paged), VC-ADR-062 (split into UC-ADMIN-04 / UC-ADMIN-05).
-- Job: `system-init` (Cloud Run Job, modes PREVIEW read-only / APPLY) run by the workflow `system-init-job.yml`. No API operation.
+- Job: `system-init` (Cloud Run Job, modes PREVIEW read-only / APPLY) run by the workflow `system-init-job.yml` (run once 2026-11-29; the workflow was removed 2026-12-04 — owner "Remove both"; a later init uses UC-ADMIN-06/07 in the web app). No API operation.
 - Implementation (p6vc-core): `backend/core/src/use-cases/system-init.mjs` (job logic, marker / lock, keep rule ported from the owner's `--init` rule in `backend/gas/scripts/purge-synthetic-residue.mjs`), registered in `backend/core/src/facade/jobs.mjs`, inputs in `backend/core/src/job.mjs` (backend 0.9.77). Workflow `.github/workflows/system-init-job.yml` (PREVIEW / APPLY: export → job with the backup URI → reset off on Cloud Run → PREVIEW read-back) and the one-time setup `apps/vehicle-contact/ops/system-init-setup.sh` (private bucket in asia-southeast3, objects deleted after 90 days, export permission for the deployer, bucket write for the Firestore service agent) — VC-ADR-062 PR 3.
 - Diagram source: [sequence.mmd](sequence.mmd) (Mermaid, reviewed alongside spec). Design brief: [BRIEF_TESTDATA_RESET_AND_SYSTEM_INIT_20261129](../../briefs/BRIEF_TESTDATA_RESET_AND_SYSTEM_INIT_20261129.md).
 

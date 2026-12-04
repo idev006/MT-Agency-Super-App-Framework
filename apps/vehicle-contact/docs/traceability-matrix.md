@@ -96,7 +96,7 @@ The permission column is from `contracts/api-permissions.v1.json` and retains **
 ### Jobs without an API operation
 | Job | Owning UC / specification | Trigger | Status |
 |---|---|---|---|
-| `system-init` | [UC-ADMIN-05](use-cases/UC-ADMIN-05/specification.md) | manual workflow `system-init-job.yml` (owner) | Job built (backend 0.9.77), not run on live data; workflow = VC-ADR-062 PR 3 |
+| `system-init` | [UC-ADMIN-05](use-cases/UC-ADMIN-05/specification.md) | manual workflow `system-init-job.yml` (owner) — removed 2026-12-04 after its one run | Run once 2026-11-29 (run 46266156600); the workflow is gone, the job code stays (its keep rule is shared with UC-ADMIN-06/07) |
 | `system-lifecycle` | [UC-ADMIN-06](use-cases/UC-ADMIN-06/specification.md), [UC-ADMIN-07](use-cases/UC-ADMIN-07/specification.md), [UC-ADMIN-10](use-cases/UC-ADMIN-10/specification.md), [UC-ADMIN-11](use-cases/UC-ADMIN-11/specification.md) | web app (data owner) → core → job | DEMO / PRODUCTION built (VC-ADR-068); RESTORE (UC-ADMIN-10, VC-ADR-078 PR 5) built 0.9.115, offline verified (RA-01..08) |
 
 ## Delivery and evidence gates

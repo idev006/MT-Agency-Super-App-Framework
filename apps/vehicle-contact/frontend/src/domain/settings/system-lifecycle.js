@@ -1,5 +1,5 @@
 // VC-ADR-063: the settings screen shows the two data use cases apart —
-//   UC-ADMIN-05 "ตั้งต้นระบบก่อนใช้งานจริง" (a one-time job run from GitHub Actions; the screen only shows its state)
+//   UC-ADMIN-05 "ตั้งต้นระบบก่อนใช้งานจริง" (a one-time job, done 2026-11-29; the screen only shows its state)
 //   UC-ADMIN-04 "ล้างข้อมูลทดสอบ" (the button; off for good once the system is initialized)
 // The server sends systemLifecycle with system.config.get (backend ≥0.9.78); null before that → the old reset panel only.
 const INIT = Object.freeze(['INITIALIZED', 'IN_PROGRESS', 'NOT_INITIALIZED'])
