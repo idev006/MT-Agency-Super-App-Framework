@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RESET_OFF_REASONS, formatThaiDateTime } from '../../../domain/settings/system-lifecycle.js'
 
-// VC-ADR-063: UC-ADMIN-05 (state only — the init runs once from GitHub Actions, never from a web button) and, when the
+// VC-ADR-063: UC-ADMIN-05 (state only — a one-time init, done 2026-11-29; its workflow was removed 2026-12-04) and, when the
 // test-data reset (UC-ADMIN-04) is off, why. When it is available the page shows SystemResetPanel instead of the second card.
 const props = defineProps({ lifecycle: { type: Object, required: true }, showResetCard: { type: Boolean, default: true } })
 const init = computed(() => props.lifecycle.init)
@@ -14,7 +14,7 @@ const initializedAt = computed(() => formatThaiDateTime(init.value.at))
   <section class="card card-border bg-base-100 shadow-none" aria-labelledby="system-init-title" data-system-init>
     <div class="card-body gap-3">
       <h2 id="system-init-title" class="card-title">ตั้งต้นระบบก่อนใช้งานจริง <span class="badge badge-ghost font-normal">UC-ADMIN-05</span></h2>
-      <p class="text-sm text-base-content/80">ล้างข้อมูลทดสอบทั้งหมดครั้งเดียวก่อนเปิดใช้งานจริง เก็บไว้เฉพาะข้อมูลหลัก ผู้ดูแลระบบ 1 คน และหน่วยงานจริง สำรองข้อมูลทั้งฐานก่อนลบเสมอ สั่งได้ครั้งเดียวผ่าน GitHub Actions โดยเจ้าของระบบ (ไม่มีปุ่มในหน้านี้)</p>
+      <p class="text-sm text-base-content/80">ล้างข้อมูลทดสอบทั้งหมดครั้งเดียวก่อนเปิดใช้งานจริง เก็บไว้เฉพาะข้อมูลหลัก ผู้ดูแลระบบ 1 คน และหน่วยงานจริง สำรองข้อมูลทั้งฐานก่อนลบเสมอ งานนี้ใช้ครั้งเดียวและทำไปแล้ว การเตรียมระบบครั้งต่อไปใช้ "Init สำหรับนำเสนอ" หรือ "Init สำหรับใช้งานจริง" (เฉพาะเจ้าของข้อมูล)</p>
       <div v-if="init.status === 'INITIALIZED'" class="alert alert-success" role="status" data-init-status="INITIALIZED">
         <div>
           <p class="font-semibold">ตั้งต้นระบบแล้ว<template v-if="initializedAt"> เมื่อ {{ initializedAt }}</template></p>
