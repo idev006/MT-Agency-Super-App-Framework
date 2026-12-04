@@ -1,5 +1,5 @@
 # UC-ADMIN-13 — One user's activity history (ประวัติการใช้งานรายบุคคล)
-**Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN — PR 1 (backend 0.9.130) live 2026-12-04; PR 2 (PDF report, backend 0.9.131) built, not yet live; PR 3 (screen) follows
+**Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN — PR 1 (backend 0.9.130) live 2026-12-04; PR 2 (PDF report) live 2026-12-04 (backend 0.9.131; Thai labels for every change code 0.9.132); PR 3 (screen) follows
 **Actor:** a SYSTEM_ADMIN (permission `audit.read`), in the web app (PR 3). Subject: any user account.
 
 ## 1. Authority and scope
@@ -39,7 +39,7 @@ Report: `userId`; optional `from` / `to` = Bangkok days `YYYY-MM-DD` (none = eve
 ## 6. Acceptance trace
 - Test case IDs: `UA-01`..`UA-07` (`backend/core/tests/user-activity.test.mjs`), `IX-05` (`backend/gas/tests/index-coverage.test.mjs`), `T2-10` (`backend/gas/tests/t2-firestore-efficiency.test.mjs`).
 - Live check: `AUDIT.USERACTIVITY` in the owner development runner (`backend/gas/scripts/live-audit-checks.mjs`): the suite's staff account — its sign-in is there, no phone / password / token, staff is refused. PASS 2026-12-04 on 0.9.130 (live suite 136/136, 83/83 operations; Firestore read-back 2 USER_ACTIVITY_VIEWED rows).
-- PR 2: `RPT-01`..`RPT-06` (`backend/core/tests/user-activity-report.test.mjs`), `STORE-04` (`backend/core/tests/firestore-store.test.mjs`, the cursor across a batch boundary with tied `_seq`); live checks `AUDIT.USERACTIVITYREPORT` (today's report of the suite's staff: `%PDF`, the hash is of the bytes sent, staff refused) and `AUDIT.VERIFYACTIVITYREPORT` (that hash matches, another does not).
+- PR 2: `RPT-01`..`RPT-06` (`backend/core/tests/user-activity-report.test.mjs`), `STORE-04` (`backend/core/tests/firestore-store.test.mjs`, the cursor across a batch boundary with tied `_seq`); live checks `AUDIT.USERACTIVITYREPORT` (today's report of the suite's staff: `%PDF`, the hash is of the bytes sent, staff refused) and `AUDIT.VERIFYACTIVITYREPORT` (that hash matches, another does not) — PASS 2026-12-04 on 0.9.131 (live suite 138/138, 85/85 operations); a real live report (442 rows, 10 pages, 1.2 s) checked by eye and by hash. `RPT-07`: every change code the core writes has a Thai label.
 
 ## 7. Development notes / explicit gaps
 PR 1 only reads; PR 2 adds the report and its check; the screen is PR 3. The font is Pridi (already in the web app); a government-standard font (TH Sarabun) needs the owner's OK to download. A report renders in about 6 s for 20,000 rows (360 pages, 1.7 MB) and lets other requests through every 200 rows.

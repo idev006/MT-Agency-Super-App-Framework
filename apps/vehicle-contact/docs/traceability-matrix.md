@@ -94,8 +94,8 @@ The permission column is from `contracts/api-permissions.v1.json` and retains **
 | `audit.query` | `VC-AUDIT-001` | [UC-AUD-01](use-cases/UC-AUD-01/specification.md) | `audit.read` | ACTOR-06 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); browser/business UAT open |
 | `audit.export` | `VC-AUDIT-002` | [UC-AUD-01](use-cases/UC-AUD-01/specification.md) | `audit.read` | ACTOR-06 | PASS — live suite through p6vc-core (64/64 operations, 112/112, 2026-11-29); browser/business UAT open |
 | `audit.userActivity` | `VC-AUDIT-003` | [UC-ADMIN-13](use-cases/UC-ADMIN-13/specification.md) | `audit.read` | UA-01..UA-07, IX-05 | LIVE (backend 0.9.130, VC-ADR-090; AUDIT.USERACTIVITY 2026-12-04) |
-| `audit.userActivityReport` | `VC-AUDIT-004` | [UC-ADMIN-13](use-cases/UC-ADMIN-13/specification.md) | `audit.read` | RPT-01..RPT-06, STORE-04 | BUILT (backend 0.9.131, VC-ADR-090 PR 2), not yet live |
-| `audit.verifyActivityReport` | `VC-AUDIT-005` | [UC-ADMIN-13](use-cases/UC-ADMIN-13/specification.md) | `audit.read` | RPT-01, RPT-03 | BUILT (backend 0.9.131, VC-ADR-090 PR 2), not yet live |
+| `audit.userActivityReport` | `VC-AUDIT-004` | [UC-ADMIN-13](use-cases/UC-ADMIN-13/specification.md) | `audit.read` | RPT-01..RPT-07, STORE-04 | LIVE (backend 0.9.131, VC-ADR-090 PR 2; AUDIT.USERACTIVITYREPORT 2026-12-04) |
+| `audit.verifyActivityReport` | `VC-AUDIT-005` | [UC-ADMIN-13](use-cases/UC-ADMIN-13/specification.md) | `audit.read` | RPT-01, RPT-03 | LIVE (backend 0.9.131, VC-ADR-090 PR 2; AUDIT.VERIFYACTIVITYREPORT 2026-12-04) |
 
 ### Jobs without an API operation
 | Job | Owning UC / specification | Trigger | Status |
