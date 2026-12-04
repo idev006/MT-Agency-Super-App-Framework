@@ -1,5 +1,6 @@
 import trustedEndpoints from '../../../../contracts/trusted-endpoints.v1.json'
 import { READ_ONLY_OPERATIONS } from './read-only-operations.js'
+import { BOT_PROOF_OPS, solveBotProof } from '../../../../backend/core/src/lib/domain/policies/BotProof.js'
 
 const coreOrigin = trustedEndpoints.endpoints.find((item) => item.id === 'cloud-run-core')?.url
 const CORE_GATEWAY_URL = coreOrigin ? `${coreOrigin}/api/frontend` : ''
@@ -19,12 +20,18 @@ export class CoreApiError extends Error {
 // Cloud Run refused it while adding an instance (HTTP 429 — never processed, so safe for every operation), or the
 // network / gateway failed (connection error, HTTP 502 / 503 / 504 — the core may have processed it, so only read-only
 // operations retry and a write is never sent twice). A timeout does not retry (the user would wait twice as long).
-const RETRY_ANY = new Set(['HTTP_429'])
+// VC-ADR-088: BOT_CHECK_FAILED is answered before the operation runs, so a second try (with a new proof) is safe too
+const RETRY_ANY = new Set(['HTTP_429', 'BOT_CHECK_FAILED'])
 const RETRY_READ = new Set(['NETWORK_ERROR', 'HTTP_502', 'HTTP_503', 'HTTP_504'])
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+// VC-ADR-088: the proof of work a public request carries (about a second on a phone; the page stays responsive: it yields
+// every few thousand tries). A random start: two requests in the same second never send the same proof.
+const defaultSolveProof = (op) => solveBotProof({ op, nowSeconds: Date.now() / 1000, start: globalThis.crypto.getRandomValues(new Uint32Array(1))[0],
+  pause: () => new Promise((resolve) => setTimeout(resolve, 0)) })
 
 export class CoreApiClient {
-  constructor({ endpoint, timeoutMs = 20_000, fetchImpl = globalThis.fetch, sleep = defaultSleep, retryDelayMs = () => 400 + Math.random() * 800 } = {}) {
+  constructor({ endpoint, timeoutMs = 20_000, fetchImpl = globalThis.fetch, sleep = defaultSleep, retryDelayMs = () => 400 + Math.random() * 800, solveProof = defaultSolveProof } = {}) {
+    this.solveProof = solveProof
     this.endpoint = endpoint
     this.timeoutMs = timeoutMs
     this.sleep = sleep
@@ -59,6 +66,8 @@ export class CoreApiClient {
       throw new CoreApiError('ชื่อ operation ไม่ถูกต้อง', { code: 'INVALID_OPERATION' })
     }
 
+    // a public request (no session) to a bot-checked operation carries a proof; solved before the timeout starts
+    const botProof = !sessionToken && BOT_PROOF_OPS.includes(operation) ? await this.solveProof(operation) : ''
     const requestId = globalThis.crypto?.randomUUID?.() || `web-${Date.now()}`
     const timeoutController = new AbortController()
     const timer = setTimeout(() => timeoutController.abort('timeout'), timeoutMs)
@@ -81,6 +90,7 @@ export class CoreApiClient {
           payload,
           requestId,
           ...(sessionToken ? { sessionToken } : {}),
+          ...(botProof ? { botProof } : {}),
         }),
       })
 
