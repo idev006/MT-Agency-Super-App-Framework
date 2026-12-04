@@ -42,6 +42,7 @@
 | [UC-VEH-01](UC-VEH-01/specification.md) | Authorized vehicle registry, plate search, details and disclosure | 7 | [sequence](./UC-VEH-01/sequence.mmd) | Live API; C2/C6 FE wired; browser/business UAT open |
 | [UC-VEH-02](UC-VEH-02/specification.md) | Direct authorized vehicle or primary contact correction | 2 | [sequence](./UC-VEH-02/sequence.mmd) | Live API; C3 maintenance delivered; browser/business UAT open |
 | [UC-OWNER-01](UC-OWNER-01/specification.md) | Owner proposes a change; Registration Admin approves | 5 | [sequence](./UC-OWNER-01/sequence.mmd) | Live API; C1/C4 FE wired incl. own lists + approver proposedDelta |
+| [UC-OWNER-02](UC-OWNER-02/specification.md) | Vehicle owner opens his own account or sets a new password (public, VC-ADR-086) | 1 | [sequence](./UC-OWNER-02/sequence.mmd) | Built, offline verified; live proof open |
 | [UC-QR-01](UC-QR-01/specification.md) | Authenticated QR scan and resolve | 1 | [sequence](./UC-QR-01/sequence.mmd) | Live API token resolution; physical QR/device acceptance open |
 | [UC-QR-02](UC-QR-02/specification.md) | Issue, revoke and rotate vehicle QR token | 6 | [sequence](./UC-QR-02/sequence.mmd) | Live API token lifecycle; physical QR acceptance open |
 | [UC-PHOTO-02](UC-PHOTO-02/specification.md) | List or replace a registered vehicle photo | 1 | [sequence](./UC-PHOTO-02/sequence.mmd) | Live API; browser/device media + Drive privacy UAT open |

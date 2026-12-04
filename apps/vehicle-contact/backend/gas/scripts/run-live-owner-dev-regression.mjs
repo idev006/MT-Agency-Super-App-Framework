@@ -196,11 +196,10 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    const rows=ok(await request('registrations.listPending',{limit:100},state.tokens.reg));
    assert.ok(rows.some(x=>x.requestId===state.registration.requestId));
   });
-  // VC-ADR-071 PR 3: the public status lookup answers one RECEIPT_NOT_FOUND for any miss (no session, no personal data)
-  await test('REGISTRATIONS.STATUS','registrations.status',async()=>{
-   const r=await request('registrations.status',{receiptCode:'P6-AAAA-AA',phoneLast4:'0000'});
-   assert.equal(r.ok,false);assert.ok(['RECEIPT_NOT_FOUND','RATE_LIMITED'].includes(r.error.code),JSON.stringify(r.error));
-  });
+  // public: one code for any miss (VC-ADR-071, VC-ADR-086)
+  for(const [name,op,payload,code] of [['REGISTRATIONS.STATUS','registrations.status',{receiptCode:'P6-AAAA-AA',phoneLast4:'0000'},'RECEIPT_NOT_FOUND'],
+   ['OWNERS.ACTIVATE','owners.activate',{receiptCode:'P6-AAAA-AA',phone:'0800000000',newPassword:'x'.repeat(12)},'ACTIVATION_NOT_MATCHED']])
+   await test(name,op,async()=>{const r=await request(op,payload);assert.equal(r.ok,false);assert.ok([code,'RATE_LIMITED'].includes(r.error.code),JSON.stringify(r.error));});
   await test('REGISTRATIONS.DETAIL','registrations.detail',async()=>{
    assert.equal(ok(await request('registrations.detail',{requestId:state.registration.requestId},state.tokens.reg)).requestId,state.registration.requestId);
   });
