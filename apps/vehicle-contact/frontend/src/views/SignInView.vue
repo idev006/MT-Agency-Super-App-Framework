@@ -44,6 +44,7 @@ onMounted(() => auth.loadSystemMode())
           <div v-if="expired" class="alert alert-info mb-5 text-sm" role="status" data-session-expired><span>เซสชันหมดอายุ (ไม่ได้ใช้งานนานเกินกำหนด) กรุณาเข้าสู่ระบบใหม่</span></div>
           <MaintenanceBanner place="signin" class="mb-5 rounded-box" />
           <SignInForm />
+          <p class="mt-4 text-sm"><RouterLink class="link link-primary" :to="{ name: 'owner-activate' }" data-owner-activate-link>เจ้าของรถ: เปิดใช้บัญชี / ลืมรหัสผ่าน</RouterLink></p>
           <p class="mt-6 border-t border-base-300 pt-4 text-sm text-base-content/80">เพื่อความปลอดภัย การเข้าสู่ระบบแยกตามแท็บ เปิดแท็บใหม่ต้องเข้าสู่ระบบอีกครั้ง</p>
         </div>
       </section>

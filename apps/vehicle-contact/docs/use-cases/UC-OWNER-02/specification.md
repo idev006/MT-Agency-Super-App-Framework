@@ -7,7 +7,7 @@
 - API operation: `owners.activate` (public, no session; API v1 JSON envelope: POST to p6vc-core `/api/frontend`).
 - Implementation: `backend/core/src/use-cases/owner-activate.mjs`; rate rules `backend/core/src/lib/domain/policies/PublicRegistrationPolicy.js`; session revoke `backend/core/src/lib/application/flows/AuthFlows.js`.
 - Diagram source: [sequence.mmd](sequence.mmd).
-- The web page (`#/owner/activate`) is PR 2; picking the owner by username in the vehicle edit page is PR 3.
+- Web page: `frontend/src/views/OwnerActivateView.vue` (`#/owner/activate`, PR 2), reached from the sign-in page, the APPROVED status (UC-REG-04) and the receipt; after success the sign-in page opens with the username filled in. Picking the owner by username in the vehicle edit page is PR 3.
 
 ## 2. Preconditions
 A receipt code of an APPROVED registration (format `P6-XXXX-XX`); the vehicle is ACTIVE; the phone given is the vehicle's primary ACTIVE contact phone (`0xxxxxxxxx` or `+66…`, spaces and dashes allowed); a password of 12–128 characters.
@@ -30,7 +30,7 @@ Malformed receipt or phone → `INVALID_REQUEST`; password length → `INVALID_P
 - `vc_rate_limits` (per-IP counters as an HMAC digest; the per-receipt failure counter)
 
 ## 6. Acceptance trace
-- Test case IDs: `OA-00` … `OA-08`, `OA-10` (`backend/core/tests/owner-activate.test.mjs`); live suite check `OWNERS.ACTIVATE` (a miss answers `ACTIVATION_NOT_MATCHED`).
+- Test case IDs: `OA-00` … `OA-08`, `OA-10` (`backend/core/tests/owner-activate.test.mjs`); web `OWN-ACT-W-01..03`, `PUB-E2E-04` (phone + desktop); live suite check `OWNERS.ACTIVATE` (a miss answers `ACTIVATION_NOT_MATCHED`).
 - Live evidence: open (VC-ADR-086 live proof).
 
 ## 7. Development notes / explicit gaps

@@ -47,6 +47,13 @@ export function createCoreRegistrationIntakeRepository({ callPublicOperation }) 
       return { receiptCode: text(d.receiptCode), status: d.status, submittedAt: typeof d.submittedAt === 'string' ? d.submittedAt : '',
         reviewedAt: typeof d.reviewedAt === 'string' ? d.reviewedAt : '', reason: typeof d.reason === 'string' ? d.reason : '' }
     },
+    // VC-ADR-086 PR 2 (UC-OWNER-02): the owner opens his own account / sets a new password (public; receipt + contact phone)
+    async activateOwner({ receiptCode, phone, newPassword }) {
+      const response = await callPublicOperation('owners.activate', { receiptCode, phone, newPassword })
+      const d = response.data
+      if (!d || typeof d.created !== 'boolean' || typeof d.linked !== 'boolean') throw new RegistrationIntakeContractError()
+      return { username: text(d.username), created: d.created, linked: d.linked }
+    },
     async submit(payload) {
       const response = await callPublicOperation('registrations.submit', payload)
       if (!response.data || response.data.status !== 'PENDING_APPROVAL') throw new RegistrationIntakeContractError()

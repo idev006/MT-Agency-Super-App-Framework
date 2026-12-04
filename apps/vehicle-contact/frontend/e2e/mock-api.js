@@ -258,6 +258,9 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       if (n < 0 || p.phoneLast4 !== '5678') return { error: 'RECEIPT_NOT_FOUND' }
       return { receiptCode: p.receiptCode, status: publicRequests[n].status || 'PENDING', submittedAt: at(0).slice(0, 10), reviewedAt: publicRequests[n].status ? at(0).slice(0, 10) : '' }
     },
+    // VC-ADR-086 PR 2: one approved receipt + its contact phone opens the owner account; any miss reads the same
+    'owners.activate': (p) => (p.receiptCode === 'P6-7K3Q-AP' && p.phone === '0812345678' && p.newPassword.length >= 12
+      ? { username: '0812345678', created: true, linked: true } : { error: 'ACTIVATION_NOT_MATCHED' }),
     'registrations.submit': (p, b) => {
       if (!b.sessionToken && !publicRegistration.enabled) return { error: 'CAMPAIGN_INVALID' }
       const x = { requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), plate: p.plate, province: p.province }
