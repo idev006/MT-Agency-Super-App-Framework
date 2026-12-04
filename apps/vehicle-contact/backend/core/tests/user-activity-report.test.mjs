@@ -88,3 +88,22 @@ test('RPT-06 the same model gives the same bytes (so the hash names one file)', 
   const [a, b] = [await renderActivityReport(m), await renderActivityReport(m)];
   assert.ok(a.bytes.equals(b.bytes)); assert.equal(a.pages, b.pages);
 });
+
+test('RPT-07 every action code the core writes has a Thai label (no English code in a report)', async () => {
+  const {CHANGE_LABEL} = await import('../src/lib/domain/policies/ActivityLabels.js');
+  const fs = await import('node:fs'), path = await import('node:path');
+  const src = path.resolve(import.meta.dirname, '../src');
+  const walk = d => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  const codes = new Set();
+  for (const f of walk(src).filter(x => /\.(m?js)$/.test(x) && !x.endsWith('ActivityLabels.js'))) {
+    const text = fs.readFileSync(f, 'utf8');
+    for (const m of text.matchAll(/action\s*:\s*['"]([A-Z][A-Z0-9_]{2,}[A-Z0-9])['"]/g)) codes.add(m[1]);
+    // audit(…, 'CODE') / auditRow(…, 'CODE') and the "cond ? 'A' : 'B'" form inside them
+    for (const m of text.matchAll(/\baudit(?:Row)?\([^;]*?['"]([A-Z][A-Z0-9_]{2,}[A-Z0-9])['"]\)/g)) codes.add(m[1]);
+    for (const m of text.matchAll(/\baudit(?:Row)?\([^;]*?\?\s*['"]([A-Z][A-Z0-9_]{2,}[A-Z0-9])['"]\s*:/g)) codes.add(m[1]);
+    for (const m of text.matchAll(/['"](BACKUP_RESTORE_[A-Z]+)['"]/g)) codes.add(m[1]);
+  }
+  for (const d of ['APPROVE', 'REJECT']) codes.add('CHANGE_' + d);
+  codes.delete('LOGIN'); // the sign-in rows of the report itself, not a change
+  assert.deepEqual([...codes].filter(c => !CHANGE_LABEL[c]).sort(), []);
+});
