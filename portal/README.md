@@ -6,8 +6,8 @@ Build the Vehicle Contact SPA first, then run `node scripts/build-pages.mjs _sit
 
 **One-time setup:** Repository Settings → Pages → Build and deployment → Source = **GitHub Actions** (not “Deploy from a branch”). Without this switch, the legacy `main/docs` Pages source will not serve the new app page.
 
-- Directory: https://idev006.github.io/MT-Agency-Super-App-Framework/
-- Scanner canonical route: https://idev006.github.io/MT-Agency-Super-App-Framework/apps/vehicle-contact/poc/qr-scanner/
+- Directory: https://p6-vehicle-contact.github.io/portal/ (the site root is the Vehicle Contact web app)
+- Scanner canonical route: https://p6-vehicle-contact.github.io/apps/vehicle-contact/poc/qr-scanner/
 - Old `/qr-scanner-poc/` receives a redirect in the deployed artifact only, not in Repository.
 
 Only list actual intentional apps in `apps.json`. Prototype labels must not imply production authorization or data availability.

@@ -61,7 +61,7 @@ Pages workflow เดิม build SPA และรวม `dist/` เข้า ar
 /MT-Agency-Super-App-Framework/apps/vehicle-contact/frontend/
 ```
 
-URL หลัง merge เข้า `main` คือ `https://idev006.github.io/MT-Agency-Super-App-Framework/apps/vehicle-contact/frontend/` โดยใช้ workflow เดิมเพียงตัวเดียวเพื่อไม่ให้ deployment แข่งขันกัน
+URL หลัง merge เข้า `main` คือ `https://p6-vehicle-contact.github.io/` (รากของเว็บไซต์; ที่อยู่เดิม `/apps/vehicle-contact/frontend/` พากลับมาที่ราก) โดยใช้ workflow เดิมเพียงตัวเดียวเพื่อไม่ให้ deployment แข่งขันกัน
 
 ## End-to-end tests (Playwright)
 

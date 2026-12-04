@@ -64,4 +64,4 @@ Update architecture docs via Git commits / Pull Requests. Mark proposals as prop
 - **Canonical app listing and directory template:** [`portal/`](portal/README.md).
 - **Published files:** Built only in disposable `_site/` by `node scripts/build-pages.mjs _site`, never committed to `docs/`.
 - **Deployment:** GitHub Actions Pages workflow. Configure Settings → Pages → Source = GitHub Actions.
-- **Directory URL:** https://idev006.github.io/MT-Agency-Super-App-Framework/ (subject to successful deployment).
+- **Web app (site root):** https://p6-vehicle-contact.github.io/ · **Directory:** https://p6-vehicle-contact.github.io/portal/

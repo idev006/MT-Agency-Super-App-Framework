@@ -2,7 +2,7 @@
 version: 1
 project:
   name: P6 Vehicle Contact
-  repo: idev006/MT-Agency-Super-App-Framework
+  repo: p6-vehicle-contact/p6-vehicle-contact.github.io
   app_dir: apps/vehicle-contact
   default_branch: main
 rules_extra:

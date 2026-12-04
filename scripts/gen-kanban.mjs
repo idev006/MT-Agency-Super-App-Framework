@@ -10,7 +10,7 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const out = path.join(root, 'apps/vehicle-contact/docs/KANBAN_BOARD.md');
-const REPO = 'idev006/MT-Agency-Super-App-Framework';
+const REPO = 'p6-vehicle-contact/p6-vehicle-contact.github.io';
 const gh = args => JSON.parse(execFileSync('gh', args, {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024}));
 const fields = 'number,title,labels,milestone,closedAt,updatedAt';
 const open = gh(['issue', 'list', '--repo', REPO, '--state', 'open', '--limit', '200', '--json', fields]);

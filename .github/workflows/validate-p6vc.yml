@@ -47,7 +47,7 @@ jobs:
       - name: Test and build frontend for GitHub Pages
         working-directory: apps/vehicle-contact/frontend
         env:
-          VITE_BASE_PATH: /MT-Agency-Super-App-Framework/apps/vehicle-contact/frontend/
+          VITE_BASE_PATH: /
         run: |
           npm ci
           npm test

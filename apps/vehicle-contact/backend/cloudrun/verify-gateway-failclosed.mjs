@@ -14,7 +14,7 @@ const trusted = JSON.parse(fs.readFileSync(new URL('../../contracts/trusted-endp
 const cloudRunGateways = trusted.endpoints.filter(e => e.kind === 'cloud-run').map(e => e.url + '/api/frontend'); // legacy + core
 const coreGateway = (trusted.endpoints.find(e => e.id === 'cloud-run-core')?.url || '') + '/api/frontend';
 const url = process.env.P6VC_GATEWAY_URL || coreGateway;
-const origin = process.env.P6VC_FRONTEND_ORIGIN || 'https://idev006.github.io';
+const origin = process.env.P6VC_FRONTEND_ORIGIN || 'https://p6-vehicle-contact.github.io';
 const isLocal = process.env.P6VC_GATEWAY_LOCAL_TEST === 'ALLOW' && /^http:\/\/127\.0\.0\.1:\d{2,5}\/api\/frontend$/.test(url);
 assert.ok(cloudRunGateways.includes(url) || isLocal, 'gateway URL must be a trusted Cloud Run /api/frontend');
 const reportName = /^[a-z0-9-]+\.json$/.test(process.env.P6VC_GATEWAY_REPORT || '') ? process.env.P6VC_GATEWAY_REPORT : 'p6vc-live-gateway-failclosed.json';

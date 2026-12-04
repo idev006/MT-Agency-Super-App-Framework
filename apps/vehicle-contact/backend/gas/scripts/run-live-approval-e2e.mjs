@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import {randomUUID} from 'node:crypto';
 
 const endpoint=coreFrontendEndpoint();
-const origin=process.env.P6VC_FRONTEND_ORIGIN||'https://idev006.github.io';
+const origin=process.env.P6VC_FRONTEND_ORIGIN||'https://p6-vehicle-contact.github.io';
 const user=process.env.P6VC_ADMIN_USER;
 const password=process.env.P6VC_ADMIN_PASS;
 const batchPrefix=process.env.P6VC_BATCH_PREFIX||'ฑฆ';

@@ -1,6 +1,8 @@
-# บรีฟ: ย้าย repo ไป GitHub Organization `p6-vehicle-contact` (ยังไม่ได้ทำ)
+# บรีฟ: ย้าย repo ไป GitHub Organization `p6-vehicle-contact` (ย้ายแล้ว 2026-12-04 — เหลือขั้น 4 ปิดของเก่า)
 
 Owner 2026-12-04: "อยากได้แบบไม่มีค่าใช้จ่าย ตั้งค่าไม่ยุ่งยาก ไม่หมดอายุ เพราะต่อไปต้องเปลี่ยนคนดูแล" → เลือกชื่อองค์กร `p6-vehicle-contact`
+
+**ผล 2026-12-04:** องค์กรสร้างแล้ว (Free, บังคับ 2FA แบบปลอดภัย) · WIF condition + สิทธิ์ SA ของ repo ใหม่ตั้งแล้ว · backend 0.9.124 รับ origin ใหม่ · repo ย้ายเป็น `p6-vehicle-contact/p6-vehicle-contact.github.io` (variables 6 ตัว + secrets 2 ตัวมาครบ, Pages = GitHub Actions) · PR ถัดไปย้ายเว็บแอปไปที่ราก (หน้า portal → `/portal/`, ที่อยู่ `/apps/vehicle-contact/frontend/` พากลับราก)
 
 ## ปัญหาตอนนี้
 - หน้าเว็บอยู่ที่ `https://idev006.github.io/MT-Agency-Super-App-Framework/apps/vehicle-contact/frontend/` ที่อยู่นี้ผูกกับบัญชีส่วนตัว (`idev006`) ยาว และใช้ origin ร่วมกับเว็บอื่นของบัญชีนี้ (`beeedugames`)

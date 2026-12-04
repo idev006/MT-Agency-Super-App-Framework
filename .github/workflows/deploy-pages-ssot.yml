@@ -30,10 +30,10 @@ jobs:
           npm test
       - name: Resolve the core endpoint from the trusted-endpoints contract
         run: echo "VITE_CORE_API_URL=$(node scripts/print-core-frontend-url.mjs)" >> "$GITHUB_ENV"
-      - name: Build Vehicle Contact frontend for repository Pages path
+      - name: Build Vehicle Contact frontend for the site root (p6-vehicle-contact.github.io)
         working-directory: apps/vehicle-contact/frontend
         env:
-          VITE_BASE_PATH: /MT-Agency-Super-App-Framework/apps/vehicle-contact/frontend/
+          VITE_BASE_PATH: /
         run: npm run build
       - name: Build disposable Pages artifact
         run: node scripts/build-pages.mjs _site
