@@ -10,6 +10,7 @@ import { LIMIT_DEFAULTS, parseLimits } from '../../backend/core/src/lib/domain/p
 import { STICKER_PRINT_DEFAULTS, parseStickerPrint } from '../../backend/core/src/lib/domain/policies/StickerPrintPolicy.js'
 import { PUBLIC_DEFAULTS, parsePublicRegistration } from '../../backend/core/src/lib/domain/policies/PublicRegistrationPolicy.js'
 import { backupHandlers } from './mock-api-backup.js'
+import { createMaintenance, maintenanceBlocks, maintenanceHandlers } from './mock-api-maintenance.js'
 export const PUBLIC_CAMPAIGN = 'c'.repeat(64) // VC-ADR-071: the campaign of the public-path E2E
 
 const CODE = (n) => n.toString(16).padStart(2, '0').repeat(32)
@@ -40,6 +41,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       relationships: [{ code: 'OWNER', label: 'เจ้าของรถ' }], brands: [{ code: 'TOYOTA', label: 'Toyota' }], models: [], colors: [{ code: 'WHITE', label: 'ขาว' }] } }
   const lifecycle = { init: { status: 'NOT_INITIALIZED', at: '', runLabel: '', backupUri: '' }, testDataReset: { available: true, reason: '' } }
   // VC-ADR-068 B5: the system mode and the data-owner lifecycle (the e2e admin IS the data owner unless a test says not)
+  const maint = createMaintenance() // VC-ADR-083
   const life = { mode: 'PREPARED', owner: true, ownerEmail: '', statusCalls: 0, run: null, rateLimitedUntil: '' }
   // VC-ADR-078 PR 5 (UC-ADMIN-10): the whole-system restore plan of the complete set 20261203
   const restorePlan = (p) => (p.setId !== '20261203' ? { error: 'BACKUP_SET_INCOMPLETE' } : { kind: 'RESTORE', mode: life.mode, phrase: 'กู้ข้อมูลทั้งระบบ', planDigest: 'r'.repeat(64),
@@ -184,6 +186,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     }),
     // VC-ADR-078 PR 3: two nightly sets (one incomplete); vc_vehicles has one row deleted since the backup
     ...backupHandlers({ life, admin }),
+    ...maintenanceHandlers({ maint, admin }),
     'system.reset.preview': (p) => ({ phrase: 'RESET P6VC', planDigest: 'd'.repeat(64), options: { keepUsers: p.keepUsers !== false, keepCampaigns: p.keepCampaigns === true },
       deleteByTable: { vc_vehicles: vehicles.length, vc_vehicle_photos: vehicles.length * 5, ...(p.keepCampaigns ? {} : { vc_campaigns: campaigns.length }), ...(p.keepUsers === false ? { vc_users: users.length - 1 } : {}) },
       deleteTotal: vehicles.length * 6 + (p.keepCampaigns ? 0 : campaigns.length) + (p.keepUsers === false ? users.length - 1 : 0),
@@ -270,7 +273,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     const body = JSON.parse(route.request().postData() || '{}')
     const op = `${body.group}.${body.action}`
     calls.push({ op, payload: body.payload || {}, hasSession: Boolean(body.sessionToken) })
-    const fn = handlers[op]
+    const fn = maintenanceBlocks(maint, op) ? () => ({ error: 'MAINTENANCE_MODE' }) : handlers[op]
     // F12: from here on the server refuses every session (idle expiry)
     const out = state.sessionExpired && body.sessionToken ? { error: 'SESSION_IDLE_EXPIRED' } : fn ? fn(body.payload || {}, body) : { error: 'E2E_UNMOCKED' }
     const ok = !(out && typeof out === 'object' && 'error' in out && Object.keys(out).length === 1) // null = ok with no data
@@ -279,5 +282,5 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(envelope) })
   }
   return { handle, calls, state, setPublic: (v) => { publicRegistration = { ...publicRegistration, ...v } },
-    addPending: (x) => { publicRequests.push({ requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), ...x }) }, data: { users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
+    addPending: (x) => { publicRequests.push({ requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), ...x }) }, data: { maint, users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
 }

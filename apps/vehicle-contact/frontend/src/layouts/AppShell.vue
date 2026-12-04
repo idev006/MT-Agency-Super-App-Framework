@@ -6,6 +6,7 @@ import AppHeader from '../components/layout/AppHeader.vue'
 import AppSidebar from '../components/layout/AppSidebar.vue'
 import AppFooter from '../components/layout/AppFooter.vue'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
+import MaintenanceBanner from '../components/layout/MaintenanceBanner.vue'
 import { useSessionStore } from '../stores/session.js'
 import { useUiStore } from '../stores/ui.js'
 const router = useRouter()
@@ -26,6 +27,7 @@ async function signOut() {
     <input v-model="ui.navigationOpen" class="drawer-toggle" type="checkbox" tabindex="-1" aria-hidden="true" />
     <div class="drawer-content flex min-h-dvh min-w-0 flex-col bg-base-200">
       <div v-if="systemMode === 'DEMO'" class="bg-warning px-4 py-2 text-center text-sm font-semibold text-warning-content" role="note" data-demo-banner>ข้อมูลสาธิต — ไม่ใช่ข้อมูลจริง</div>
+      <MaintenanceBanner />
       <AppHeader @request-signout="confirmSignOut = true" />
       <main id="main-content" class="min-w-0 flex-1" tabindex="-1"><RouterView /></main>
       <AppFooter />
