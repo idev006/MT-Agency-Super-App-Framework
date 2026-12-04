@@ -10,10 +10,12 @@ const router = useRouter()
 const route = useRoute()
 const auth = useSessionStore()
 const { busy, phase, endpointValid, error } = storeToRefs(auth)
-const form = reactive({ ...loadRememberedCredentials(), password: '' })
+// VC-ADR-086 PR 2: from the owner activation page — the new username (the phone) is filled in for him
+const fromActivation = typeof route.query.u === 'string' && /^0\d{8,9}$/.test(route.query.u) ? route.query.u : ''
+const form = reactive({ ...loadRememberedCredentials(), ...(fromActivation ? { username: fromActivation } : {}), password: '' })
 const showPassword = ref(false)
 // UAT F3: a remembered name is easy to miss when switching accounts — say whose sign-in this is, and offer another account
-const remembered = ref(Boolean(form.username))
+const remembered = ref(Boolean(form.username) && !fromActivation)
 const usernameInput = ref(null)
 function useAnotherAccount() { form.username = ''; remembered.value = false; usernameInput.value?.focus() }
 async function submit() {

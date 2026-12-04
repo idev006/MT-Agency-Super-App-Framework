@@ -68,6 +68,8 @@ export const router = createRouter({
     { path: '/register', name: 'campaign-link', component: () => import('../views/CampaignLinkView.vue'), meta: { title: 'ขอลงทะเบียนยานพาหนะ', public: true } },
     // VC-ADR-071 PR 3 (UC-REG-04): the submitter checks his request (no sign-in)
     { path: '/register/status', name: 'registration-status', component: () => import('../views/RegistrationStatusView.vue'), meta: { title: 'ตรวจสถานะคำขอลงทะเบียน', public: true } },
+    // VC-ADR-086 PR 2 (UC-OWNER-02): the owner opens his own account / sets a new password (no sign-in)
+    { path: '/owner/activate', name: 'owner-activate', component: () => import('../views/OwnerActivateView.vue'), meta: { title: 'เปิดใช้บัญชีเจ้าของรถ', public: true } },
     // VC-ADR-083 (UC-ADMIN-12): the system is closed for maintenance and this user is not a SYSTEM_ADMIN
     { path: '/maintenance', name: 'maintenance', component: () => import('../views/MaintenanceView.vue'), meta: { title: 'ปิดปรับปรุงระบบ', public: true } },
     { path: '/', redirect: { name: 'dashboard' } },
