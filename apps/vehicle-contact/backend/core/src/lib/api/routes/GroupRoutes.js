@@ -15,7 +15,7 @@ const GROUPS=Object.freeze({
  qr:Object.freeze(['resolve','issue','revoke','replace','history','export','markPrinted']),
  photos:Object.freeze(['upload','list','replace']),
  retention:Object.freeze(['listDue','listExecutable','approve','execute','jobStatus']),
- audit:Object.freeze(['query','export']),
+ audit:Object.freeze(['query','export','userActivity']),
  owners:Object.freeze(['activate']) // VC-ADR-086 (UC-OWNER-02): public self-activation
 });
 export const API_GROUPS=GROUPS;

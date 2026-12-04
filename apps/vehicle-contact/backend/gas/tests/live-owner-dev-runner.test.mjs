@@ -7,6 +7,7 @@ const inventory=JSON.parse(fs.readFileSync(new URL('../../../contracts/api-inven
 const source=fs.readFileSync(new URL('../scripts/run-live-owner-dev-regression.mjs',import.meta.url),'utf8')
  +fs.readFileSync(new URL('../scripts/owner-only-probes.mjs',import.meta.url),'utf8')
  +fs.readFileSync(new URL('../scripts/live-system-checks.mjs',import.meta.url),'utf8')
+ +fs.readFileSync(new URL('../scripts/live-audit-checks.mjs',import.meta.url),'utf8')
  +fs.readFileSync(new URL('../scripts/live-public-checks.mjs',import.meta.url),'utf8');
 const loginSource=fs.readFileSync(new URL('../scripts/login-http-acceptance.mjs',import.meta.url),'utf8');
 const suiteSource=fs.readFileSync(new URL('../scripts/run-live-api-suite.mjs',import.meta.url),'utf8');

@@ -452,6 +452,13 @@
       "enabled": false
     },
     {
+      "id": "VC-AUDIT-003",
+      "operation": "audit.userActivity",
+      "requiredPermission": "audit.read",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
       "id": "VC-SYSTEM-006",
       "operation": "system.mode",
       "requiredPermission": null,

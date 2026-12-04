@@ -741,6 +741,34 @@
         }
       ],
       "purpose": "partial vehicle search (VC-ADR-087): ACTIVE vehicles by plate_letters + plate_number + province_code"
+    },
+    {
+      "collection": "vc_lookup_audit",
+      "fields": [
+        {
+          "fieldPath": "actor_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "DESCENDING"
+        }
+      ],
+      "purpose": "one user's activity, newest first (UC-ADMIN-13, VC-ADR-090): audit.userActivity"
+    },
+    {
+      "collection": "vc_change_audit",
+      "fields": [
+        {
+          "fieldPath": "actor_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "DESCENDING"
+        }
+      ],
+      "purpose": "one user's activity, newest first (UC-ADMIN-13, VC-ADR-090): audit.userActivity"
     }
   ]
 }

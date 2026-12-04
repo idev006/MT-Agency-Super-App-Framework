@@ -89,6 +89,8 @@ const SCHEMAS={
  'retention.execute':[{jobId:'s'},{}],
  'retention.jobStatus':[{jobId:'s'},{}],
  'audit.query':[{}, {vehicleId:'s',limit:'n',page:'n',pageSize:'n'}],
+ // UC-ADMIN-13 (VC-ADR-090): kinds = some of LOOKUP / CHANGE / LOGIN (checked by the use case)
+ 'audit.userActivity':[{userId:'s'}, {kinds:'a',limit:'n',page:'n',pageSize:'n'}],
  'audit.export':[{}, {vehicleId:'s',limit:'n'}]
 };
 export const DTO_SCHEMAS=Object.freeze(SCHEMAS);

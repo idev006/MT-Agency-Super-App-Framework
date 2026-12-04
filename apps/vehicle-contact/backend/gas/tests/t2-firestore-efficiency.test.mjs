@@ -186,3 +186,27 @@ test('T2-09 index removal: gated; dry run lists only undeclared indexes; apply n
   assert.equal(done.status, 'PASS'); assert.equal(deleted.length, 1); assert.ok(deleted[0].endsWith('/extra1'));
 });
 const INDEX_SSOT_FOR_TEST = () => JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../contracts/firestore-indexes.v1.json'), 'utf8')).indexes;
+
+test('T2-10 an index restore (VC-ADR-090): a declared exemption that is queried now is removed once, then nothing to do', async () => {
+  assert.ok(FIELD_SSOT.indexRestores.some(x => x.collection === 'vc_lookup_audit' && x.field === 'actor_id'));
+  assert.ok(!FIELD_SSOT.indexExemptions.some(x => x.collection === 'vc_lookup_audit' && x.field === 'actor_id'), 'not exempt any more');
+  const fields = new Map([['vc_lookup_audit/fields/actor_id', {indexConfig: {indexes: [], usesAncestorConfig: false}}]]); const patches = [];
+  const client = {request: async ({url, method, data}) => {
+    const k = url.split('/collectionGroups/')[1].split('?')[0];
+    if (method === 'PATCH') {
+      patches.push([k, url.split('updateMask=')[1], JSON.stringify(data)]);
+      fields.set(k, data.ttlConfig ? {ttlConfig: {state: 'ACTIVE'}} : data.indexConfig ? {indexConfig: {indexes: [], usesAncestorConfig: false}} : {indexConfig: {indexes: [{}], usesAncestorConfig: true}});
+      return {data: {}};
+    }
+    if (!fields.has(k)) { const e = new Error('nf'); e.response = {status: 404}; throw e; }
+    return {data: fields.get(k)};
+  }};
+  const keyFile = path.join(os.tmpdir(), 'p6vc-t2-restore-sa-' + process.pid + '.json');
+  fs.writeFileSync(keyFile, JSON.stringify(fakeServiceAccountKey()));
+  const env = {P6VC_ALLOW_INDEX_ADMIN: 'ENSURE_FIRESTORE_INDEXES', GOOGLE_APPLICATION_CREDENTIALS: keyFile};
+  assert.ok((await ensureFieldConfig({env, client})).missing.includes('restore:vc_lookup_audit.actor_id'));
+  assert.equal((await ensureFieldConfig({env, client, apply: true, sleep: async () => {}})).status, 'PASS');
+  assert.deepEqual(patches.find(p => p[0] === 'vc_lookup_audit/fields/actor_id'), ['vc_lookup_audit/fields/actor_id', 'indexConfig', '{}']);
+  assert.ok(!(await ensureFieldConfig({env, client})).missing.includes('restore:vc_lookup_audit.actor_id'), 'done once');
+  fs.rmSync(keyFile, {force: true});
+});

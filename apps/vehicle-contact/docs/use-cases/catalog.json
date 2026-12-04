@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 82,
-    "sessionProtectedOperations": 72,
+    "operations": 83,
+    "sessionProtectedOperations": 73,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -1239,6 +1239,48 @@
       ],
       "testSources": [
         "backend/core/tests/maintenance.test.mjs"
+      ]
+    },
+    {
+      "id": "UC-ADMIN-13",
+      "title": "One user's activity history (ประวัติการใช้งานรายบุคคล)",
+      "actor": "a SYSTEM_ADMIN (permission audit.read; VC-ADR-090), in the web app; subject: any user account",
+      "ops": [
+        "audit.userActivity"
+      ],
+      "jobs": [],
+      "tests": [
+        "UA-01",
+        "UA-02",
+        "UA-03",
+        "UA-04",
+        "UA-05",
+        "UA-06",
+        "UA-07",
+        "IX-05",
+        "T2-10"
+      ],
+      "pre": "A session with audit.read. userId of an existing account; optional kinds (LOOKUP / CHANGE / LOGIN); page + pageSize.",
+      "success": "user + the newest page of that user's lookups (vc_lookup_audit actor_id, with plate + province or the partial-search query), changes (vc_change_audit actor_id) and sign-ins (vc_security_events by the login's username digest, failed ones too), with time, result and IP; total; no phone, password, token or digest. Every call leaves vc_change_audit USER_ACTIVITY_VIEWED.",
+      "failure": "FORBIDDEN (no audit.read); UNAUTHENTICATED; USER_NOT_FOUND (nothing audited); INVALID_REQUEST (kinds, paging).",
+      "tables": [
+        "vc_users",
+        "vc_lookup_audit",
+        "vc_change_audit",
+        "vc_security_events",
+        "vc_vehicles"
+      ],
+      "notes": "VC-ADR-090 (owner 2026-12-04, brief BRIEF_USER_ACTIVITY_HISTORY_20261204). PR 1 (backend 0.9.130): the read + 2 indexes (actor_id + _seq desc) + vc_lookup_audit.actor_id single-field index restored. PR 2: the PDF report (SHA-256 recorded); PR 3: the tab ประวัติการใช้งาน.",
+      "kind": "API_BUILT",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
+      "source": [
+        "backend/core/src/use-cases/user-activity.mjs",
+        "backend/core/src/facade/operations.mjs"
+      ],
+      "testSources": [
+        "backend/core/tests/user-activity.test.mjs",
+        "backend/gas/tests/index-coverage.test.mjs"
       ]
     },
     {
