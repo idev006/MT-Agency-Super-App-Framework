@@ -12,6 +12,7 @@ import { STICKER_PRINT_DEFAULTS, parseStickerPrint } from '../../backend/core/sr
 import { PUBLIC_DEFAULTS, parsePublicRegistration } from '../../backend/core/src/lib/domain/policies/PublicRegistrationPolicy.js'
 import { backupHandlers } from './mock-api-backup.js'
 import { searchHandlers } from './mock-api-search.js'
+import { activityHandlers } from './mock-api-activity.js'
 import { createMaintenance, maintenanceBlocks, maintenanceHandlers } from './mock-api-maintenance.js'
 export const PUBLIC_CAMPAIGN = 'c'.repeat(64) // VC-ADR-071: the campaign of the public-path E2E
 
@@ -189,6 +190,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     // VC-ADR-078 PR 3: two nightly sets (one incomplete); vc_vehicles has one row deleted since the backup
     ...backupHandlers({ life, admin }),
     ...searchHandlers({ vehicles, detail }),
+    ...Object.fromEntries(Object.entries(activityHandlers({ page })).map(([op, fn]) => [op, admin(fn)])), // UC-ADMIN-13
     ...maintenanceHandlers({ maint, admin }),
     'system.reset.preview': (p) => ({ phrase: 'RESET P6VC', planDigest: 'd'.repeat(64), options: { keepUsers: p.keepUsers !== false, keepCampaigns: p.keepCampaigns === true },
       deleteByTable: { vc_vehicles: vehicles.length, vc_vehicle_photos: vehicles.length * 5, ...(p.keepCampaigns ? {} : { vc_campaigns: campaigns.length }), ...(p.keepUsers === false ? { vc_users: users.length - 1 } : {}) },

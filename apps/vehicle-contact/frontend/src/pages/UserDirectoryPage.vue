@@ -1,8 +1,11 @@
 <script setup>
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { userDirectoryRepositoryKey } from '../application/users/user-directory-port.js'
+import { userActivityRepositoryKey } from '../application/audit/user-activity-port.js'
+import UserActivityPanel from '../features/user-activity/components/UserActivityPanel.vue'
+import { useUserActivity } from '../features/user-activity/useUserActivity.js'
 import { organizationAdministrationRepositoryKey } from '../application/organizations/organization-administration-port.js'
 import EntityDrawer from '../components/common/EntityDrawer.vue'
 import ListFilterBar from '../components/common/ListFilterBar.vue'
@@ -26,6 +29,11 @@ const organizationRepository = inject(organizationAdministrationRepositoryKey, n
 const directory = useUserDirectory({ repository, permissions })
 const administration = useUserAdministration({ repository, reload: directory.load })
 const users = computed(() => directory.result.value?.users || [])
+// UC-ADMIN-13 (VC-ADR-090): the drawer's second tab "ประวัติการใช้งาน" (audit.read only)
+const activityRepository = inject(userActivityRepositoryKey, null)
+const activity = activityRepository ? useUserActivity({ repository: activityRepository, permissions }) : null
+const showActivityTab = computed(() => Boolean(activity && activity.canRead.value))
+const drawerTab = ref('manage')
 const administrationBusy = computed(() => administration.phase.value === 'submitting')
 const errorCopy = computed(() => directory.phase.value === 'recoverable-error'
   ? 'ยังโหลดรายชื่อไม่ได้ ไม่มีข้อมูลผู้ใช้ถูกเปลี่ยนแปลง ลองอีกครั้งได้'
@@ -55,6 +63,9 @@ function closeManage() {
   const { user, ...rest } = route.query
   router.replace({ query: rest })
 }
+
+watch(() => openUser.value?.userId, () => { drawerTab.value = 'manage' })
+function showTab(tab) { drawerTab.value = tab; if (tab === 'activity' && activity && activity.user.value?.userId !== openUser.value?.userId) activity.open(openUser.value) }
 
 const createOpen = ref(false)
 async function create(payload) { if (await administration.createUser(payload)) createOpen.value = false }
@@ -94,6 +105,12 @@ async function runConfirmed(action) {
   </PageTemplateComponent>
 
   <EntityDrawer :open="Boolean(openUser)" :title="openUser ? `จัดการบัญชี ${openUser.displayName || openUser.username}` : 'จัดการบัญชี'" close-label="กลับไปรายชื่อ" @close="closeManage">
+    <div v-if="showActivityTab" role="tablist" class="tabs tabs-box mb-4" aria-label="ส่วนของบัญชี">
+      <button role="tab" type="button" class="tab" :class="{ 'tab-active': drawerTab === 'manage' }" :aria-selected="drawerTab === 'manage'" @click="showTab('manage')">จัดการบัญชี</button>
+      <button role="tab" type="button" class="tab" :class="{ 'tab-active': drawerTab === 'activity' }" :aria-selected="drawerTab === 'activity'" data-tab-activity @click="showTab('activity')">ประวัติการใช้งาน</button>
+    </div>
+    <UserActivityPanel v-if="openUser && drawerTab === 'activity' && activity" :work="activity" />
+    <template v-else>
     <div v-if="administration.success.value" class="alert alert-success mb-4" role="status">{{ administration.success.value }}</div>
     <div v-if="administration.failure.value" class="alert alert-error mb-4 items-start" role="alert"><div><strong>ดำเนินการไม่สำเร็จ</strong><p class="mt-1">{{ administration.failure.value.code }}</p><small v-if="administration.failure.value.requestId" class="font-mono">{{ administration.failure.value.requestId }}</small></div></div>
     <UserAdministrationPanel
@@ -105,6 +122,7 @@ async function runConfirmed(action) {
       @update="administration.updateUser"
       @confirmed="runConfirmed"
     />
+    </template>
   </EntityDrawer>
 
   <UserCreateDialog :open="createOpen" :busy="administrationBusy" :organizations="organizations" :error="createOpen ? administration.failure.value?.code || '' : ''" @close="createOpen = false" @create="create" />
