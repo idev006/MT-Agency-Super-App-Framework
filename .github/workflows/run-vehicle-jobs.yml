@@ -23,6 +23,7 @@ on:
 permissions:
   contents: read
   id-token: write
+  actions: write # VC-ADR-089: the keep-alive step below re-enables this workflow
 
 concurrency:
   group: run-p6-vehicle-jobs
@@ -56,3 +57,13 @@ jobs:
           echo "Job mode: ${MODE:-unknown}"
           EXEC=$(gcloud run jobs execute "$JOB" --project "$PROJECT_ID" --region "$REGION" --wait --format='value(metadata.name)')
           echo "Execution ${EXEC} succeeded — its JOB report (counters only) is in Cloud Logging for this execution"
+
+      # VC-ADR-089 (owner 2026-12-04 "ระบบควร maintenance less"): GitHub switches OFF the schedule of a public repository
+      # after 60 days without commits, and the nightly backup + cleanup would stop without a word. Every run (even a failed
+      # one) re-enables this workflow through the API, which restarts that 60-day count — no dummy commits. The admin
+      # dashboard also warns when the nightly run is more than 2 days old (the safety net if this ever stops working).
+      - name: Keep the daily schedule alive (GitHub 60-day rule)
+        if: always() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/run-vehicle-jobs.yml/enable" && echo "schedule kept alive"

@@ -3,6 +3,7 @@
 // e-mail code rules and the vc_settings keys the lifecycle uses. Pure: no store, no clock of its own.
 import {PHOTO_SLOTS} from './VehicleLifecycle.js';
 import {MAINTENANCE_KEY} from './MaintenancePolicy.js';
+import {NIGHTLY_RUN_KEY} from './NightlyRunPolicy.js';
 // RESTORE (VC-ADR-078 PR 5, UC-ADMIN-10): the whole system back to one backup set — the same 4 confirmations and job
 export const KINDS = Object.freeze(['DEMO', 'PRODUCTION', 'RESTORE']);
 export const KIND_LABELS = Object.freeze({DEMO: 'Init สำหรับนำเสนอ', PRODUCTION: 'Init สำหรับใช้งานจริง', RESTORE: 'กู้ข้อมูลทั้งระบบจากชุดสำรอง',
@@ -22,8 +23,9 @@ export const KEYS = Object.freeze({
   emailChange: 'data_owner_email_change'   // a pending address change (two codes)
 });
 // rows that never count in the kept set: they change while a person goes through the dialog, or the runs write them
+// + VC-ADR-089: the nightly job's last-run row (the job writes it at night)
 // + VC-ADR-083: the maintenance window (an admin may set it while another goes through an Init dialog)
-export const TRANSIENT_KEYS = Object.freeze([KEYS.run, KEYS.ticket, KEYS.code, KEYS.sends, KEYS.emailChange, KEYS.mode, KEYS.history, MAINTENANCE_KEY]);
+export const TRANSIENT_KEYS = Object.freeze([KEYS.run, KEYS.ticket, KEYS.code, KEYS.sends, KEYS.emailChange, KEYS.mode, KEYS.history, MAINTENANCE_KEY, NIGHTLY_RUN_KEY]);
 // rows a run deletes (the job writes run / mode / history itself)
 export const RUN_DROPS_KEYS = Object.freeze([KEYS.ticket, KEYS.code, KEYS.emailChange]);
 

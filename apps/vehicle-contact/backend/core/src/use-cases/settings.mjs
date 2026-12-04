@@ -13,6 +13,7 @@ import {stickerSettings} from '../lib/application/use-cases/StickerCategoryOpera
 import {logPolicySettings} from '../lib/application/use-cases/LogPolicyOperations.js';
 import {LOG_SETTING_KEY, readLogPolicy} from '../lib/domain/policies/LogPolicy.js';
 import {systemLifecycleView} from './system-init.mjs';
+import {NIGHTLY_RUN_KEY, nightlyRunView} from '../lib/domain/policies/NightlyRunPolicy.js';
 import {REJECTED_DAYS_KEY, REJECTED_STATUS, REJECTED_TTL_TABLES, readRejectedDays, rejectedExpireAt}
   from '../lib/domain/policies/RejectedRetentionPolicy.js';
 
@@ -74,7 +75,10 @@ function registryOver(snapshot, counts, {now, id, refreshLogPolicy}) {
 export async function configGet(_p, _principal, ctx) {
   const {rows, counts} = await readRound(ctx.store, ctx.logs);
   // VC-ADR-063: the init / test-data-reset state rides on the same read (the screen shows two use cases, UC-ADMIN-05 / -04)
-  return {...registryOver(settingsSnapshot(rows), counts, ctx)['system.config.get'](), systemLifecycle: systemLifecycleView(rows, ctx.resetEnabled)};
+  // VC-ADR-089 M2: when the nightly job last ran (late = the job has stopped; the screens warn)
+  const nightlyRow = rows.find(r => r && r.key === NIGHTLY_RUN_KEY) || null;
+  return {...registryOver(settingsSnapshot(rows), counts, ctx)['system.config.get'](), systemLifecycle: systemLifecycleView(rows, ctx.resetEnabled),
+    nightlyRun: nightlyRunView(nightlyRow, Date.parse(ctx.now()))};
 }
 
 export async function configUpdate(p, principal, ctx) {

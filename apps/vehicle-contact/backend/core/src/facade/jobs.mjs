@@ -17,6 +17,8 @@ import {runLifecycleJob} from '../use-cases/system-lifecycle-job.mjs';
 import {DISK_STAGE} from './backup-stage-disk.mjs'; // VC-ADR-081
 import {issueSessionFlow} from '../lib/application/flows/AuthFlows.js';
 import {createCoreFacade} from './operations.mjs';
+import {putSetting} from '../use-cases/system-lifecycle.mjs';
+import {NIGHTLY_RUN_KEY, nightlyRunValue} from '../lib/domain/policies/NightlyRunPolicy.js';
 
 // VC-ADR-068 B4: the lifecycle job calls the REAL operations (the core facade) with sessions it issues for the data owner /
 // the demo owners, and revokes exactly those sessions when it ends (success or not).
@@ -85,8 +87,14 @@ export const JOBS = Object.freeze({
     const photos = await runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store, media});
     // BRIEF_SMART_VEHICLE_SEARCH_20261204: once, vehicles written before the plate-parts rule get their parts (then a marker skips it)
     const plateParts = await backfillPlateParts({store, apply, nowIso: new Date(nowMs).toISOString()});
-    return {...photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts,
+    const report = {...photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts,
       status: [photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
+    // VC-ADR-089 M2: "the nightly job ran" for the screens (a dry run writes nothing); a failed write does not fail the night
+    if (apply) {
+      const at = new Date(nowMs).toISOString();
+      report.nightlyRecorded = await putSetting(store, NIGHTLY_RUN_KEY, nightlyRunValue(report, at), at, 'nightly-job').then(() => true, () => false);
+    }
+    return report;
   },
   // on demand, read-only: Firestore photo rows <-> files in the Drive photo folder (L4 SSOT file proof)
   'drive-photo-audit': ({store, media}) => runFlowAsync(drivePhotoAuditFlow(), {store, media}),

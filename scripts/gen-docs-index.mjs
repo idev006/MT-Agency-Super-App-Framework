@@ -56,6 +56,8 @@ const readFirst = [
   ['generated/DATA_ACCESS_MAP.md','(generated, CI-checked) โมดูลไหนอ่าน/เขียนตารางไหน'],
   ['generated/CHANGE_CHECKLIST.md','(generated, CI-checked) ไฟล์ที่ต้องแตะเมื่อเพิ่ม operation + สิ่งที่ต้อง deploy'],
   ['CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md','ขั้นตอน release / rollback ของ Cloud Run'],
+  ['MAINTENANCE_RUNBOOK.md','คู่มือดูแลระบบสำหรับผู้ดูแลที่ไม่ใช่สายเทคนิค: ระบบทำอะไรเอง, เห็นคำเตือนแล้วทำอะไร (VC-ADR-089)'],
+  ['SECURITY_ASSESSMENT_20261204.md','ผลประเมินความปลอดภัย + วิธีรัน live security probe ซ้ำ (VC-ADR-088)'],
 ];
 const missingReadFirst = readFirst.filter(([f]) => !fs.existsSync(path.join(dir,f)));
 
