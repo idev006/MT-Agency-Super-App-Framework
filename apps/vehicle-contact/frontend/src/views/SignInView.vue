@@ -1,5 +1,6 @@
 <script setup>
 import SignInForm from '../components/auth/SignInForm.vue'
+import MaintenanceBanner from '../components/layout/MaintenanceBanner.vue'
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -41,6 +42,7 @@ onMounted(() => auth.loadSystemMode())
           <h2 class="signin-title text-3xl font-bold">เข้าสู่ระบบ</h2>
           <p class="mt-2 mb-7 leading-7 text-base-content/80">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากผู้ดูแลระบบ</p>
           <div v-if="expired" class="alert alert-info mb-5 text-sm" role="status" data-session-expired><span>เซสชันหมดอายุ (ไม่ได้ใช้งานนานเกินกำหนด) กรุณาเข้าสู่ระบบใหม่</span></div>
+          <MaintenanceBanner place="signin" class="mb-5 rounded-box" />
           <SignInForm />
           <p class="mt-6 border-t border-base-300 pt-4 text-sm text-base-content/80">เพื่อความปลอดภัย การเข้าสู่ระบบแยกตามแท็บ เปิดแท็บใหม่ต้องเข้าสู่ระบบอีกครั้ง</p>
         </div>

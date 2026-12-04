@@ -44,6 +44,10 @@ export const useSessionStore = defineStore('session', () => {
   // F12 (consistency check 2026-12-01): set when the server refuses the session during use (idle / expired / revoked);
   // the composition root (App.vue) sends the user to sign-in instead of leaving every page on an error code
   const sessionExpiredAt = ref(0)
+  // VC-ADR-083: set when the server answers MAINTENANCE_MODE (the system is closed for maintenance and this user is not a
+  // SYSTEM_ADMIN); App.vue then shows the maintenance screen
+  const maintenanceHitAt = ref(0)
+  const noteMaintenance = (caught) => { if (caught instanceof CoreApiError && caught.code === 'MAINTENANCE_MODE') maintenanceHitAt.value = Date.now() }
   const error = ref(null)
   const backendRelease = ref(null)
   // VC-ADR-068 B5: DEVELOPMENT | PREPARED | DEMO | PRODUCTION ('' = not known yet / older backend → the old test-system words)
@@ -152,6 +156,7 @@ export const useSessionStore = defineStore('session', () => {
     } catch (caught) {
       clearSession()
       captureError(caught)
+      noteMaintenance(caught)
       return false
     } finally {
       phase.value = 'idle'
@@ -168,6 +173,7 @@ export const useSessionStore = defineStore('session', () => {
       return true
     } catch (caught) {
       captureError(caught)
+      noteMaintenance(caught)
       if (caught instanceof CoreApiError && SESSION_REJECTION_CODES.has(caught.code)) {
         clearSession()
         return false
@@ -203,17 +209,18 @@ export const useSessionStore = defineStore('session', () => {
       })
     } catch (caught) {
       if (caught instanceof CoreApiError && SESSION_REJECTION_CODES.has(caught.code)) { clearSession(); sessionExpiredAt.value = Date.now() }
+      noteMaintenance(caught)
       throw caught
     }
   }
 
   function callPublic(operation, payload = {}, options = {}) {
-    return client().call(operation, payload, options)
+    return client().call(operation, payload, options).catch((caught) => { noteMaintenance(caught); throw caught })
   }
 
   return {
     transport, endpoint, endpointValid,
-    phase, session, sessionVerified, lastResult, error, backendRelease, systemMode, authenticated, busy, roles, permissions, menuItems, sessionExpiredAt,
+    phase, session, sessionVerified, lastResult, error, backendRelease, systemMode, authenticated, busy, roles, permissions, menuItems, sessionExpiredAt, maintenanceHitAt,
     checkConnection, loadReleaseInfo, loadSystemMode, signIn, restoreSession, signOut, callProtected, callPublic,
   }
 })

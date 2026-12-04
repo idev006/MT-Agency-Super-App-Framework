@@ -18,6 +18,7 @@ import BackupReviewPanel from '../features/settings/components/BackupReviewPanel
 import LifecycleLimitsSettings from '../features/settings/components/LifecycleLimitsSettings.vue'
 import StickerPrintSettings from '../features/settings/components/StickerPrintSettings.vue'
 import PublicRegistrationSettings from '../features/settings/components/PublicRegistrationSettings.vue'
+import MaintenanceSettings from '../features/settings/components/MaintenanceSettings.vue'
 import { useSystemSettings } from '../features/settings/useSystemSettings.js'
 import { useSessionStore } from '../stores/session.js'
 
@@ -79,6 +80,7 @@ const usedSizes = computed(() => [...new Set((systemSettings.settings.value?.sti
       <SystemSettingsForm :settings="systemSettings.settings.value" :can-manage="systemSettings.canManage.value" :busy="systemSettings.savePhase.value === 'submitting'" @save="systemSettings.save" />
       <PublicRegistrationSettings v-if="systemSettings.settings.value?.publicRegistration" class="mt-6" :value="systemSettings.settings.value.publicRegistration"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.publicPhase.value" :failure-code="systemSettings.publicFailure.value?.code || ''" @save="systemSettings.savePublicRegistration" />
+      <MaintenanceSettings v-if="isSystemAdmin" class="mt-6" />
       </div>
       <div v-show="tab === 'media'" id="settings-panel-media" role="tabpanel" aria-labelledby="settings-tab-media">
       <StickerCategorySettings class="mt-6" :categories="systemSettings.settings.value?.stickerCategories || []" :can-manage="systemSettings.canManage.value"

@@ -45,6 +45,8 @@ import { createCoreRegistrationIntakeRepository } from './infrastructure/registr
 import { createCoreRegistrationReferenceRepository } from './infrastructure/reference-data/core-registration-reference-repository.js'
 import { createCoreSystemSettingsRepository } from './infrastructure/settings/core-system-settings-repository.js'
 import { createCoreSystemLifecycleRepository } from './infrastructure/settings/core-system-lifecycle-repository.js'
+import { createCoreSystemMaintenanceRepository } from './infrastructure/settings/core-system-maintenance-repository.js'
+import { useMaintenanceStore } from './stores/maintenance.js'
 import { useSessionStore } from './stores/session.js'
 import { useRegistrationReferenceStore } from './stores/registration-reference.js'
 import { useUiStore } from './stores/ui.js'
@@ -56,6 +58,12 @@ const route = useRoute()
 watch(() => session.sessionExpiredAt, (at) => {
   if (!at || route.name === 'sign-in' || !route.matched.some((r) => r.meta?.requiresAuth)) return
   router.replace({ name: 'sign-in', query: { reason: 'session-expired', redirect: route.fullPath } })
+})
+// VC-ADR-083: the server answered MAINTENANCE_MODE → the maintenance screen (it returns by itself when the system opens)
+useMaintenanceStore().configure(createCoreSystemMaintenanceRepository({ callPublicOperation: session.callPublic, callOperation: session.callProtected }))
+watch(() => session.maintenanceHitAt, (at) => {
+  if (!at || route.name === 'maintenance') return
+  router.replace({ name: 'maintenance', query: route.name === 'sign-in' ? {} : { redirect: route.fullPath } })
 })
 const referenceData = useRegistrationReferenceStore()
 const registrationReferenceRepository = createCoreRegistrationReferenceRepository({ callOperation: session.callProtected })
