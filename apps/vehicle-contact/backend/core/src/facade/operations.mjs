@@ -30,6 +30,7 @@ import {createLogManager} from '../lib/application/logging/LogManager.js';
 import {LOG_SETTING_KEY, defaultLogPolicy, readLogPolicy} from '../lib/domain/policies/LogPolicy.js';
 import {withPrintState} from '../use-cases/print-state.mjs';
 import {withPlateParts} from '../use-cases/plate-parts.mjs';
+import {needsBotCheck, botCheckGate} from '../use-cases/bot-check.mjs';
 import {vehiclesLookup} from '../use-cases/vehicle-search.mjs';
 import {vehiclesList, qrMarkPrinted} from '../use-cases/vehicle-list.mjs';
 import {configGet, configUpdate} from '../use-cases/settings.mjs';
@@ -243,6 +244,8 @@ export function createCoreFacade({store, media = null, passwords = null, google 
         await refreshPolicy(raw);
         // VC-ADR-071: a registration-intake op with a session = staff intake (vehicle.registration.approve); without = the public path
         const staffIntake = OPTIONAL_SESSION_OPS.has(op) && typeof request.sessionToken === 'string' && request.sessionToken !== '';
+        // VC-ADR-088: a public request carries a one-time proof of work (bot-check.mjs); only staff intake skips it — its session IS checked
+        if (needsBotCheck(op, staffIntake)) await botCheckGate({store: s, op, proof: request.botProof, now, sha256});
         const principal = PUBLIC_OPERATIONS.includes(op) && !staffIntake ? null
           : staffIntake ? await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: 'vehicle.registration.approve', ...authOptionsFor(op)}, {sha256, now}), {store: s})
           : await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: OPERATION_PERMISSIONS[op], ...authOptionsFor(op)}, {sha256, now}), {store: s});

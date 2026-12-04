@@ -4,6 +4,7 @@
 // acceptance tests (generated as async copies by scripts/gen-core-acceptance.mjs) run end to end through the core, and
 // keep passing while operations move from the legacy engine to the core.
 import {createAcceptanceHarness as legacyHarness, PHOTO_SLOTS} from '../../../gas/tests/acceptance-fixture.mjs';
+import {BOT_PROOF_OPS, solveBotProof} from '../../src/lib/domain/policies/BotProof.js';
 import {createCoreFacade} from '../../src/facade/operations.mjs';
 import {createRouter} from '../../src/http/routing.mjs';
 export {PHOTO_SLOTS, SAMPLE_PASSWORD, FIXED_NOW, assertOk, assertError} from '../../../gas/tests/acceptance-fixture.mjs';
@@ -55,10 +56,25 @@ export function createAcceptanceHarness(options = {}) {
   // intake as assisted staff intake (the REGISTRATION_ADMIN session) — the legacy rules unchanged. The public path itself is
   // tested in tests/public-registration.test.mjs with {anonymous: true}.
   const INTAKE = new Set(['campaigns.validate', 'photos.upload', 'registrations.submit']);
-  const send = (operation, payload, token, opts) => {
+  // VC-ADR-088: a public call (no session) to a bot-checked op carries a fresh proof, like the web app; opts.botProof
+  // overrides it (a string, or null = none) for the tests of the check itself
+  const proofFor = async (operation, token, opts) => ('botProof' in opts ? opts.botProof
+    : !token && BOT_PROOF_OPS.includes(operation) ? nextProof(operation) : null);
+  // the clock is frozen in most suites: each proof searches on from the last one (a repeated proof is refused, as live)
+  // (a chain per op + second, so parallel calls never find the same proof)
+  const lastProof = new Map();
+  function nextProof(op) {
+    const secs = Math.floor(Date.parse(s.now()) / 1000), k = op + '|' + secs;
+    const next = (lastProof.get(k) || Promise.resolve(null)).then(prev => solveBotProof({op, nowSeconds: secs, sha256Hex: x => s.sha256(x),
+      start: prev ? parseInt(prev.split('.')[1], 36) + 1 : 0}));
+    lastProof.set(k, next);
+    return next;
+  }
+  const send = async (operation, payload, token, opts) => {
     const [group, ...actions] = operation.split('.');
+    const botProof = await proofFor(operation, token, opts);
     return router.dispatch({apiVersion: opts.version || 'v1', group, action: actions.join('.'), payload,
-      ...(token ? {sessionToken: token} : {}), requestId: 'syntheticAcceptance'}, opts.method || 'POST');
+      ...(token ? {sessionToken: token} : {}), ...(botProof ? {botProof} : {}), requestId: 'syntheticAcceptance'}, opts.method || 'POST');
   };
   const EXPIRED = new Set(['SESSION_EXPIRED', 'SESSION_IDLE_EXPIRED', 'UNAUTHENTICATED']);
   const call = async (operation, payload = {}, actor = null, opts = {}) => {

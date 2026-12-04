@@ -15,6 +15,7 @@ A receipt code from a submit (format `P6-XXXX-XX`) and the last 4 digits of the 
 The status only: PENDING / APPROVED / REJECTED (+ the reject reason code) / EXPIRED (nobody reviewed it in time, VC-ADR-073), the submit and review dates. No name, phone, plate or photo. One per-IP lookup is counted.
 
 ## 4. Failure and alternate paths
+- VC-ADR-088 bot check: a request without a session carries a one-time proof of work (`backend/core/src/lib/domain/policies/BotProof.js`, checked in `backend/core/src/use-cases/bot-check.mjs`; about a second in the browser, nothing for the person to do). Missing, reused, for another operation or more than 24 h off → `BOT_CHECK_FAILED` before anything runs or is counted (the web app tries once more with a new proof). Staff intake with a session is not checked. Tests `BC-01`…`BC-05`, `BOT-W-01`…`BOT-W-03`.
 Malformed input → `INVALID_REQUEST`. Unknown receipt, wrong digits, or a rejected request already deleted after its retention days (VC-ADR-065) → the same `RECEIPT_NOT_FOUND` (no oracle). Over the per-IP lookup limit (the submit limits × 5) → `RATE_LIMITED`, nothing counted.
 
 ## 5. Persistence / external side effects

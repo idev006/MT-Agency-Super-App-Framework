@@ -5,6 +5,7 @@
 //    The synthetic phone's OWNER account stays in DEV (one per phone: every run sets a new password on the same account).
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import {BOT_PROOF_OPS, solveBotProof} from '../../core/src/lib/domain/policies/BotProof.js';
 
 export async function publicReceiptChecks({test, request, ok, receiptCode, phone, vehicleId}) {
   const MISSES = [['REGISTRATIONS.STATUS', 'registrations.status', {receiptCode: 'P6-AAAA-AA', phoneLast4: '0000'}, 'RECEIPT_NOT_FOUND'],
@@ -46,4 +47,12 @@ export async function vehicleLookupChecks({test, request, ok, plate, token, vehi
     const short = await request('vehicles.lookup', {query: '12'}, token);
     assert.equal(short.ok, false); assert.equal(short.error.code, 'SEARCH_TOO_SHORT');
   });
+}
+
+// VC-ADR-088: a public call (no session) to a bot-checked operation carries a proof of work, like the web app (random start:
+// two calls in the same second never send the same proof)
+export async function botProofFor(op, token) {
+  if (token || !BOT_PROOF_OPS.includes(op)) return {};
+  const sha256Hex = s => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
+  return {botProof: await solveBotProof({op, nowSeconds: Date.now() / 1000, sha256Hex, start: crypto.randomInt(2 ** 40)})};
 }
