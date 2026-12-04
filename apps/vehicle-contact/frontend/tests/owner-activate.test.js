@@ -27,6 +27,6 @@ describe('VC-ADR-086 PR 2 owner self-activation (web side)', () => {
     expect(page).toContain('password.value.length >= 12 && password.value.length <= 128')
     expect(page).toContain(String(be.MISS))
     for (const phone of ['0812345678', '+66812345678', '021234567']) expect(be.thaiPhone(phone)).not.toBeNull()
-    expect(page).toContain(String.raw`/^(?:\+66|0)[1-9]\d{7,8}$/`)
+    expect(page).toContain('storedPhone(phone.value)') // the shared Thai phone rule (PhonePolicy, one with the core)
   })
 })

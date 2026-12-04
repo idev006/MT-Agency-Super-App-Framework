@@ -56,7 +56,7 @@ onMounted(work.load)
 
 function requestSubmit() {
   const phone = form.value.contactPhone.trim()
-  phoneError.value = phone && !toE164(phone) ? 'เบอร์โทรไม่ถูกต้อง กรอกเช่น 081-234-5678' : ''
+  phoneError.value = phone && !toE164(phone) ? 'เบอร์โทรไม่ถูกต้อง กรอกเช่น 08-1234-5678' : ''
   if (!phoneError.value) confirming.value = true
 }
 async function confirmSubmit() {
@@ -113,7 +113,7 @@ async function confirmSubmit() {
                 <label class="field-stack"><span class="label-text font-semibold">รุ่น</span><input v-model.trim="form.model" class="input input-bordered w-full" maxlength="100" :placeholder="`ปัจจุบัน: ${work.selectedVehicle.value.model || '-'}`" /></label>
                 <label class="field-stack"><span class="label-text font-semibold">สี</span><input v-model.trim="form.color" class="input input-bordered w-full" maxlength="100" :placeholder="`ปัจจุบัน: ${work.selectedVehicle.value.colorLabel || work.selectedVehicle.value.color || '-'}`" /></label>
                 <label class="field-stack"><span class="label-text font-semibold">ชื่อผู้ประสานงาน</span><input v-model.trim="form.contactName" class="input input-bordered w-full" maxlength="100" /></label>
-                <label class="field-stack sm:col-span-2"><span class="label-text font-semibold">เบอร์โทรผู้ประสานงาน</span><input v-model.trim="form.contactPhone" class="input input-bordered w-full" maxlength="20" inputmode="tel" placeholder="เช่น 081-234-5678" /><span v-if="phoneError" class="text-sm font-medium" role="alert">⚠ {{ phoneError }}</span></label>
+                <label class="field-stack sm:col-span-2"><span class="label-text font-semibold">เบอร์โทรผู้ประสานงาน</span><input v-model.trim="form.contactPhone" class="input input-bordered w-full" maxlength="20" inputmode="tel" placeholder="เช่น 08-1234-5678" /><span v-if="phoneError" class="text-sm font-medium" role="alert">⚠ {{ phoneError }}</span></label>
               </div>
               <div class="mt-4 flex justify-end"><button class="btn btn-primary" type="button" :disabled="!work.canSubmit.value || filledCount === 0 || work.actionPhase.value === 'submitting'" @click="requestSubmit"><span v-if="work.actionPhase.value === 'submitting'" class="loading loading-spinner loading-xs"></span>ส่งคำขอเปลี่ยนแปลง</button></div>
               <p v-if="!work.canSubmit.value" class="mt-2 text-sm text-base-content/80">เซสชันนี้ไม่มีสิทธิ์ส่งคำขอเปลี่ยนแปลง</p>

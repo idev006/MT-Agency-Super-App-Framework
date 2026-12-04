@@ -16,7 +16,7 @@ describe('vehicle detail redesign', () => {
     expect(html).toContain('>ภาพรวม<')
     expect(html).toContain('class="vd-facts"')
     expect(html).toContain('ผู้ติดต่อหลัก')
-    expect(html).toContain('href="tel:+66991536288"')
+    expect(html).toContain('href="tel:0991536288"')
     expect(html).toContain('การลงทะเบียนและการแก้ไข')
     expect(html).toContain('class="vd-meta"')
   })

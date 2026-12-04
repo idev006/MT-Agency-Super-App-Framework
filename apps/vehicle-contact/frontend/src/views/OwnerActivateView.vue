@@ -2,6 +2,7 @@
 import { computed, inject, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { publicRegistrationRepositoryKey } from '../application/registrations/registration-intake-port.js'
+import { formatThaiPhone, storedPhone } from '../domain/reference/vehicle-presentation.js'
 
 // VC-ADR-086 PR 2 (UC-OWNER-02): the vehicle owner opens his own account, or sets a new password, with no system admin —
 // the receipt of an APPROVED request + the contact phone given in it + a password he chooses. Username = the phone.
@@ -17,10 +18,9 @@ const phase = ref('idle') // idle | sending | done | error
 const result = ref(null)
 const failure = ref('')
 const RECEIPT = /^P6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{2}$/
-const PHONE = /^(?:\+66|0)[1-9]\d{7,8}$/
-const phoneDigits = computed(() => phone.value.replace(/[\s-]/g, ''))
+const phoneDigits = computed(() => storedPhone(phone.value)) // any typed form → 0812345678 (the account username; every backend version takes it)
 const receiptOk = computed(() => RECEIPT.test(receipt.value.trim().toUpperCase()))
-const phoneOk = computed(() => PHONE.test(phoneDigits.value))
+const phoneOk = computed(() => Boolean(phoneDigits.value))
 const lengthOk = computed(() => password.value.length >= 12 && password.value.length <= 128)
 const sameOk = computed(() => password.value === confirm.value)
 const valid = computed(() => receiptOk.value && phoneOk.value && lengthOk.value && sameOk.value)
@@ -31,8 +31,7 @@ const ERROR_TEXT = Object.freeze({
   INVALID_REQUEST: 'รูปแบบเลขรับคำขอหรือเบอร์โทรไม่ถูกต้อง',
   BUSY: 'ระบบกำลังทำรายการของเบอร์นี้อยู่ กรุณาลองใหม่อีกครั้ง',
 })
-// 0812345678 → 081-234-5678 (9-digit landlines: 02-123-4567)
-const pretty = (u) => (u.length === 10 ? `${u.slice(0, 3)}-${u.slice(3, 6)}-${u.slice(6)}` : `${u.slice(0, 2)}-${u.slice(2, 5)}-${u.slice(5)}`)
+// the username = the phone in the stored form (0812345678); shown 08-1234-5678 (PhonePolicy, one rule with the core)
 async function activate() {
   if (!valid.value || phase.value === 'sending') return
   phase.value = 'sending'; failure.value = ''; result.value = null
@@ -49,7 +48,7 @@ async function activate() {
       <div v-if="phase === 'done' && result" class="card-body gap-4" role="status" data-activate-done>
         <span class="badge badge-success">{{ result.created ? 'เปิดใช้บัญชีแล้ว' : 'ตั้งรหัสผ่านใหม่แล้ว' }}</span>
         <h1 id="activate-title" class="card-title text-2xl">ชื่อผู้ใช้ของท่านคือ</h1>
-        <p class="font-mono text-3xl font-bold tracking-wider" data-activate-username>{{ pretty(result.username) }}</p>
+        <p class="font-mono text-3xl font-bold tracking-wider" data-activate-username>{{ formatThaiPhone(result.username) }}</p>
         <p class="text-sm leading-6 text-base-content/80">เข้าสู่ระบบด้วยเบอร์มือถือนี้ (พิมพ์ตัวเลขติดกัน) และรหัสผ่านที่เพิ่งตั้ง เพื่อดูรถของท่านและขอแก้ไขข้อมูลผู้ติดต่อ<template v-if="!result.created"> — อุปกรณ์อื่นที่เคยเข้าสู่ระบบไว้จะถูกออกจากระบบ</template></p>
         <RouterLink class="btn btn-primary min-h-11" :to="{ name: 'sign-in', query: { u: result.username } }" data-activate-signin>ไปหน้าเข้าสู่ระบบ</RouterLink>
       </div>
@@ -60,7 +59,7 @@ async function activate() {
         <label class="field-stack"><span class="label-text font-semibold">เลขรับคำขอ</span>
           <input v-model="receipt" class="input input-bordered w-full font-mono uppercase" maxlength="10" placeholder="P6-XXXX-XX" autocomplete="off" required data-activate-receipt /></label>
         <label class="field-stack"><span class="label-text font-semibold">เบอร์มือถือผู้ติดต่อหลัก (ที่กรอกในคำขอ)</span>
-          <input v-model="phone" class="input input-bordered w-full" type="tel" inputmode="tel" maxlength="16" placeholder="08x-xxx-xxxx" autocomplete="tel" required data-activate-phone />
+          <input v-model="phone" class="input input-bordered w-full" type="tel" inputmode="tel" maxlength="16" placeholder="08-xxxx-xxxx" autocomplete="tel" required data-activate-phone />
           <small v-if="phone && !phoneOk" class="text-error">เบอร์โทรไม่ถูกต้อง</small></label>
         <label class="field-stack"><span class="label-text font-semibold">รหัสผ่านใหม่ (อย่างน้อย 12 ตัว)</span>
           <div class="join w-full">

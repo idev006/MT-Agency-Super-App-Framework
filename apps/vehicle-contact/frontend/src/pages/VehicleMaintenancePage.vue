@@ -86,7 +86,7 @@ async function saveVehicle() { lastSaved.value = ''; if (await work.updateVehicl
 async function saveContact() {
   lastSaved.value = ''
   const phone = toE164(contactForm.value.contactPhone)
-  phoneError.value = phone ? '' : 'เบอร์โทรไม่ถูกต้อง กรอกเช่น 081-234-5678'
+  phoneError.value = phone ? '' : 'เบอร์โทรไม่ถูกต้อง กรอกเช่น 08-1234-5678'
   if (!phone) return
   if (await work.updateContact({ contactName: contactForm.value.contactName, contactPhone: phone })) lastSaved.value = 'บันทึกผู้ประสานงานแล้ว'
 }
@@ -151,7 +151,7 @@ async function confirmCancel() {
           <legend class="fieldset-legend text-lg font-semibold">ผู้ประสานงานหลัก</legend>
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="field-stack"><span class="label-text font-semibold">ชื่อผู้ประสานงาน</span><input v-model.trim="contactForm.contactName" class="input input-bordered w-full" maxlength="100" /></label>
-            <label class="field-stack"><span class="label-text font-semibold">เบอร์โทร</span><input v-model.trim="contactForm.contactPhone" class="input input-bordered w-full" maxlength="20" inputmode="tel" placeholder="081-234-5678" /><span v-if="phoneError" class="text-sm font-medium" role="alert">⚠ {{ phoneError }}</span></label>
+            <label class="field-stack"><span class="label-text font-semibold">เบอร์โทร</span><input v-model.trim="contactForm.contactPhone" class="input input-bordered w-full" maxlength="20" inputmode="tel" placeholder="08-1234-5678" /><span v-if="phoneError" class="text-sm font-medium" role="alert">⚠ {{ phoneError }}</span></label>
           </div>
           <div class="mt-4 flex justify-end"><button class="btn btn-primary" type="button" :disabled="work.actionPhase.value === 'submitting'" @click="saveContact">บันทึกผู้ประสานงาน</button></div>
         </fieldset>

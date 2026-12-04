@@ -80,7 +80,7 @@ test('PUB-E2E-04 (UC-OWNER-02) the owner opens his account from the sign-in page
   await expect(page.locator('[data-activate-error]')).toContainText('ข้อมูลไม่ตรง หรือคำขอยังไม่อนุมัติ')
   await page.locator('[data-activate-phone]').fill('081-234-5678')
   await page.locator('[data-activate-submit]').click()
-  await expect(page.locator('[data-activate-username]')).toHaveText('081-234-5678')
+  await expect(page.locator('[data-activate-username]')).toHaveText('08-1234-5678')
   await expectNoSeriousA11y(page)
   await page.locator('[data-activate-signin]').click()
   await expect(page.locator('#p6vc-username')).toHaveValue('0812345678')
