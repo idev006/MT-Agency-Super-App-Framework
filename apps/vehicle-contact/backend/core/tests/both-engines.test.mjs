@@ -204,7 +204,7 @@ const SUBMIT_SCENARIOS = [
   ['no photos / photos of another campaign', [
     w => w.base({idempotencyKey: 'k-p', photos: []}), w => w.base({idempotencyKey: 'k-q', photos: w.otherPhotos})]],
   ['bad phone / unknown person type / revoked campaign', [
-    w => w.base({idempotencyKey: 'k-r', contactPhone: '0812345678'}), w => w.base({idempotencyKey: 'k-s', stickerCategory: 'NOT_A_TYPE'}),
+    w => w.base({idempotencyKey: 'k-r', contactPhone: '12345'}), w => w.base({idempotencyKey: 'k-s', stickerCategory: 'NOT_A_TYPE'}),
     w => (w.h.as('sys', 'campaigns.revoke', {campaignId: w.camp.campaignId}), w.base({idempotencyKey: 'k-t'}))]]
 ];
 test('BOTH-05 registrations.submit: every step answered exactly like the legacy engine, identical submit tables', async () => {
@@ -221,7 +221,9 @@ test('BOTH-05 registrations.submit: every step answered exactly like the legacy 
       assert.deepEqual(got, want, `${name} — step ${i + 1}`);
       outcomes[name].push(want.ok ? 'OK' : want.error.code);
     }
-    for (const t of SUBMIT_TABLES) assert.deepEqual(B.h.store.list(t), A.h.store.list(t), `${name} — table ${t}`);
+    // the core store rule adds contact_phone (PhonePolicy, owner 2026-12-04); the legacy engine has no store rules
+    const ruleFree = rows => rows.map(({contact_phone, ...r}) => r);
+    for (const t of SUBMIT_TABLES) assert.deepEqual(ruleFree(B.h.store.list(t)), A.h.store.list(t), `${name} — table ${t}`);
   }
   assert.deepEqual(outcomes['submit → same request again (replay) → same plate with another key'], ['OK', 'OK', 'DUPLICATE_VEHICLE']);
   assert.deepEqual(outcomes['same key, different body'], ['OK', 'IDEMPOTENCY_CONFLICT']);

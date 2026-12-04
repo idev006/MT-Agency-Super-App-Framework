@@ -5,9 +5,13 @@
 // policy decides whether it is kept and for how long — VC-ADR-040).
 // deps: {now() → ISO, id() → secret token, sha256(text) → hex}
 import {photoLinks} from '../../domain/policies/PhotoLayout.js';
+import {thaiPhone} from '../../domain/policies/PhonePolicy.js';
 import {photoPolicyRead, readPhotoPolicy} from '../../domain/policies/PhotoPolicy.js';
 import {vehicleBusinessKey} from '../../domain/policies/VehicleLifecycle.js';
 import {STICKER_SETTING_KEY, DEFAULT_STICKER_CATEGORIES, parseStickerCategories, resolveSticker, stickerInk} from '../../domain/policies/StickerCategoryPolicy.js';
+
+// the phone as stored (0991546895, PhonePolicy); a row not yet backfilled answers the same; a non-Thai one as it is
+const storedPhone = c => c.phone || thaiPhone(c.phone_e164) || String(c.phone_e164 || '');
 
 // Same input checks as the legacy `need` helper: a trimmed non-empty string, max 200, no spreadsheet-formula prefix.
 export function need(v, name, max = 200) {
@@ -54,7 +58,7 @@ export function* vehicleViewFlow(v, actor, source, deps) {
   response.labels = {vehicleType: labelOf('VEHICLE_TYPE', v.vehicle_type), color: labelOf('COLOR', v.color), plateType: labelOf('PLATE_TYPE', v.plate_type)};
   if (wantContacts)
     response.contacts = contactRows.filter(c => c.status === 'ACTIVE')
-      .map(c => ({name: c.display_name, phone: c.phone_e164, relationship: c.relationship, isPrimary: c.is_primary, verifiedAt: c.verified_at || ''}));
+      .map(c => ({name: c.display_name, phone: storedPhone(c), relationship: c.relationship, isPrimary: c.is_primary, verifiedAt: c.verified_at || ''}));
   const policy = wantPhotos ? readPhotoPolicy(policyRow) : null;
   if (wantPhotos)
     response.photos = photoRows.filter(x => x.status === 'ACTIVE')
@@ -154,7 +158,7 @@ export function* contactReadFlow(p, actor, deps) {
   const v = yield* activeVehicle(p.vehicleId);
   const [list] = yield {reads: [{kind: 'list', name: 'vc_vehicle_contacts', filter: {vehicle_id: v.vehicle_id}}]};
   yield* lookupAudit(actor, v.vehicle_id, 'CONTACT', 'FOUND', deps);
-  return list.filter(x => x.status === 'ACTIVE').map(x => ({name: x.display_name, phone: x.phone_e164, relationship: x.relationship}));
+  return list.filter(x => x.status === 'ACTIVE').map(x => ({name: x.display_name, phone: storedPhone(x), relationship: x.relationship}));
 }
 
 // qr.resolve: a 64-hex sticker token → the vehicle view; a signed-in officer is told WHY (revoked / vehicle inactive),

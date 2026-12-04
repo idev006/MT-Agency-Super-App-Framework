@@ -56,7 +56,7 @@ test('registration rejects reference failure before campaigns or persistence wri
  const base=store(complete(),'ENFORCED');
  const fakeStore={...base,withLock(fn){return fn();},insert(){writes++;},update(){writes++;},remove(){writes++;},writeMany(){writes++;}};
  const operations=createVehicleOperations({store:fakeStore,security,campaigns:{},references:{memo:null}});
- const payload={campaignToken:'c',plate:'กก 1',province:'BKK',plateType:'PRIVATE',vehicleType:'CAR',brand:'X',model:'Y',color:'Z',organizationId:'ORG-1',relationship:'OWNER',contactName:'Name',contactPhone:'+661234567',photos:[],idempotencyKey:'key',referenceVersion:'stale'};
+ const payload={campaignToken:'c',plate:'กก 1',province:'BKK',plateType:'PRIVATE',vehicleType:'CAR',brand:'X',model:'Y',color:'Z',organizationId:'ORG-1',relationship:'OWNER',contactName:'Name',contactPhone:'+66812345678',photos:[],idempotencyKey:'key',referenceVersion:'stale'};
  assert.throws(()=>operations['registrations.submit'](payload),/REFERENCE_VERSION_STALE/);
  assert.equal(writes,0);
 });

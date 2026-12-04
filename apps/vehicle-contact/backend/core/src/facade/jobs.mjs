@@ -7,6 +7,7 @@ import {pendingExpiryFlow, approvedTrimFlow} from '../lib/application/flows/Requ
 import {randomBytes, createHash} from 'node:crypto';
 import {runNightlyBackup} from '../use-cases/nightly-backup.mjs';
 import {backfillPlateParts} from '../use-cases/plate-parts.mjs';
+import {backfillPhoneNumbers} from '../use-cases/phone-number.mjs';
 import {systemHealth} from '../lib/api/groups/system/SystemGroup.js';
 import {retentionExecute} from '../use-cases/photos-retention-audit.mjs';
 import {DATA_LIFECYCLE_KEY, readDataLifecycle, DELETE_PER_RUN, RETENTION_ACTOR} from '../lib/domain/policies/DataLifecyclePolicy.js';
@@ -87,8 +88,10 @@ export const JOBS = Object.freeze({
     const photos = await runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store, media});
     // BRIEF_SMART_VEHICLE_SEARCH_20261204: once, vehicles written before the plate-parts rule get their parts (then a marker skips it)
     const plateParts = await backfillPlateParts({store, apply, nowIso: new Date(nowMs).toISOString()});
-    const report = {...photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts,
-      status: [photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
+    // owner 2026-12-04: once, contacts / requests written before the phone rule get `phone` / `contact_phone` (0991546895)
+    const phones = await backfillPhoneNumbers({store, apply, nowIso: new Date(nowMs).toISOString()});
+    const report = {...photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts, phones,
+      status: [photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts, phones].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
     // VC-ADR-089 M2: "the nightly job ran" for the screens (a dry run writes nothing); a failed write does not fail the night
     if (apply) {
       const at = new Date(nowMs).toISOString();

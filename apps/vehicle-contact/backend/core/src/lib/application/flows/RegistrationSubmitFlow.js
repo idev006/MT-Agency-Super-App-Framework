@@ -10,12 +10,13 @@ import {vehicleBusinessKey, validateFivePhotos} from '../../domain/policies/Vehi
 import {referencesFlow, assertRegistrationAgainst, campaignRead, checkCampaign} from './RegistrationFlows.js';
 import {publicRegistrationRead, readPublicRegistration, assertPublicOpen, rateBuckets, rateReads, rateCheck, receiptCode, SOURCES}
   from '../../domain/policies/PublicRegistrationPolicy.js';
+import {needThaiPhone, phoneE164} from '../../domain/policies/PhonePolicy.js';
 
 const SUBMIT = 'registrations.submit';
 const stickerRead = {kind: 'one', name: 'vc_settings', filter: {key: STICKER_SETTING_KEY}};
 const stickerList = row => (row && row.value ? parseStickerCategories(row.value) : DEFAULT_STICKER_CATEGORIES);
 const needText = (v, name, max = 200) => { if (typeof v !== 'string' || !v.trim() || v.length > max || /^[=+@]/.test(v.trim())) throw new Error('INVALID_' + name); return v.trim(); };
-const phoneE164 = v => { if (typeof v !== 'string' || !/^\+[1-9][0-9]{6,14}$/.test(v)) throw new Error('INVALID_PHONE_E164'); return v; };
+const contactPhoneOf = v => phoneE164(needThaiPhone(v)); // any Thai form (PhonePolicy) → the stored E.164; the store rule adds phone
 const idemRead = idemKey => ({kind: 'one', name: 'vc_idempotency', filter: {key: idemKey}});
 const parseOr = (raw, fallback) => { try { return JSON.parse(raw); } catch { return fallback; } };
 
@@ -25,7 +26,7 @@ export function registrationBody(p) {
     plate_type: needText(p.plateType, 'PLATE_TYPE'), vehicle_type: needText(p.vehicleType, 'VEHICLE_TYPE'),
     make: needText(p.brand, 'BRAND'), model: needText(p.model, 'MODEL'), color: needText(p.color, 'COLOR'),
     organization_id: needText(p.organizationId, 'ORGANIZATION_ID'), relationship: needText(p.relationship, 'RELATIONSHIP'),
-    contactName: needText(p.contactName, 'CONTACT_NAME'), contactPhone: phoneE164(p.contactPhone), sticker_category: p.stickerCategory || ''};
+    contactName: needText(p.contactName, 'CONTACT_NAME'), contactPhone: contactPhoneOf(p.contactPhone), sticker_category: p.stickerCategory || ''};
 }
 
 // A previous attempt may have died (GAS timeout/restart) after PREPARED but before the idempotency commit, leaving an orphan
