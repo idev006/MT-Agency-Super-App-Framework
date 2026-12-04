@@ -2,7 +2,6 @@
 // permissions come from the backend's own ROLE_PERMISSIONS so roles never drift. Data is synthetic and
 // deliberately includes long Thai names and 64-char ids to exercise the table rules.
 import { ROLE_PERMISSIONS } from '../../backend/core/src/lib/application/security/SessionService.js'
-import { BOT_PROOF_OPS } from '../../backend/core/src/lib/domain/policies/BotProof.js'
 import { DEFAULT_STICKER_CATEGORIES, resolveSticker, stickerInk } from '../../backend/core/src/lib/domain/policies/StickerCategoryPolicy.js'
 import { defaultLogPolicy, logPolicyList, parseLogPolicy } from '../../backend/core/src/lib/domain/policies/LogPolicy.js'
 import { DEFAULT_PHOTO_POLICY, parsePhotoPolicy } from '../../backend/core/src/lib/domain/policies/PhotoPolicy.js'
@@ -277,9 +276,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     const body = JSON.parse(route.request().postData() || '{}')
     const op = `${body.group}.${body.action}`
     calls.push({ op, payload: body.payload || {}, hasSession: Boolean(body.sessionToken) })
-    // VC-ADR-088: like the core, a public bot-checked request without a proof is refused
-    const noProof = BOT_PROOF_OPS.includes(op) && !body.sessionToken && !/^\d+\.[0-9a-z]+$/.test(body.botProof || '')
-    const fn = noProof ? () => ({ error: 'BOT_CHECK_FAILED' }) : maintenanceBlocks(maint, op) ? () => ({ error: 'MAINTENANCE_MODE' }) : handlers[op]
+    const fn = maintenanceBlocks(maint, op) ? () => ({ error: 'MAINTENANCE_MODE' }) : handlers[op]
     // F12: from here on the server refuses every session (idle expiry)
     const out = state.sessionExpired && body.sessionToken ? { error: 'SESSION_IDLE_EXPIRED' } : fn ? fn(body.payload || {}, body) : { error: 'E2E_UNMOCKED' }
     const ok = !(out && typeof out === 'object' && 'error' in out && Object.keys(out).length === 1) // null = ok with no data
