@@ -543,6 +543,27 @@
       "enabled": false
     },
     {
+      "id": "VC-SYSTEM-019",
+      "operation": "system.maintenance.status",
+      "requiredPermission": null,
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-020",
+      "operation": "system.maintenance.set",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-SYSTEM-021",
+      "operation": "system.maintenance.clear",
+      "requiredPermission": "system.settings.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
       "id": "VC-REGISTRATIONS-006",
       "operation": "registrations.status",
       "requiredPermission": null,

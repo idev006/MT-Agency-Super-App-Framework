@@ -10,6 +10,7 @@
 import {BACKUP_PAGE, encodeLine, isSetId} from '../lib/domain/policies/BackupPolicy.js';
 import {RESTORE_TABLES} from '../lib/domain/policies/BackupRestorePolicy.js';
 import {KEYS, LIMITS_KEY} from '../lib/domain/policies/LifecyclePolicy.js';
+import {MAINTENANCE_KEY} from '../lib/domain/policies/MaintenancePolicy.js'; // VC-ADR-083
 import {listBackupFiles} from './backup-writer.mjs';
 import {loadTableSet} from './backup-review.mjs';
 import {withStagedSet} from './backup-stage.mjs';
@@ -17,7 +18,7 @@ import {INIT_MARKER_KEY} from './system-init.mjs';
 
 export const RESTORE_ALL_MAX_WRITES = 15000; // puts + deletes of one restore (Firestore free: 20,000 writes + 20,000 deletes a day)
 const PLAN_PARALLEL = 6; // tables read at once for the plan (Drive bridge calls in flight)
-export const KEEP_SETTING_KEYS = Object.freeze([...Object.values(KEYS), LIMITS_KEY, INIT_MARKER_KEY]);
+export const KEEP_SETTING_KEYS = Object.freeze([...Object.values(KEYS), LIMITS_KEY, INIT_MARKER_KEY, MAINTENANCE_KEY]);
 const OWNER_TABLES = Object.freeze(['vc_users', 'vc_user_roles', 'vc_user_permissions', 'vc_user_identities']);
 const fail = code => { throw new Error(code); };
 

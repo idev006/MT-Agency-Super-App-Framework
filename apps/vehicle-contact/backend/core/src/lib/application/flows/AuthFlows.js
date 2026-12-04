@@ -15,6 +15,8 @@ const auditRow = (event, actor, target, deps) => ({audit_id: deps.id(), actor_id
 
 // a session for an ACTIVE user (idle policy read by the caller in an earlier round); access = {roles, permissions}
 function* issueSession(user, idlePolicy, access, deps) {
+  // VC-ADR-083: inside a maintenance window only a SYSTEM_ADMIN gets a session (the facade passes the check; none = always)
+  if (deps.loginAllowed && !deps.loginAllowed(access.roles)) throw new Error('MAINTENANCE_MODE');
   const idle = Number(idlePolicy && idlePolicy.value);
   if (!Number.isSafeInteger(idle) || idle < 1 || idle > 480) throw new Error('IDLE_POLICY_NOT_CONFIGURED');
   const token = deps.id(), date = deps.now(), expires = new Date(Date.parse(date) + SESSION_HOURS * 60 * 60000).toISOString();
