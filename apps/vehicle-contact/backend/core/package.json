@@ -12,7 +12,8 @@
     "dev": "node scripts/dev-server.mjs"
   },
   "dependencies": {
-    "@google-cloud/firestore": "^9.4.1"
+    "@google-cloud/firestore": "^9.4.1",
+    "pdfkit": "^0.17.2"
   },
   "devDependencies": {
     "acorn": "^8.19.0"

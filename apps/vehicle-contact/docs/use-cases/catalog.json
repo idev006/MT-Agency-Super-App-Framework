@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 83,
-    "sessionProtectedOperations": 73,
+    "operations": 85,
+    "sessionProtectedOperations": 75,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -1246,7 +1246,9 @@
       "title": "One user's activity history (ประวัติการใช้งานรายบุคคล)",
       "actor": "a SYSTEM_ADMIN (permission audit.read; VC-ADR-090), in the web app; subject: any user account",
       "ops": [
-        "audit.userActivity"
+        "audit.userActivity",
+        "audit.userActivityReport",
+        "audit.verifyActivityReport"
       ],
       "jobs": [],
       "tests": [
@@ -1258,29 +1260,44 @@
         "UA-06",
         "UA-07",
         "IX-05",
-        "T2-10"
+        "T2-10",
+        "RPT-01",
+        "RPT-02",
+        "RPT-03",
+        "RPT-04",
+        "RPT-05",
+        "RPT-06",
+        "STORE-04"
       ],
       "pre": "A session with audit.read. userId of an existing account; optional kinds (LOOKUP / CHANGE / LOGIN); page + pageSize.",
-      "success": "user + the newest page of that user's lookups (vc_lookup_audit actor_id, with plate + province or the partial-search query), changes (vc_change_audit actor_id) and sign-ins (vc_security_events by the login's username digest, failed ones too), with time, result and IP; total; no phone, password, token or digest. Every call leaves vc_change_audit USER_ACTIVITY_VIEWED.",
-      "failure": "FORBIDDEN (no audit.read); UNAUTHENTICATED; USER_NOT_FOUND (nothing audited); INVALID_REQUEST (kinds, paging).",
+      "success": "user + the newest page of that user's lookups (vc_lookup_audit actor_id, with plate + province or the partial-search query), changes (vc_change_audit actor_id) and sign-ins (vc_security_events by the login's username digest, failed ones too), with time, result and IP; total; no phone, password, token or digest. Every call leaves vc_change_audit USER_ACTIVITY_VIEWED. PR 2: audit.userActivityReport {userId, from?, to?, reference?} → {reportId, rows, pages, sha256, size, fileName, pdfBase64}: every row of the user in the Bangkok-day range as an A4 Thai PDF (rows attached as JSON); USER_ACTIVITY_REPORTED with entity_id = the SHA-256. audit.verifyActivityReport {sha256} → {match, reportId, userId, username, from, to, reference, rows, pages, issuedAt, issuedBy}.",
+      "failure": "FORBIDDEN (no audit.read); UNAUTHENTICATED; USER_NOT_FOUND (nothing audited); INVALID_REQUEST (kinds, paging). Report: REPORT_TOO_LARGE (> 20,000 rows; nothing recorded); INVALID_REQUEST (date not YYYY-MM-DD, from after to, reference > 200 chars, sha256 not 64 hex).",
       "tables": [
         "vc_users",
         "vc_lookup_audit",
         "vc_change_audit",
         "vc_security_events",
-        "vc_vehicles"
+        "vc_vehicles",
+        "vc_user_roles",
+        "vc_organizations",
+        "vc_settings"
       ],
-      "notes": "VC-ADR-090 (owner 2026-12-04, brief BRIEF_USER_ACTIVITY_HISTORY_20261204). PR 1 (backend 0.9.130): the read + 2 indexes (actor_id + _seq desc) + vc_lookup_audit.actor_id single-field index restored. PR 2: the PDF report (SHA-256 recorded); PR 3: the tab ประวัติการใช้งาน.",
+      "notes": "VC-ADR-090 (owner 2026-12-04, brief BRIEF_USER_ACTIVITY_HISTORY_20261204). PR 1 (backend 0.9.130, live 2026-12-04): the read + 2 indexes (actor_id + _seq desc) + vc_lookup_audit.actor_id single-field index restored. PR 2 (backend 0.9.131): the PDF report (pdfkit + Pridi, SHA-256 recorded) and its file check; PR 3: the tab ประวัติการใช้งาน.",
       "kind": "API_BUILT",
       "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [
         "backend/core/src/use-cases/user-activity.mjs",
-        "backend/core/src/facade/operations.mjs"
+        "backend/core/src/facade/operations.mjs",
+        "backend/core/src/use-cases/user-activity-report.mjs",
+        "backend/core/src/adapters/pdf/activity-report-pdf.mjs",
+        "backend/core/src/lib/domain/policies/ActivityLabels.js"
       ],
       "testSources": [
         "backend/core/tests/user-activity.test.mjs",
-        "backend/gas/tests/index-coverage.test.mjs"
+        "backend/gas/tests/index-coverage.test.mjs",
+        "backend/core/tests/user-activity-report.test.mjs",
+        "backend/core/tests/firestore-store.test.mjs"
       ]
     },
     {

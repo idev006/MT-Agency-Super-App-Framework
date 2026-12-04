@@ -20,7 +20,7 @@ export function createSdkGateway({db}) {
   if (!db || typeof db.collection !== 'function') throw new Error('STORAGE_NOT_CONFIGURED');
   const build = (coll, {where = [], orderBy, limit} = {}) => {
     let q = db.collection(coll);
-    for (const w of where) q = q.where(w.field, '==', toFirestore(w.value));
+    for (const w of where) q = q.where(w.field, w.op === '<=' ? '<=' : '==', toFirestore(w.value)); // '<=' only: the report cursor (store.pageNewest)
     if (orderBy) q = q.orderBy(orderBy.field, orderBy.direction === 'desc' ? 'desc' : 'asc');
     if (limit !== undefined) q = q.limit(limit);
     return q;

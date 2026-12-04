@@ -18,13 +18,13 @@ function kindsOf(value) {
 // the same digest the login writes (AuthFlows.loginFlow): username normalized NFKC + lower case
 export const loginDigestOf = (user, sha256) => sha256('username:' + String(user.username_normalized || '').normalize('NFKC').toLowerCase());
 
-const lookupRow = x => ({kind: 'LOOKUP', eventId: x.audit_id, at: x.created_at, action: x.lookup_source || '', result: x.result || '',
+export const lookupRow = x => ({kind: 'LOOKUP', eventId: x.audit_id, at: x.created_at, action: x.lookup_source || '', result: x.result || '',
   vehicleId: x.vehicle_id === 'SEARCH' ? '' : String(x.vehicle_id || ''), query: x.lookup_source === 'SEARCH' ? String(x.query_text || '') : '',
   ip: x.client_ip || ''});
-const changeRow = x => ({kind: 'CHANGE', eventId: x.audit_id, at: x.created_at, action: x.action || '', result: '',
+export const changeRow = x => ({kind: 'CHANGE', eventId: x.audit_id, at: x.created_at, action: x.action || '', result: '',
   entityType: x.entity_type || '', entityId: String(x.entity_id || ''), vehicleId: x.entity_type === VEHICLE_ENTITY ? String(x.entity_id || '') : '',
   ip: x.client_ip || ''});
-const loginRow = x => ({kind: 'LOGIN', eventId: x.event_id, at: x.created_at, action: 'LOGIN', result: x.status || '', vehicleId: '', ip: x.client_ip || ''});
+export const loginRow = x => ({kind: 'LOGIN', eventId: x.event_id, at: x.created_at, action: 'LOGIN', result: x.status || '', vehicleId: '', ip: x.client_ip || ''});
 
 export async function auditUserActivity(p, actor, {store, sha256, id, now}) {
   const userId = need(p.userId), kinds = kindsOf(p.kinds), w = pageWindow(p, PAGE_OPTIONS);
@@ -51,7 +51,7 @@ export async function auditUserActivity(p, actor, {store, sha256, id, now}) {
 }
 
 // plate + province of the vehicles on this page (one parallel read round; '' when the vehicle is gone)
-async function withPlates(store, items) {
+export async function withPlates(store, items) {
   const ids = [...new Set(items.map(x => x.vehicleId).filter(Boolean))];
   const vehicles = ids.length ? await store.readMany(ids.map(vehicle_id => ({kind: 'one', name: 'vc_vehicles', filter: {vehicle_id}}))) : [];
   const byId = new Map((vehicles || []).filter(Boolean).map(v => [String(v.vehicle_id), v]));

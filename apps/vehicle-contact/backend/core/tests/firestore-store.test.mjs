@@ -14,7 +14,7 @@ function memoryFirestore() {
   const fail = code => { throw Object.assign(new Error(code), {code}); };
   const query = (name, {where = [], orderBy, limit} = {}) => {
     let docs = [...coll(name)].map(([id, f]) => ({id, fields: structuredClone(f), updateTime: 'v' + f._seq}));
-    for (const w of where) docs = docs.filter(d => d.fields[w.field] === w.value);
+    for (const w of where) docs = docs.filter(d => (w.op === '<=' ? d.fields[w.field] <= w.value : d.fields[w.field] === w.value));
     if (orderBy) docs.sort((a, b) => (a.fields[orderBy.field] - b.fields[orderBy.field]) * (orderBy.direction === 'desc' ? -1 : 1));
     return limit !== undefined ? docs.slice(0, limit) : docs;
   };
@@ -76,4 +76,20 @@ test('STORE-03 SDK value rules match the REST gateway: undefined→null, Date⇄
   assert.deepEqual([out.n, out.f, out.s, out.t, out.z], [5, 1.5, 'x', true, null]);
   const back = fromFirestore(out);
   assert.ok(back.b instanceof Date && back.b.getTime() === d.getTime() && back.c[1].x.getTime() === d.getTime());
+});
+
+test('STORE-04 pageNewest (VC-ADR-090): newest first, batch by batch, every row exactly once — also when two rows share a _seq at a batch boundary', async () => {
+  const fs = memoryFirestore(), core = createFirestoreStoreAsync({gateway: fs.async});
+  const row = (id, actor) => ({audit_id: id, actor_id: actor, vehicle_id: 'v1', lookup_source: 'PLATE', result: 'FOUND', correlation_id: 'c', created_at: '2026-12-04T00:00:00.000Z'});
+  for (let i = 1; i <= 7; i++) await core.insert('vc_lookup_audit', row('a' + i, 'u1'));
+  await core.insert('vc_lookup_audit', row('b1', 'u2'));
+  const m = fs.raw.get('vc_lookup_audit'); m.get('a4')._seq = m.get('a5')._seq; // a4 + a5 written in the same microsecond (two instances)
+  const seen = [], rows = [];
+  let after = null, batches = 0;
+  do { const r = await core.pageNewest('vc_lookup_audit', {actor_id: 'u1'}, {limit: 3, after}); seen.push(...r.rows.map(x => x.audit_id)); rows.push(...r.rows); after = r.next; batches++; } while (after && batches < 10);
+  assert.equal(seen.length, 7); assert.equal(new Set(seen).size, 7);
+  assert.deepEqual(seen.slice(0, 2), ['a7', 'a6']);
+  assert.ok(!seen.includes('b1'));
+  assert.ok(rows.every(x => !('_seq' in x)), 'the cursor field never leaks');
+  await assert.rejects(core.pageNewest('vc_lookup_audit', {actor_id: 'u1'}, {after: {seq: 'x', ids: []}}), /INVALID_CURSOR/);
 });

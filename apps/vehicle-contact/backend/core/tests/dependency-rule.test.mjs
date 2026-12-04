@@ -29,7 +29,7 @@ const ALLOWED = {
   'use-cases': ['use-cases', 'domain', 'ports', 'lib'],
   facade: ['application', 'use-cases', 'domain', 'ports', 'facade', 'node', 'lib', 'outside-core'], // lib: api rules + shared flows; outside-core: the shared cloudrun runtime
   http: ['http', 'ports', 'application', 'facade', 'domain', 'outside-core'], // outside-core: the shared cloudrun handler
-  adapters: ['adapters', 'ports', 'domain', 'node', 'lib', 'package:@google-cloud/firestore'],
+  adapters: ['adapters', 'ports', 'domain', 'node', 'lib', 'package:@google-cloud/firestore', 'package:pdfkit'], // pdfkit: the activity report (VC-ADR-090)
   // the shared rules: self-contained (plus node built-ins and the schema / contracts files outside src)
   lib: ['lib', 'domain', 'node', 'outside-core']
 };

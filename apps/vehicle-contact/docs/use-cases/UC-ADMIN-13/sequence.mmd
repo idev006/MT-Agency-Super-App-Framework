@@ -18,4 +18,19 @@ sequenceDiagram
   Core->>DB: plate + province of the vehicles on this page (one round)
   Core->>DB: vc_change_audit USER_ACTIVITY_VIEWED (who looked at whom)
   Core-->>Web: user + items (time, kind, action, plate / query, result, IP) + total — no phone, password or token
-  Note over Admin,DB: PR 2 (0.9.131): the complete PDF report with its SHA-256 recorded; PR 3: the screen
+  Note over Admin,DB: PR 2 (0.9.131): the complete PDF report, its SHA-256 recorded
+  Admin->>Web: ออกรายงาน PDF (from, to, หนังสือ / เลขอ้างอิง)
+  Web->>Core: audit.userActivityReport {userId, from?, to?, reference?}
+  Core->>DB: vc_users, vc_user_roles, vc_organizations, vc_settings log_policy (one round)
+  loop each trail, batches of 500 newest first until older than "from" (cap 20,000 rows → REPORT_TOO_LARGE)
+    Core->>DB: pageNewest(trail, actor_id / username_digest, cursor _seq ≤ last)
+  end
+  Core->>DB: plate + province of the rows' vehicles (rounds of 500)
+  Core->>Core: render A4 Thai PDF (ReportRenderer port: pdfkit + Pridi; rows attached as JSON) + SHA-256 of the bytes
+  Core->>DB: vc_change_audit USER_ACTIVITY_REPORTED (entity_id = SHA-256, details)
+  Core-->>Web: reportId, rows, pages, sha256, pdfBase64
+  Admin->>Web: ตรวจรายงาน (a copy of the file)
+  Web->>Core: audit.verifyActivityReport {sha256 of that copy}
+  Core->>DB: vc_change_audit entity_id = sha256
+  Core-->>Web: match + reportId, user, range, reference, rows, issuedAt, issuedBy (or match false)
+  Note over Admin,DB: PR 3: the tab ประวัติการใช้งาน (screen + report + check)
