@@ -9,12 +9,14 @@ defineProps({
   rows: { type: Array, required: true },
   rowKey: { type: String, required: true },
   label: { type: String, required: true },
+  // a table with no button or link in its rows: the sideways scroll area itself takes keyboard focus (axe scrollable-region-focusable)
+  scrollFocusable: { type: Boolean, default: false },
 })
 const cellClass = (col, index) => [index === 0 ? 'p6-col-sticky' : '', col.kind ? `p6-col-${col.kind}` : '', col.class || '']
 </script>
 
 <template>
-  <div class="data-table p6-table-wrap">
+  <div class="data-table p6-table-wrap" v-bind="scrollFocusable ? { tabindex: 0, role: 'region', 'aria-label': label } : {}">
     <table class="p6-table" :aria-label="label">
       <thead>
         <tr>

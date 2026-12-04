@@ -3,6 +3,7 @@ import { provide, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { accountSecurityRepositoryKey } from './application/auth/account-security-port.js'
 import { auditRepositoryKey } from './application/audit/audit-port.js'
+import { userActivityRepositoryKey } from './application/audit/user-activity-port.js'
 import { campaignAdministrationRepositoryKey } from './application/campaigns/campaign-administration-port.js'
 import { organizationAdministrationRepositoryKey } from './application/organizations/organization-administration-port.js'
 import { qrGovernanceRepositoryKey } from './application/qr/qr-governance-port.js'
@@ -36,6 +37,7 @@ import { rollPdfKey } from './application/qr/roll-pdf-port.js'
 import { createCoreUserDirectoryRepository } from './infrastructure/users/core-user-directory-repository.js'
 import { createCoreAccountSecurityRepository } from './infrastructure/auth/core-account-security-repository.js'
 import { createCoreAuditRepository } from './infrastructure/audit/core-audit-repository.js'
+import { createCoreUserActivityRepository } from './infrastructure/audit/core-user-activity-repository.js'
 import { createCoreCampaignAdministrationRepository } from './infrastructure/campaigns/core-campaign-administration-repository.js'
 import { createCoreOrganizationAdministrationRepository } from './infrastructure/organizations/core-organization-administration-repository.js'
 import { createCoreQrGovernanceRepository } from './infrastructure/qr/core-qr-governance-repository.js'
@@ -114,5 +116,6 @@ provide(registrationReviewRepositoryKey, createCoreRegistrationReviewRepository(
 provide(registrationIntakeRepositoryKey, createCoreRegistrationIntakeRepository({ callPublicOperation: session.callProtected }))
 provide(publicRegistrationRepositoryKey, createCoreRegistrationIntakeRepository({ callPublicOperation: session.callPublic }))
 provide(auditRepositoryKey, createCoreAuditRepository({ callOperation: session.callProtected }))
+provide(userActivityRepositoryKey, createCoreUserActivityRepository({ callOperation: session.callProtected })) // UC-ADMIN-13
 </script>
 <template><RouterView /></template>

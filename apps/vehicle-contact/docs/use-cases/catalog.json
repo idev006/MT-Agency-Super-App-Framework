@@ -1275,7 +1275,17 @@
         "VAR-03",
         "VAR-04",
         "VAR-05",
-        "VAR-06"
+        "VAR-06",
+        "UAW-01",
+        "UAW-02",
+        "UAW-03",
+        "UAW-04",
+        "UAW-05",
+        "UAW-06",
+        "UAW-07",
+        "UAW-08",
+        "UA-E2E-01",
+        "UA-E2E-02"
       ],
       "pre": "A session with audit.read. userId of an existing account; optional kinds (LOOKUP / CHANGE / LOGIN); page + pageSize.",
       "success": "user + the newest page of that user's lookups (vc_lookup_audit actor_id, with plate + province or the partial-search query), changes (vc_change_audit actor_id) and sign-ins (vc_security_events by the login's username digest, failed ones too), with time, result and IP; total; no phone, password, token or digest. Every call leaves vc_change_audit USER_ACTIVITY_VIEWED. PR 2: audit.userActivityReport {userId, from?, to?, reference?} → {reportId, rows, pages, sha256, size, fileName, pdfBase64}: every row of the user in the Bangkok-day range as an A4 Thai PDF (rows attached as JSON); USER_ACTIVITY_REPORTED with entity_id = the SHA-256. audit.verifyActivityReport {sha256} → {match, reportId, userId, username, from, to, reference, rows, pages, issuedAt, issuedBy}. 0.9.133 (owner 2026-12-04, three questions): the user report takes kinds (LOOKUP = what this user looked up, LOGIN = when this user signed in; the title says which) and a range in Bangkok days or minutes; audit.vehicleAccessReport {plate, province, from?, to?, reference?} → every lookup of every vehicle row under that plate + province (who, unit, how, result, IP) as a PDF, VEHICLE_ACCESS_REPORTED with the SHA-256; every IP printed whole with IPv4 / IPv6.",
@@ -1290,7 +1300,7 @@
         "vc_organizations",
         "vc_settings"
       ],
-      "notes": "VC-ADR-090 (owner 2026-12-04, brief BRIEF_USER_ACTIVITY_HISTORY_20261204). PR 1 (backend 0.9.130, live 2026-12-04): the read + 2 indexes (actor_id + _seq desc) + vc_lookup_audit.actor_id single-field index restored. PR 2 (backend 0.9.131, live 2026-12-04; labels 0.9.132): the PDF report (pdfkit + Pridi, SHA-256 recorded) and its file check; PR 3: the tab ประวัติการใช้งาน.",
+      "notes": "VC-ADR-090 (owner 2026-12-04, brief BRIEF_USER_ACTIVITY_HISTORY_20261204). PR 1 (backend 0.9.130, live 2026-12-04): the read + 2 indexes (actor_id + _seq desc) + vc_lookup_audit.actor_id single-field index restored. PR 2 (backend 0.9.131, live 2026-12-04; labels 0.9.132): the PDF report (pdfkit + Pridi, SHA-256 recorded) and its file check; 0.9.133 live 2026-12-04 (#526). PR 3 (FE 0.9.81): the tab ประวัติการใช้งาน (list, PDF report by question + range in days or minutes, file check) and the vehicle report card on the audit page.",
       "kind": "API_BUILT",
       "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",

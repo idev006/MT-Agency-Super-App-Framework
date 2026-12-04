@@ -9,4 +9,5 @@ export const READ_ONLY_OPERATIONS = Object.freeze(new Set([
   'contacts.read', 'changes.listPending', 'changes.listMine',
   'qr.resolve', 'qr.history', 'photos.list',
   'retention.listDue', 'retention.jobStatus', 'retention.listExecutable', 'audit.query',
+  'audit.userActivity', 'audit.verifyActivityReport', // UC-ADMIN-13; the report itself is not retried (heavy, writes its hash)
 ]))
