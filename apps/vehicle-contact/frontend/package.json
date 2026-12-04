@@ -1,6 +1,6 @@
 {
   "name": "@p6/vehicle-contact-frontend",
-  "version": "0.9.74",
+  "version": "0.9.75",
   "private": true,
   "type": "module",
   "engines": {

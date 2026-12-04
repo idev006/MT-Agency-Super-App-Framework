@@ -23,24 +23,26 @@ async function submit() {
     return
   }
   saveRememberedCredentials({ username: form.username.trim(), rememberUsername: form.rememberUsername })
-  form.password = ''
+  // the password is not cleared here: the form unmounts on the route change, and browsers offer "save password"
+  // only when the field still holds it at that moment (bug 2026-12-04: "กดจำ แต่ครั้งหน้ายังต้องใส่รหัสเอง")
   const back = safeRedirect(route.query.redirect)
   await router.replace(back || { name: 'dashboard' })
 }
 </script>
 <template>
-  <form class="space-y-5" @submit.prevent="submit">
-    <label class="field-stack"><span class="label-text font-semibold">ชื่อผู้ใช้</span><input ref="usernameInput" v-model="form.username" class="input input-bordered" type="text" autocomplete="username" required @input="remembered = false" /></label>
+  <form class="space-y-5" method="post" action="#" name="p6vc-signin" @submit.prevent="submit">
+    <label class="field-stack"><span class="label-text font-semibold">ชื่อผู้ใช้</span><input id="p6vc-username" ref="usernameInput" v-model="form.username" name="username" class="input input-bordered" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required @input="remembered = false" /></label>
     <p v-if="remembered && form.username" class="-mt-3 flex flex-wrap items-center gap-x-2 text-sm text-base-content/80" data-remembered-user>จะเข้าสู่ระบบในชื่อ <strong>{{ form.username }}</strong><button class="link link-primary min-h-11" type="button" data-other-account @click="useAnotherAccount">ใช้บัญชีอื่น</button></p>
     <label class="field-stack">
       <span class="label-text font-semibold">รหัสผ่าน</span>
       <div class="join w-full">
-        <input v-model="form.password" class="input join-item input-bordered min-w-0 flex-1" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" required />
+        <input id="p6vc-password" v-model="form.password" name="password" class="input join-item input-bordered min-w-0 flex-1" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" required />
         <button class="btn join-item" type="button" @click="showPassword = !showPassword">{{ showPassword ? 'ซ่อน' : 'แสดง' }}</button>
       </div>
     </label>
     <div class="space-y-2 rounded-xl border border-base-300 p-3">
       <label class="flex cursor-pointer items-center gap-3 text-sm"><input v-model="form.rememberUsername" class="checkbox checkbox-primary checkbox-sm" type="checkbox" /><span>จำชื่อผู้ใช้บนอุปกรณ์นี้</span></label>
+      <p class="text-xs text-base-content/70" data-password-hint>ระบบไม่เก็บรหัสผ่านเอง — ถ้าต้องการให้จำรหัสผ่าน ให้กด "บันทึก" เมื่อเบราว์เซอร์ถามหลังเข้าสู่ระบบ (ใช้กับเครื่องส่วนตัวเท่านั้น)</p>
     </div>
     <div v-if="error" class="alert alert-error items-start text-sm" role="alert"><span aria-hidden="true">!</span><div><p class="font-semibold">{{ signInMessage(error) }}</p><small class="font-mono opacity-80">{{ error.code }}<template v-if="error.requestId"> · {{ error.requestId }}</template></small></div></div>
     <button class="btn btn-primary w-full" type="submit" :disabled="busy || !endpointValid || !form.username.trim() || !form.password">
