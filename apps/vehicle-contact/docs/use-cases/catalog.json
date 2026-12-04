@@ -446,7 +446,12 @@
         "PR-03",
         "PR-04",
         "PR-05",
-        "GW-03c"
+        "GW-03c",
+        "BC-01",
+        "BC-02",
+        "BC-03",
+        "BC-04",
+        "BC-05"
       ],
       "pre": "Campaign active with available quota; organization active; all mandatory vehicle/contact fields present; exactly five staged photo IDs. Assisted intake may load canonical references with vehicle.registration.approve.",
       "success": "Store PENDING_APPROVAL registration, claim media, increment quota once, persist idempotency response and operation journal.",
@@ -468,12 +473,15 @@
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
         "backend/core/src/lib/application/flows/RegistrationFlows.js",
-        "backend/core/src/lib/application/flows/RegistrationSubmitFlow.js"
+        "backend/core/src/lib/application/flows/RegistrationSubmitFlow.js",
+        "backend/core/src/use-cases/bot-check.mjs",
+        "backend/core/src/lib/domain/policies/BotProof.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
         "backend/gas/tests/reference-data.test.mjs",
-        "backend/core/tests/public-registration.test.mjs"
+        "backend/core/tests/public-registration.test.mjs",
+        "backend/core/tests/bot-check.test.mjs"
       ],
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)"
     },
@@ -1244,7 +1252,12 @@
         "ST-01",
         "ST-02",
         "ST-03",
-        "PUB-E2E-03"
+        "PUB-E2E-03",
+        "BC-01",
+        "BC-02",
+        "BC-03",
+        "BC-04",
+        "BC-05"
       ],
       "pre": "A receipt code from a submit and the last 4 digits of the primary contact phone given in the request.",
       "success": "Returns the status only (PENDING / APPROVED / REJECTED + the reject reason code / EXPIRED, the dates); no personal data.",
@@ -1258,10 +1271,13 @@
       "kind": "AS_IMPLEMENTED_OFFLINE",
       "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
       "source": [
-        "backend/core/src/use-cases/registration-status.mjs"
+        "backend/core/src/use-cases/registration-status.mjs",
+        "backend/core/src/use-cases/bot-check.mjs",
+        "backend/core/src/lib/domain/policies/BotProof.js"
       ],
       "testSources": [
-        "backend/core/tests/public-registration.test.mjs"
+        "backend/core/tests/public-registration.test.mjs",
+        "backend/core/tests/bot-check.test.mjs"
       ],
       "requirement": "VC-ADR-071 (owner 2026-12-01: a status page in this round, PR 3)"
     },
@@ -1282,7 +1298,12 @@
         "OA-07",
         "OA-08",
         "OA-10",
-        "PUB-E2E-04"
+        "PUB-E2E-04",
+        "BC-01",
+        "BC-02",
+        "BC-03",
+        "BC-04",
+        "BC-05"
       ],
       "pre": "A receipt code of an APPROVED registration, the vehicle ACTIVE, the primary ACTIVE contact phone, a password of 12-128 characters.",
       "success": "An OWNER account (username = the phone 0xxxxxxxxx) is created or gets the new password, the vehicle is linked to it, old sessions revoked on a reset; one commit with audit rows.",
@@ -1301,10 +1322,13 @@
       "kind": "AS_IMPLEMENTED_OFFLINE",
       "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
       "source": [
-        "backend/core/src/use-cases/owner-activate.mjs"
+        "backend/core/src/use-cases/owner-activate.mjs",
+        "backend/core/src/use-cases/bot-check.mjs",
+        "backend/core/src/lib/domain/policies/BotProof.js"
       ],
       "testSources": [
-        "backend/core/tests/owner-activate.test.mjs"
+        "backend/core/tests/owner-activate.test.mjs",
+        "backend/core/tests/bot-check.test.mjs"
       ],
       "requirement": "VC-ADR-086 (owner 2026-12-04: Approve as proposed, BRIEF_OWNER_SELF_ACTIVATION_20261204)"
     }

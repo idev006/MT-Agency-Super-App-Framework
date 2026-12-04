@@ -5,7 +5,7 @@
 // runner below and the Node→Firestore local pipeline suite share ONE case source.
 import {GATE_PROBES, gateAnswerOk} from './owner-only-probes.mjs';
 import {systemChecks} from './live-system-checks.mjs';
-import {publicReceiptChecks,vehicleLookupChecks} from './live-public-checks.mjs';
+import {publicReceiptChecks,vehicleLookupChecks,botProofFor} from './live-public-checks.mjs';
 import './load-env.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -414,7 +414,7 @@ if(isCli){
   try{
    response=await fetch(url,{method:'POST',redirect:'follow',signal:controller.signal,
     headers:{'content-type':'text/plain;charset=utf-8','accept':'application/json'},
-    body:JSON.stringify({apiVersion:'v1',group:operation.slice(0,split),action:operation.slice(split+1),payload,
+    body:JSON.stringify({apiVersion:'v1',group:operation.slice(0,split),action:operation.slice(split+1),payload,...await botProofFor(operation,token),
      ...(token?{sessionToken:token}:{}),requestId:'ownerDev'+tag})});
   }catch(error){
    // Record WHY the transport failed (e.g. ECONNRESET, UND_ERR_SOCKET) instead of "fetch failed".

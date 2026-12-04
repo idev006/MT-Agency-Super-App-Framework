@@ -82,3 +82,12 @@ test('GW-04 allowed origins: GitHub Pages and the local dev server; configurable
   assert.equal(allowedOrigin('https://a.example', 'https://a.example, https://b.example'), 'https://a.example');
   assert.equal(allowedOrigin('', undefined), null);
 });
+
+test('GW-03d VC-ADR-088 (live 403 2026-12-04, FE 0.9.78 sent it before the gate knew it): the bot proof passes only on the bot-checked ops, only in its shape', () => {
+  const status = {receiptCode: 'P6-AAAA-AA', phoneLast4: '0000'};
+  assert.equal(invalidEnvelope(env('registrations.status', status, {botProof: '1764835200.a1b2'})), null, 'status + proof');
+  assert.equal(invalidEnvelope(env('owners.activate', {receiptCode: 'P6-AAAA-AA', phone: '0812345678', newPassword: 'x'.repeat(12)}, {botProof: '1764835200.zz'})), null, 'activate + proof');
+  assert.equal(invalidEnvelope(env('registrations.status', status, {botProof: '<script>'})), 'FIELDS_NOT_ALLOWED', 'bad shape');
+  assert.equal(invalidEnvelope(env('registrations.status', status, {botProof: 12345})), 'FIELDS_NOT_ALLOWED', 'not a string');
+  assert.equal(invalidEnvelope(env('auth.login', {username: 'u', password: 'p'}, {botProof: '1764835200.a'})), 'FIELDS_NOT_ALLOWED', 'not a bot-checked op');
+});

@@ -18,6 +18,7 @@ A receipt code of an APPROVED registration (format `P6-XXXX-XX`); the vehicle is
 - One commit; audit rows `OWNER_ACCOUNT_CREATED`, `OWNER_VEHICLE_LINKED`, `OWNER_PASSWORD_SET` (actor = the owner). The answer: `{username, created, linked}`.
 
 ## 4. Failure and alternate paths
+- VC-ADR-088 bot check: a request without a session carries a one-time proof of work (`backend/core/src/lib/domain/policies/BotProof.js`, checked in `backend/core/src/use-cases/bot-check.mjs`; about a second in the browser, nothing for the person to do). Missing, reused, for another operation or more than 24 h off → `BOT_CHECK_FAILED` before anything runs or is counted (the web app tries once more with a new proof). Staff intake with a session is not checked. Tests `BC-01`…`BC-05`, `BOT-W-01`…`BOT-W-03`.
 Malformed receipt or phone → `INVALID_REQUEST`; password length → `INVALID_PASSWORD`. Unknown receipt, a request not APPROVED, the vehicle not ACTIVE, the phone not the primary contact's, a staff account with the phone as username, or a vehicle already linked to another owner → the same `ACTIVATION_NOT_MATCHED` (no oracle), counted against the receipt. 5 misses for one receipt in a clock hour, or over the per-IP limit (10 / hour, 30 / day) → `RATE_LIMITED`. The same phone activated at the same moment → `BUSY` (try again).
 
 ## 5. Persistence / external side effects

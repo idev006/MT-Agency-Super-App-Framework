@@ -48,7 +48,7 @@ test('PR-02 open: validate gives the name, notice and reference lists; upload + 
   assert.deepEqual([row.source, row.receipt_code, row.possible_duplicate, row.status], ['PUBLIC', out.receiptCode, false, 'PENDING_APPROVAL']);
   assert.ok(w.h.read('vc_change_audit').some(a => a.action === 'CAMPAIGN_CREATED_PUBLIC'));
   // the counters keep a digest, never an address
-  const keys = w.h.read('vc_rate_limits').map(r => r.key);
+  const keys = w.h.read('vc_rate_limits').map(r => r.key).filter(k => !k.startsWith('bp:')); // bp: = used bot proofs (VC-ADR-088)
   assert.ok(keys.length >= 4 && keys.every(k => /^[su]:[hd]:\d+:[0-9a-f]{32}$/.test(k)), keys.join(','));
 });
 

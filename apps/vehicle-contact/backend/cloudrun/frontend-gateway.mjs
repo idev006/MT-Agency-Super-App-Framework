@@ -5,13 +5,16 @@
 // The operation list, DTO fields and public operations come from the backend itself (one source), not a copy.
 import {DTO_OPERATIONS, validateOperationPayload} from '../core/src/lib/api/dto/OperationPayloadValidator.js';
 import {PUBLIC_OPERATIONS} from '../core/src/lib/api/controllers/OperationController.js';
+import {BOT_PROOF_OPS} from '../core/src/lib/domain/policies/BotProof.js';
 
 export const FRONTEND_PATH = '/api/frontend';
 const ROUTER_OPERATIONS = ['system.health']; // answered by the Router, no DTO
 const KNOWN = new Set([...DTO_OPERATIONS, ...ROUTER_OPERATIONS]);
 const PUBLIC = new Set([...PUBLIC_OPERATIONS, ...ROUTER_OPERATIONS]);
 const MEDIA = new Set(['photos.upload', 'photos.replace']);
-const ENVELOPE_FIELDS = new Set(['apiVersion', 'group', 'action', 'payload', 'requestId', 'sessionToken']);
+const ENVELOPE_FIELDS = new Set(['apiVersion', 'group', 'action', 'payload', 'requestId', 'sessionToken', 'botProof']);
+// VC-ADR-088: the proof of work, only on the bot-checked public operations, only in its own shape (the core checks the work)
+const BOT_PROOF = /^\d{9,11}\.[0-9a-z]{1,16}$/;
 const MAX_MEDIA_BODY = 8 * 1024 * 1024, MAX_BODY = 32768, MAX_MEDIA_PAYLOAD = 7_500_000;
 // arrays are small except where the API takes a list (backend QR_EXPORT_MAX 100, STICKER_CATEGORY_MAX 20)
 const ARRAY_MAX = {'qr.export': 100, 'qr.markPrinted': 100, 'system.config.update': 20};
@@ -55,6 +58,7 @@ export function invalidEnvelope(input) {
   if (input.apiVersion !== 'v1' || typeof input.group !== 'string' || typeof input.action !== 'string') return 'INVALID_ENVELOPE';
   const op = input.group + '.' + input.action;
   if (!KNOWN.has(op)) return 'OPERATION_NOT_ALLOWED';
+  if (input.botProof !== undefined && (!BOT_PROOF_OPS.includes(op) || typeof input.botProof !== 'string' || !BOT_PROOF.test(input.botProof))) return 'FIELDS_NOT_ALLOWED';
   const p = input.payload;
   if (!p || typeof p !== 'object' || Array.isArray(p) || JSON.stringify(p).length > (MEDIA.has(op) ? MAX_MEDIA_PAYLOAD : MAX_BODY)) return 'INVALID_PAYLOAD';
   if (typeof input.requestId !== 'string' || !/^[A-Za-z0-9_-]{8,80}$/.test(input.requestId)) return 'INVALID_REQUEST_ID';

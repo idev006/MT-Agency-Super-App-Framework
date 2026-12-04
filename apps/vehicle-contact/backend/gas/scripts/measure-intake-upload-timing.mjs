@@ -5,6 +5,7 @@
 //   P6VC_ALLOW_OWNER_DEV_WRITES=RUN_SYNTHETIC_OWNER_DEV P6VC_ALLOW_FIRESTORE_DEV_PROBE=RUN_SYNTHETIC_FIRESTORE_PROBE \
 //     node scripts/measure-intake-upload-timing.mjs
 import './load-env.mjs';
+import {botProofFor} from './live-public-checks.mjs'; // VC-ADR-088
 import {firestoreReader,WRITE_GATE,PROBE_GATE} from './run-live-concurrency.mjs';
 
 const env=process.env;
@@ -16,7 +17,7 @@ import {randomBytes} from 'node:crypto';
 const img=Buffer.concat([Buffer.from([0xFF,0xD8,0xFF,0xE0]),randomBytes(12000),Buffer.from([0xFF,0xD9])]).toString('base64');
 const call=async(op,payload={},sessionToken)=>{const [group,...a]=op.split('.');
   const r=await fetch(url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body:JSON.stringify({apiVersion:'v1',group,action:a.join('.'),payload,requestId:'tm'+Math.random().toString(36).slice(2,10),...(sessionToken?{sessionToken}:{})})});
+    body:JSON.stringify({apiVersion:'v1',group,action:a.join('.'),payload,...await botProofFor(op,sessionToken),requestId:'tm'+Math.random().toString(36).slice(2,10),...(sessionToken?{sessionToken}:{})})});
   const j=JSON.parse(await r.text());if(!j.ok)throw new Error(op+':'+j.error?.code);return j.data;};
 const time=async fn=>{const t=performance.now();const v=await fn();return [Math.round(performance.now()-t),v];};
 

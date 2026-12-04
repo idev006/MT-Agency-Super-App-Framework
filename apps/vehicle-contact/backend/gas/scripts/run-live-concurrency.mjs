@@ -13,6 +13,7 @@
 //   P6VC_ALLOW_OWNER_DEV_WRITES=RUN_SYNTHETIC_OWNER_DEV P6VC_ALLOW_FIRESTORE_DEV_PROBE=RUN_SYNTHETIC_FIRESTORE_PROBE \
 //     node scripts/run-live-concurrency.mjs
 import './load-env.mjs';
+import {botProofFor} from './live-public-checks.mjs'; // VC-ADR-088
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash,createSign} from 'node:crypto';
@@ -78,7 +79,7 @@ export async function runConcurrency({env=process.env,fetchImpl=fetch,parallel=4
   const call=async(op,payload={},sessionToken)=>{
     const [group,...a]=op.split('.');
     try{const r=await fetchImpl(url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({apiVersion:'v1',group,action:a.join('.'),payload,requestId:'g7'+Math.random().toString(36).slice(2,12),...(sessionToken?{sessionToken}:{})})});
+      body:JSON.stringify({apiVersion:'v1',group,action:a.join('.'),payload,...await botProofFor(op,sessionToken),requestId:'g7'+Math.random().toString(36).slice(2,12),...(sessionToken?{sessionToken}:{})})});
       return JSON.parse(await r.text());}
     catch(e){return {ok:false,error:{code:'NO_RESPONSE'}};}
   };
