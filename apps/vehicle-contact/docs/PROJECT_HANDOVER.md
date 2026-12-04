@@ -7,7 +7,7 @@
 ## 1. Ready-to-paste next-AI prompt
 
 ```text
-You take over P6 Vehicle Contact (repo idev006/MT-Agency-Super-App-Framework, app apps/vehicle-contact) as senior engineer /
+You take over P6 Vehicle Contact (repo p6-vehicle-contact/p6-vehicle-contact.github.io — moved from idev006/MT-Agency-Super-App-Framework 2026-12-04; web app https://p6-vehicle-contact.github.io/; app apps/vehicle-contact) as senior engineer /
 tech lead. Answer the owner in Thai, concisely; end every answer with a section "สิ่งที่ owner ต้องทำ".
 
 Read first, in order: CLAUDE.md (repo root) → .mt-studio/project.yaml (commands, deploy order, proof gates, gotchas) →

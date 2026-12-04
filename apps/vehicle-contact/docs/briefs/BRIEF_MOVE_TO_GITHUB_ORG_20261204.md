@@ -1,8 +1,10 @@
-# บรีฟ: ย้าย repo ไป GitHub Organization `p6-vehicle-contact` (ย้ายแล้ว 2026-12-04 — เหลือขั้น 4 ปิดของเก่า)
+# บรีฟ: ย้าย repo ไป GitHub Organization `p6-vehicle-contact` (เสร็จ 2026-12-04 — VC-ADR-085)
 
 Owner 2026-12-04: "อยากได้แบบไม่มีค่าใช้จ่าย ตั้งค่าไม่ยุ่งยาก ไม่หมดอายุ เพราะต่อไปต้องเปลี่ยนคนดูแล" → เลือกชื่อองค์กร `p6-vehicle-contact`
 
-**ผล 2026-12-04:** องค์กรสร้างแล้ว (Free, บังคับ 2FA แบบปลอดภัย) · WIF condition + สิทธิ์ SA ของ repo ใหม่ตั้งแล้ว · backend 0.9.124 รับ origin ใหม่ · repo ย้ายเป็น `p6-vehicle-contact/p6-vehicle-contact.github.io` (variables 6 ตัว + secrets 2 ตัวมาครบ, Pages = GitHub Actions) · PR ถัดไปย้ายเว็บแอปไปที่ราก (หน้า portal → `/portal/`, ที่อยู่ `/apps/vehicle-contact/frontend/` พากลับราก)
+**ผล 2026-12-04:** องค์กรสร้างแล้ว (Free, บังคับ 2FA แบบปลอดภัย) · WIF condition + สิทธิ์ SA ของ repo ใหม่ตั้งแล้ว · backend 0.9.124 รับ origin ใหม่ · repo ย้ายเป็น `p6-vehicle-contact/p6-vehicle-contact.github.io` (variables 6 ตัว + secrets 2 ตัวมาครบ, Pages = GitHub Actions) · #505 เว็บแอปอยู่ที่ราก (portal → `/portal/`, `/apps/vehicle-contact/frontend/` พากลับราก) · ruleset `protect-main` · #506 backend 0.9.125 รับเฉพาะ origin ใหม่ (deploy จาก repo ใหม่ผ่าน = WIF ใช้ได้; live suite 132/132 + DATA_PROOF) · ขั้น 4: เอา repo เก่าออกจาก attribute condition และสิทธิ์ SA แล้ว · ค่าใช้จ่าย 0
+
+**ยังเหลือ (owner):** เข้าสู่ระบบที่เว็บใหม่ + ออก QR ใหม่แล้วสแกน; ถ้า 2FA ใช้ SMS ให้เปลี่ยนเป็นแอปหรือ passkey; เพิ่ม owner คนที่ 2 ขององค์กร
 
 ## ปัญหาตอนนี้
 - หน้าเว็บอยู่ที่ `https://idev006.github.io/MT-Agency-Super-App-Framework/apps/vehicle-contact/frontend/` ที่อยู่นี้ผูกกับบัญชีส่วนตัว (`idev006`) ยาว และใช้ origin ร่วมกับเว็บอื่นของบัญชีนี้ (`beeedugames`)
