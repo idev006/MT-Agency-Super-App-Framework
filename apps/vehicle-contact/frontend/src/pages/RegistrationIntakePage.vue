@@ -124,7 +124,7 @@ function panelValid(index) {
 }
 function stepProblem(index) {
   if (index === 0 && !campaignReady.value) return 'กรุณากด “ตรวจสอบแคมเปญ” ให้ผ่านก่อน'
-  if (index === 2 && !fields.contactPhone) return 'กรุณากรอกเบอร์โทร เช่น 081-234-5678'
+  if (index === 2 && !fields.contactPhone) return 'กรุณากรอกเบอร์โทร เช่น 08-1234-5678'
   if (index === 3 && !allPhotosReady.value) return 'กรุณาเลือกภาพที่ถูกต้องให้ครบ 5 ตำแหน่ง'
   return ''
 }
@@ -235,7 +235,7 @@ watch(referenceVersion, reconcileSelections)
         <legend class="fieldset-legend text-lg font-semibold">3. ผู้ประสานงาน</legend>
         <div class="grid gap-4 sm:grid-cols-3">
           <label class="field-stack"><span class="label-text font-semibold">ชื่อผู้ประสานงาน</span><input v-model.trim="fields.contactName" class="input input-bordered w-full" required maxlength="200" /></label>
-          <label class="field-stack"><span class="label-text font-semibold">เบอร์โทรศัพท์</span><input v-model="contactPhoneInput" class="input input-bordered w-full" type="tel" inputmode="tel" autocomplete="off" required placeholder="081-234-5678" aria-describedby="contact-phone-help" /><span id="contact-phone-help" class="label-text-alt">{{ fields.contactPhone ? `จะบันทึกเป็น ${fields.contactPhone}` : 'กรอกเบอร์มือถือหรือเบอร์บ้าน 9–10 หลัก' }}</span></label>
+          <label class="field-stack"><span class="label-text font-semibold">เบอร์โทรศัพท์</span><input v-model="contactPhoneInput" class="input input-bordered w-full" type="tel" inputmode="tel" autocomplete="off" required placeholder="08-1234-5678" aria-describedby="contact-phone-help" /><span id="contact-phone-help" class="label-text-alt">{{ fields.contactPhone ? `จะบันทึกเป็น ${fields.contactPhone}` : 'กรอกเบอร์มือถือหรือเบอร์บ้าน 9–10 หลัก' }}</span></label>
           <label class="field-stack"><span class="label-text font-semibold">ความสัมพันธ์กับรถ</span><select v-if="canonicalMode" v-model="fields.relationship" class="select select-bordered w-full" required><option disabled value="">เลือกความสัมพันธ์</option><option v-for="item in lists.relationships" :key="item.code" :value="item.code">{{ item.label }}</option></select><input v-else v-model.trim="fields.relationship" class="input input-bordered w-full" required maxlength="100" /></label>
           <label v-if="stickerChoices.length" class="field-stack"><span class="label-text font-semibold">ประเภทผู้ใช้รถ</span><select v-model="fields.stickerCategory" class="select select-bordered w-full" required aria-describedby="sticker-category-help"><option disabled value="">เลือกประเภทผู้ใช้รถ</option><option v-for="item in stickerChoices" :key="item.code" :value="item.code">{{ item.label }}</option></select><span id="sticker-category-help" class="text-xs text-base-content/70">ใช้กำหนดสีสติกเกอร์ ผู้อนุมัติจะตรวจสอบอีกครั้ง</span></label>
         </div>

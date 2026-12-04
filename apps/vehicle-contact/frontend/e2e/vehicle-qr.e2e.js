@@ -9,7 +9,7 @@ test('registry → vehicle drawer: overview first, primary contact call link, ev
   const drawer = page.getByRole('dialog', { name: /กข1234/ })
   await expect(drawer.getByRole('tab', { name: 'ภาพรวม' })).toHaveAttribute('aria-selected', 'true')
   await expect(drawer.getByRole('heading', { name: 'ผู้ติดต่อหลัก' })).toBeVisible()
-  await expect(drawer.getByRole('link', { name: /โทรหา/ })).toHaveAttribute('href', 'tel:+66800000001')
+  await expect(drawer.getByRole('link', { name: /โทรหา/ })).toHaveAttribute('href', 'tel:0800000001')
   for (const tab of ['ประวัติ', 'QR และประวัติ QR', 'ที่มาและคำขอ', 'การเข้าดู']) {
     await drawer.getByRole('tab', { name: tab, exact: true }).click()
     await expectTableRules(page)

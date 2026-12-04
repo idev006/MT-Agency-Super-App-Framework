@@ -26,10 +26,12 @@ describe('provinces mirror the backend reference seed (business key codes)', () 
 
 describe('vehicle presentation', () => {
   it('formats E.164 Thai numbers and builds tel links only for valid numbers', () => {
-    expect(formatThaiPhone('+66812345678')).toBe('081-234-5678')
+    expect(formatThaiPhone('+66812345678')).toBe('08-1234-5678')
+    expect(formatThaiPhone('0812345678')).toBe('08-1234-5678') // the stored form (PhonePolicy)
     expect(formatThaiPhone('+6621234567')).toBe('02-123-4567')
     expect(formatThaiPhone('')).toBe('')
-    expect(telHref('+66812345678')).toBe('tel:+66812345678')
+    expect(telHref('+66812345678')).toBe('tel:0812345678')
+    expect(telHref('0812345678')).toBe('tel:0812345678')
     expect(telHref('081 234')).toBe('')
     expect(telHref('javascript:alert(1)')).toBe('')
   })

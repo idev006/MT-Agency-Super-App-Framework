@@ -1,5 +1,5 @@
 # UC-ADMIN-13 — One user's activity history (ประวัติการใช้งานรายบุคคล)
-**Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN — PR 1 (backend 0.9.130) live 2026-12-04; PR 2 (PDF report) live 2026-12-04 (backend 0.9.131; Thai labels for every change code 0.9.132); the three questions + the whole IP live 2026-12-04 (backend 0.9.133); PR 3 (screen, FE 0.9.81) built, not yet live
+**Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN — PR 1 (backend 0.9.130) live 2026-12-04; PR 2 (PDF report) live 2026-12-04 (backend 0.9.131; Thai labels for every change code 0.9.132); the three questions + the whole IP live 2026-12-04 (backend 0.9.133); PR 3 (screen) live 2026-12-05 (FE 0.9.81, #527)
 **Actor:** a SYSTEM_ADMIN (permission `audit.read`), in the web app (PR 3). Subject: any user account.
 
 ## 1. Authority and scope
