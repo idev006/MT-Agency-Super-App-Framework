@@ -12,6 +12,7 @@ import {createCoreFacade} from './facade/operations.mjs';
 import {createRouter} from './http/routing.mjs';
 import {currentClientIp, withRequestContext} from './adapters/http/request-context.mjs';
 import {lifecycleRunnerFromEnv} from './adapters/outbound/gateways/lifecycle-runner.mjs';
+import {pdfReportRenderer} from './adapters/pdf/activity-report-pdf.mjs';
 
 // Firestore client from the environment (Cloud Run: the runtime service account); built on the first ported call.
 // gRPC transport (the SDK default), NOT preferRest: one HTTP/2 connection multiplexes the concurrent calls of an instance.
@@ -33,6 +34,7 @@ export function createCoreHandler({integrations = createIntegrationManager(), le
     resetEnabled: process.env.P6VC_SYSTEM_RESET === 'ENABLED',
     // VC-ADR-068: the data owner (a user id, not a secret) and the lifecycle job starter (B4 sets P6VC_LIFECYCLE_JOB)
     dataOwnerUserId: process.env.P6VC_DATA_OWNER_USER_ID || '', lifecycleRunner: lifecycleRunnerFromEnv(process.env),
+    reports: pdfReportRenderer, // UC-ADMIN-13 PR 2: the activity report PDF
     clientIp: currentClientIp})} = {}) { // VC-ADR-071: the public registration path is limited per client IP
   const router = createRouter({legacy, core});
   // x-p6vc-answered-by: which engine answered this operation (evidence for each ported group; no data in it)

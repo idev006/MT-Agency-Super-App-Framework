@@ -52,6 +52,7 @@ import {systemMode, lifecyclePreview, lifecycleRequestCode, lifecycleStart, life
 import {photosList, photosReplace, retentionListDue, retentionListExecutable, retentionApprove, retentionJobStatus, retentionExecute,
   auditQuery, auditExport} from '../use-cases/photos-retention-audit.mjs';
 import {auditUserActivity} from '../use-cases/user-activity.mjs';
+import {auditUserActivityReport, auditVerifyActivityReport} from '../use-cases/user-activity-report.mjs';
 import {DISK_STAGE} from './backup-stage-disk.mjs'; // VC-ADR-081: a backup set is staged on disk before the pipeline
 import {usersCreate, usersList, usersUpdate, usersSuspend, usersReactivate, usersResetPassword, usersAssignRoles,
   organizationsList, organizationsCreate, organizationsUpdate, organizationsDisable, organizationsEnable,
@@ -149,6 +150,8 @@ export const USE_CASES = Object.freeze({
   'audit.query': auditQuery,
   'audit.export': auditExport,
   'audit.userActivity': auditUserActivity, // UC-ADMIN-13 (VC-ADR-090): one user's activity
+  'audit.userActivityReport': auditUserActivityReport, // UC-ADMIN-13 PR 2: the complete report as a PDF, its SHA-256 recorded
+  'audit.verifyActivityReport': auditVerifyActivityReport, // UC-ADMIN-13 PR 2: is this file one the system issued?
   // N3: users (core password port, shared session revoke), organizations, campaigns
   'users.create': usersCreate,
   'users.list': usersList,
@@ -193,13 +196,14 @@ const randomId = () => randomBytes(32).toString('hex'); // 64 hex, the format of
 // passwords: the PasswordHasher port (server.mjs injects node:crypto PBKDF2); google: the Google OIDC port (none yet)
 // deriveSecret: purpose => hex HMAC-SHA256 with the auth pepper (= legacy security.deriveSecret) — registration QR tokens
 // dataOwnerUserId (P6VC_DATA_OWNER_USER_ID) + lifecycleRunner: VC-ADR-068 — the one person who may run UC-ADMIN-06/07, and the job starter
+// reports: the ReportRenderer port (VC-ADR-090 PR 2: the activity report PDF; server.mjs passes the pdfkit adapter)
 // the cause logged behind OPERATION_FAILED: an UPPER_CASE code as thrown by our modules, else only the error class
 export const causeOf = e => {
   const m = String(e && e.message || '');
   return /^[A-Z][A-Z0-9_]{2,63}(:[A-Za-z0-9_.-]{1,64})?$/.test(m) ? m : 'UNCODED:' + String(e && e.name || 'Error').replace(/[^A-Za-z]/g, '').slice(0, 40);
 };
 export function createCoreFacade({store, media = null, passwords = null, google = null, resetEnabled = false, deriveSecret = null, retentionExecuteEnabled = false, health = true,
-  dataOwnerUserId = '', lifecycleRunner = null, clientIp = () => '', // VC-ADR-071: the HTTP entry passes the request's client IP
+  dataOwnerUserId = '', lifecycleRunner = null, reports = null, clientIp = () => '', // VC-ADR-071: the HTTP entry passes the request's client IP
   memo = createMemo(), now = () => new Date().toISOString(), sha256 = sha256Hex, id = randomId, flows = FLOWS, useCases = USE_CASES,
   errorLog = entry => console.log(JSON.stringify(entry))}) {
   const overlap = Object.keys(useCases).filter(op => Object.prototype.hasOwnProperty.call(flows, op));
@@ -256,7 +260,7 @@ export function createCoreFacade({store, media = null, passwords = null, google 
         if (!MAINTENANCE_OPEN_OPS.includes(op) && maintenanceActive() && !exempt(principal && principal.roles)) throw new Error('MAINTENANCE_MODE');
         const media = MEDIA_OPERATIONS.has(op) && (op !== 'system.reset.execute' || resetEnabled) ? mediaOf() : null;
         const result = own(useCases) ? await useCases[op](payload, principal, {store: s, now, id, sha256, media, logs, backupStage: DISK_STAGE,
-            passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, dataOwnerUserId, lifecycleRunner, refreshLogPolicy: () => { policy.at = -Infinity; },
+            passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, dataOwnerUserId, lifecycleRunner, reports, refreshLogPolicy: () => { policy.at = -Infinity; },
             refreshMaintenance: () => { maint.at = -Infinity; },
             ipDigest: IP_LIMITED_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''})
           : await runFlowAsync(flows[op](payload, principal, {now, id, sha256, ipDigest: OPTIONAL_SESSION_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : '',

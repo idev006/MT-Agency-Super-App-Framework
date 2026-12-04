@@ -91,6 +91,8 @@ const SCHEMAS={
  'audit.query':[{}, {vehicleId:'s',limit:'n',page:'n',pageSize:'n'}],
  // UC-ADMIN-13 (VC-ADR-090): kinds = some of LOOKUP / CHANGE / LOGIN (checked by the use case)
  'audit.userActivity':[{userId:'s'}, {kinds:'a',limit:'n',page:'n',pageSize:'n'}],
+ 'audit.userActivityReport':[{userId:'s'}, {from:'s',to:'s',reference:'s'}],
+ 'audit.verifyActivityReport':[{sha256:'s'}, {}],
  'audit.export':[{}, {vehicleId:'s',limit:'n'}]
 };
 export const DTO_SCHEMAS=Object.freeze(SCHEMAS);

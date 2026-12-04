@@ -3,6 +3,7 @@
 // operations it has, everything else is forwarded to the legacy engine; both work on ONE in-memory store. So the legacy
 // acceptance tests (generated as async copies by scripts/gen-core-acceptance.mjs) run end to end through the core, and
 // keep passing while operations move from the legacy engine to the core.
+import {pdfReportRenderer} from '../../src/adapters/pdf/activity-report-pdf.mjs';
 import {createAcceptanceHarness as legacyHarness, PHOTO_SLOTS} from '../../../gas/tests/acceptance-fixture.mjs';
 import {BOT_PROOF_OPS, solveBotProof} from '../../src/lib/domain/policies/BotProof.js';
 import {createCoreFacade} from '../../src/facade/operations.mjs';
@@ -21,6 +22,11 @@ export function asyncStoreOver(store) {
     one: async (t, f) => store.one(t, f),
     list: async (t, f, l) => store.list(t, f, ...(l ? [l] : [])),
     listNewest: async (t, f, l) => store.listNewest(t, f, l),
+    // the in-memory store has no _seq: the cursor is the position in the newest-first list (same contract as store.mjs)
+    pageNewest: async (t, f, {limit = 500, after = null} = {}) => {
+      const all = store.list(t, f).reverse(), from = after ? after.seq : 0, rows = all.slice(from, from + limit);
+      return {rows, next: from + limit < all.length ? {seq: from + limit, ids: []} : null};
+    },
     count: async (t, f) => store.list(t, f).length,
     insert: async (t, row) => store.insert(t, row),
     update: async (t, f, fields) => store.update(t, f, fields),
@@ -37,7 +43,7 @@ export function asyncStoreOver(store) {
 export function createAcceptanceHarness(options = {}) {
   const h = legacyHarness(options);
   const s = h.security;
-  const core = createCoreFacade({store: asyncStoreOver(h.store),
+  const core = createCoreFacade({store: asyncStoreOver(h.store), reports: options.reports === undefined ? pdfReportRenderer : options.reports,
     media: {read: async r => h.drivePhotos.read(r), upload: async (b, m) => h.drivePhotos.upload(b, m), trash: async r => h.drivePhotos.trash(r),
       list: async t => (h.drivePhotos.list ? h.drivePhotos.list(t) : {files: [], nextPageToken: null}),
       organize: async req => (h.drivePhotos.organize ? h.drivePhotos.organize(req) : {folderId: ''}),

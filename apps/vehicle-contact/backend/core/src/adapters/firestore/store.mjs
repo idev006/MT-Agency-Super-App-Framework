@@ -31,6 +31,22 @@ export function createFirestoreStoreAsync({gateway, clientIp = () => ''}) {
       columns(name); checkLimit(limit);
       return (await gw.query(name, {where: whereOf(filter), orderBy: {field: SEQ_FIELD, direction: 'desc'}, limit})).map(d => strip(d.fields));
     }
+    // VC-ADR-090 (a complete report): the newest rows of a filter one batch at a time, every row exactly once. after = the
+    // cursor of the previous batch {seq, ids}: rows at or below its _seq, minus the ids already returned at that _seq (two
+    // instances may write the same _seq). next = null when nothing is left. Outside a transaction only. Index: filter + _seq desc.
+    async function pageNewest(name, filter = {}, {limit = 500, after = null} = {}) {
+      if (!fast) throw new Error('SEQUENCE_NOT_SUPPORTED');
+      columns(name); checkLimit(limit);
+      if (after !== null && (!Number.isSafeInteger(after.seq) || !Array.isArray(after.ids))) throw new Error('INVALID_CURSOR');
+      const where = [...whereOf(filter), ...(after ? [{field: SEQ_FIELD, op: '<=', value: after.seq}] : [])];
+      const hits = await gw.query(name, {where, orderBy: {field: SEQ_FIELD, direction: 'desc'}, limit: limit + (after ? after.ids.length : 0)});
+      const seen = new Set(after ? after.ids : []);
+      const page = hits.filter(d => !(after && Number(d.fields[SEQ_FIELD]) === after.seq && seen.has(d.id))).slice(0, limit);
+      if (page.length < limit) return {rows: page.map(d => strip(d.fields)), next: null};
+      const seq = Number(page.at(-1).fields[SEQ_FIELD]);
+      const ids = [...page.filter(d => Number(d.fields[SEQ_FIELD]) === seq).map(d => d.id), ...(after && after.seq === seq ? after.ids : [])];
+      return {rows: page.map(d => strip(d.fields)), next: {seq, ids}};
+    }
     async function count(name, filter = {}) {
       columns(name);
       if (typeof gw.count === 'function') return gw.count(name, {where: whereOf(filter)});
@@ -146,7 +162,7 @@ export function createFirestoreStoreAsync({gateway, clientIp = () => ''}) {
       if (typeof gw.runTransaction !== 'function') throw new Error('SEQUENCE_NOT_SUPPORTED');
       return gw.runTransaction(tx => fn(build(tx)));
     }
-    return Object.freeze({one, list, listNewest, count, insert, update, remove, withLock, sequence, readMany, patch, writeMany, scanRaw, readRaw, restoreRaw, restoreTable, supportsTtl: true});
+    return Object.freeze({one, list, listNewest, pageNewest, count, insert, update, remove, withLock, sequence, readMany, patch, writeMany, scanRaw, readRaw, restoreRaw, restoreTable, supportsTtl: true});
   }
   return build(gateway);
 }

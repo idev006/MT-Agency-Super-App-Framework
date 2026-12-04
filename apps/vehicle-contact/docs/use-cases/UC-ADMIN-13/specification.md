@@ -1,15 +1,16 @@
 # UC-ADMIN-13 — One user's activity history (ประวัติการใช้งานรายบุคคล)
-**Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN — PR 1 (backend 0.9.130); PR 2 (PDF report) and PR 3 (screen) follow
+**Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN — PR 1 (backend 0.9.130) live 2026-12-04; PR 2 (PDF report, backend 0.9.131) built, not yet live; PR 3 (screen) follows
 **Actor:** a SYSTEM_ADMIN (permission `audit.read`), in the web app (PR 3). Subject: any user account.
 
 ## 1. Authority and scope
 - Decision VC-ADR-090; owner 2026-12-04: "ขอประวัติการใช้งาน ของ xxxx เช่น ล็อกการใช้งาน และ สืบค้นข้อมูลรถ แสกน QR รถ" → "ผมหมายถึง ระบบต้องรองรับ usecases แบบนั้น ของ role systemadmin" → "การเตรียมล็อก ต้องง่าย ครบถ้วน โดยทำเป็น pdf"; brief `docs/briefs/BRIEF_USER_ACTIVITY_HISTORY_20261204.md` — owner: "ทำบรีฟ UC-ADMIN-13 ต่อ".
-- Operation (PR 1): `audit.userActivity` (`VC-AUDIT-003`). PR 2 adds the PDF report and its file check; PR 3 the tab "ประวัติการใช้งาน".
+- Operations: `audit.userActivity` (`VC-AUDIT-003`, PR 1); `audit.userActivityReport` (`VC-AUDIT-004`) and `audit.verifyActivityReport` (`VC-AUDIT-005`) (PR 2). PR 3 the tab "ประวัติการใช้งาน".
 - Not in scope: what is logged and for how long (LogPolicy, unchanged); the request of a government agency (BRIEF_LEGAL_LOG_REQUEST_20261204, later).
 - Diagram source: [sequence.mmd](sequence.mmd).
 
 ## 2. Preconditions
 A session with `audit.read` (SYSTEM_ADMIN). `userId` of an existing account; optional `kinds` = some of `LOOKUP`, `CHANGE`, `LOGIN`; `page` + `pageSize` (1, 5, 10, 15, 25, 50, 100).
+Report: `userId`; optional `from` / `to` = Bangkok days `YYYY-MM-DD` (none = everything the system still keeps, up to the moment of the report); optional `reference` (the request letter, ≤ 200 characters). Check: `sha256` (64 hex) of a copy of the file.
 
 ## 3. Successful outcome / postconditions
 - `{user: {userId, username, displayName, status}, kinds, items, total, page, pageSize, totalPages}`, newest first, from three trails:
@@ -18,24 +19,30 @@ A session with `audit.read` (SYSTEM_ADMIN). `userId` of an existing account; opt
   - `LOGIN` — `vc_security_events` rows of the user's username digest (the same digest the login writes): successful and failed sign-ins.
   - Every row: time, IP (empty for rows before VC-ADR-064). No phone number, password, token or digest.
 - A `vc_change_audit` row `USER_ACTIVITY_VIEWED` (actor = the admin, entity = the user) for every call.
+- Report (PR 2): `{reportId (UAR-yyyymmdd-xxxxxxxx), userId, username, from, to, reference, rows, pages, sha256, size, fileName, contentType, pdfBase64}`. The PDF (A4, Thai, Pridi): a cover — report id, the user (username, name, organization, roles, status, created), range, reference, who made it and when, the count per kind of row (numbers right-aligned), how long the log policy keeps each kind, what the report does not contain; then every row newest first (time in Bangkok, kind, action, plate + province or the searched text, result, IP); a signature block (maker, checker); "หน้า x/y · report id · user" on every page; the same rows attached as JSON (`<reportId>.json`, exact — Thai text copied out of a PDF loses its mark order). The same input gives the same bytes. `vc_change_audit` `USER_ACTIVITY_REPORTED` (actor = the admin, entity_type `activity_report`, entity_id = the SHA-256 of the bytes sent, details as JSON in redacted_summary; kept as a CHANGE log, 1,825 days by default).
+- Check (PR 2): `{sha256, match}` and, when it matches, `reportId, userId, username, from, to, reference, rows, pages, issuedAt, issuedBy`.
 
 ## 4. Failure and alternate paths
 - FORBIDDEN: no `audit.read` (STAFF, REGISTRATION_ADMIN, OWNER). UNAUTHENTICATED without a session.
 - USER_NOT_FOUND: no such account (nothing audited).
-- INVALID_REQUEST: an unknown or empty `kinds`, bad paging.
+- INVALID_REQUEST: an unknown or empty `kinds`, bad paging; a date not `YYYY-MM-DD`, `from` after `to`, a reference over 200 characters, a `sha256` that is not 64 hex.
+- REPORT_TOO_LARGE: more than 20,000 rows in the range (or 100,000 rows read to reach it) — ask for a shorter range; nothing is recorded.
 
 ## 5. Persistence / external side effects
 - Reads: `vc_users`, `vc_lookup_audit`, `vc_change_audit`, `vc_security_events`, `vc_vehicles` (plates of the page).
-- Writes: `vc_change_audit` (USER_ACTIVITY_VIEWED).
+- Report also reads `vc_user_roles`, `vc_organizations`, `vc_settings` (log_policy), every row of the three trails in the range (batches of 500 by `_seq` desc with a cursor; the same indexes as PR 1 — no new index), the plates of their vehicles.
+- Writes: `vc_change_audit` (USER_ACTIVITY_VIEWED; USER_ACTIVITY_REPORTED). The check reads `vc_change_audit` by `entity_id` (single-field index) and writes nothing.
+- Image: the core image now carries `frontend/public/fonts` (Pridi, OFL) and pdfkit (MIT).
 - Indexes (deployed before the backend): `vc_lookup_audit(actor_id, _seq DESC)`, `vc_change_audit(actor_id, _seq DESC)`; `vc_lookup_audit.actor_id` gets its single-field index back (it was exempted in VC-ADR-064 as never queried; `contracts/firestore-field-config.v1.json` indexRestores).
 - Known limits of the data: lookup, QR and sign-in logs are kept 90 days (LogPolicy); a full-plate lookup that finds nothing does not keep what was typed.
 
 ## 6. Acceptance trace
 - Test case IDs: `UA-01`..`UA-07` (`backend/core/tests/user-activity.test.mjs`), `IX-05` (`backend/gas/tests/index-coverage.test.mjs`), `T2-10` (`backend/gas/tests/t2-firestore-efficiency.test.mjs`).
-- Live check: `AUDIT.USERACTIVITY` in the owner development runner (`backend/gas/scripts/live-audit-checks.mjs`): the suite's staff account — its sign-in is there, no phone / password / token, staff is refused.
+- Live check: `AUDIT.USERACTIVITY` in the owner development runner (`backend/gas/scripts/live-audit-checks.mjs`): the suite's staff account — its sign-in is there, no phone / password / token, staff is refused. PASS 2026-12-04 on 0.9.130 (live suite 136/136, 83/83 operations; Firestore read-back 2 USER_ACTIVITY_VIEWED rows).
+- PR 2: `RPT-01`..`RPT-06` (`backend/core/tests/user-activity-report.test.mjs`), `STORE-04` (`backend/core/tests/firestore-store.test.mjs`, the cursor across a batch boundary with tied `_seq`); live checks `AUDIT.USERACTIVITYREPORT` (today's report of the suite's staff: `%PDF`, the hash is of the bytes sent, staff refused) and `AUDIT.VERIFYACTIVITYREPORT` (that hash matches, another does not).
 
 ## 7. Development notes / explicit gaps
-PR 1 only reads; the PDF report (complete, SHA-256 recorded, `USER_ACTIVITY_REPORTED`) is PR 2, the screen PR 3.
+PR 1 only reads; PR 2 adds the report and its check; the screen is PR 3. The font is Pridi (already in the web app); a government-standard font (TH Sarabun) needs the owner's OK to download. A report renders in about 6 s for 20,000 rows (360 pages, 1.7 MB) and lets other requests through every 200 rows.
 
 ## 8. Approval conditions
 Every SYSTEM_ADMIN (the existing `audit.read`, which already shows IPs on the audit page) — decided for the owner under VC-ADR-058; every view is audited. Free: Firestore indexes only.
@@ -62,5 +69,20 @@ sequenceDiagram
   Core->>DB: plate + province of the vehicles on this page (one round)
   Core->>DB: vc_change_audit USER_ACTIVITY_VIEWED (who looked at whom)
   Core-->>Web: user + items (time, kind, action, plate / query, result, IP) + total — no phone, password or token
-  Note over Admin,DB: PR 2 (0.9.131): the complete PDF report with its SHA-256 recorded; PR 3: the screen
+  Note over Admin,DB: PR 2 (0.9.131): the complete PDF report, its SHA-256 recorded
+  Admin->>Web: ออกรายงาน PDF (from, to, หนังสือ / เลขอ้างอิง)
+  Web->>Core: audit.userActivityReport {userId, from?, to?, reference?}
+  Core->>DB: vc_users, vc_user_roles, vc_organizations, vc_settings log_policy (one round)
+  loop each trail, batches of 500 newest first until older than "from" (cap 20,000 rows → REPORT_TOO_LARGE)
+    Core->>DB: pageNewest(trail, actor_id / username_digest, cursor _seq ≤ last)
+  end
+  Core->>DB: plate + province of the rows' vehicles (rounds of 500)
+  Core->>Core: render A4 Thai PDF (ReportRenderer port: pdfkit + Pridi; rows attached as JSON) + SHA-256 of the bytes
+  Core->>DB: vc_change_audit USER_ACTIVITY_REPORTED (entity_id = SHA-256, details)
+  Core-->>Web: reportId, rows, pages, sha256, pdfBase64
+  Admin->>Web: ตรวจรายงาน (a copy of the file)
+  Web->>Core: audit.verifyActivityReport {sha256 of that copy}
+  Core->>DB: vc_change_audit entity_id = sha256
+  Core-->>Web: match + reportId, user, range, reference, rows, issuedAt, issuedBy (or match false)
+  Note over Admin,DB: PR 3: the tab ประวัติการใช้งาน (screen + report + check)
 ```
