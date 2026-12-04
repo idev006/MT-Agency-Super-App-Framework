@@ -2,6 +2,7 @@ import { DEFAULT_STICKER_CATEGORIES, toSticker, toStickerList } from '../../doma
 import { toLogCounts, toLogPolicy } from '../../domain/settings/log-policy.js'
 import { toPhotoPolicy } from '../../domain/media/photo-policy.js'
 import { toSystemLifecycle } from '../../domain/settings/system-lifecycle.js'
+import { toNightlyRun } from '../../domain/settings/nightly-run.js'
 import { toRejectedDays } from '../../domain/settings/rejected-retention.js'
 import { DATA_LIFECYCLE_KEY, toDataLifecycle } from '../../domain/settings/data-lifecycle.js'
 import { LIFECYCLE_LIMITS_KEY, toLifecycleLimits } from '../../domain/settings/lifecycle-limits.js'
@@ -48,6 +49,8 @@ function mapSettings(value) {
     stickerPrint: value[STICKER_PRINT_KEY] ? toStickerPrint(value[STICKER_PRINT_KEY]) : null,
     // VC-ADR-071: the public registration path (backend >= 0.9.95; null before that → the card is hidden)
     publicRegistration: toPublicRegistration(value[PUBLIC_REGISTRATION_KEY]),
+    // VC-ADR-089 M2: when the nightly job last ran (backend >= 0.9.129; null before that → nothing shown)
+    nightlyRun: toNightlyRun(value.nightlyRun),
   })
 }
 

@@ -112,6 +112,7 @@ AUTHENTICATED_FULL_INVENTORY `finishedAt` (`test-results/p6vc-live-api-suite.jso
 `/` shows the new version, and the moved ops answer `x-p6vc-answered-by: core`. Then: DECISION_LOG "DEPLOYED, PROVEN" with
 the numbers, ROADMAP, a comment on the issue — in a small docs PR (merge needs the owner's OK too).
 Everything in one command: `node scripts/p6vc-full-test.mjs --live` (L0–L5, see CURRENT_DELIVERY_STATUS §2; `--offline` = no cloud). From a git worktree set `P6VC_ENV_DIR` to the folder with the gitignored `.env` for the live UI layer.
+Security proof (VC-ADR-088): `node scripts/live-security-probe.mjs` in backend/gas — SEC-01..10 must all PASS after any change to the gateway, a public operation or the hosting ([SECURITY_ASSESSMENT_20261204.md](SECURITY_ASSESSMENT_20261204.md)).
 Other proofs: dual call `backend/core/scripts/ported-compare-live.mjs`, load `backend/core/scripts/load-test.mjs`
 (gates in `.mt-studio/project.yaml`; owner bar: 100 simultaneous logins, 0 errors).
 Rollback: remove the op from `USE_CASES` / `FLOWS` and redeploy the core (the legacy engine answers again); Cloud Run
@@ -139,6 +140,9 @@ Plan approved 2026-11-28 (VC-ADR-056), in this order — status on [KANBAN_BOARD
 ## 7. Working notes (things that bit before)
 
 - Git Bash heredocs eat backslashes: write files with the Write/Edit tools or python (`chr(92)`), not `cat <<EOF` for code.
+- A new field in the request envelope (like `botProof`) must be accepted by the Cloud Run gateway (`backend/cloudrun/frontend-gateway.mjs`, ENVELOPE_FIELDS) and DEPLOYED before the web app sends it — otherwise every such request gets HTTP 403 FIELDS_NOT_ALLOWED (incident 2026-12-04, VC-ADR-088).
+- The housekeeping APPLY run needs `-f apply_confirmation=APPLY_DRIVE_HOUSEKEEPING` on deploy-vehicle-jobs.yml, else it is skipped.
+- Operations for non-experts (what the system does by itself, what to do on a warning): [MAINTENANCE_RUNBOOK.md](MAINTENANCE_RUNBOOK.md) (VC-ADR-089).
 - Do not `git stash` while a background test run is going; long commands → background + wait for the notification.
 - The local `.env` points `P6VC_GAS_EXEC_URL` at GAS `/exec`: set BOTH target vars to the core for the live suite.
 - Generated maps must be regenerated after any change that moves a table access, an operation or a count; a test literal like `x.length, 64` is picked up as an operation count — avoid it.

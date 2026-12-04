@@ -19,6 +19,7 @@ import LifecycleLimitsSettings from '../features/settings/components/LifecycleLi
 import StickerPrintSettings from '../features/settings/components/StickerPrintSettings.vue'
 import PublicRegistrationSettings from '../features/settings/components/PublicRegistrationSettings.vue'
 import MaintenanceSettings from '../features/settings/components/MaintenanceSettings.vue'
+import NightlyRunNotice from '../features/settings/components/NightlyRunNotice.vue'
 import { useSystemSettings } from '../features/settings/useSystemSettings.js'
 import { useSessionStore } from '../stores/session.js'
 
@@ -72,6 +73,7 @@ const usedSizes = computed(() => [...new Set((systemSettings.settings.value?.sti
       <div v-if="systemSettings.savePhase.value === 'uncertain'" class="alert alert-warning mb-4"><span>ไม่สามารถยืนยันผลการบันทึกได้ กรุณาโหลดค่าใหม่ก่อนบันทึกซ้ำ</span></div>
       <div v-else-if="systemSettings.savePhase.value === 'error'" class="alert alert-error mb-4"><span>บันทึกการตั้งค่าไม่สำเร็จ</span></div>
       <div v-else-if="systemSettings.savePhase.value === 'success'" class="alert alert-success mb-4"><span>บันทึกการตั้งค่าระบบแล้ว</span></div>
+      <NightlyRunNotice :run="systemSettings.settings.value?.nightlyRun || null" />
       <div role="tablist" class="tabs tabs-border mb-6 overflow-x-auto" aria-label="หมวดการตั้งค่า" data-settings-tabs>
         <button v-for="(t, i) in TABS" :id="`settings-tab-${t.id}`" :key="t.id" class="tab min-h-11 whitespace-nowrap" :class="{ 'tab-active': tab === t.id }" type="button" role="tab"
           :aria-selected="tab === t.id" :aria-controls="`settings-panel-${t.id}`" :tabindex="tab === t.id ? 0 : -1" @click="tab = t.id" @keydown="tabKey($event, i)">{{ t.label }}</button>

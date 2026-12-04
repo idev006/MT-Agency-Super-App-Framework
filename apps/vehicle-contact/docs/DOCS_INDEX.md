@@ -1,6 +1,6 @@
 # P6 Vehicle Contact — Docs Index
 
-**Document ID:** P6VC-DOCS-INDEX-001 | **Generated:** 2026-12-03 (Asia/Bangkok)
+**Document ID:** P6VC-DOCS-INDEX-001 | **Generated:** 2026-12-04 (Asia/Bangkok)
 **Purpose:** จุดเดียวที่บอกว่าเอกสารไหนคือ "ความจริงปัจจุบัน", เอกสารไหนเป็นหลักฐาน ณ วันที่, และเล่มไหนถูกแทนที่แล้ว — ลดความเสี่ยงเอกสารเก่าขัดกับสถานะจริง (handoff acceptance review PR #143)
 
 **กติกาการใช้ (ตาม [PROJECT_HANDOVER](PROJECT_HANDOVER.md) §2):** ลำดับความน่าเชื่อถือ = โค้ดจริงบน `main` + owner decision → `CURRENT_DELIVERY_STATUS.md` → แผนงาน → ADR/ข้อกำหนด → เอกสารหลักฐานตามวันที่. เอกสารหลักฐาน **พิสูจน์เฉพาะวันที่/ขอบเขตที่ระบุ**; ตัวเลขปัจจุบันชนะตัวเลขเก่าเสมอ
@@ -21,16 +21,21 @@
 | [generated/DATA_ACCESS_MAP.md](generated/DATA_ACCESS_MAP.md) | (generated, CI-checked) โมดูลไหนอ่าน/เขียนตารางไหน |
 | [generated/CHANGE_CHECKLIST.md](generated/CHANGE_CHECKLIST.md) | (generated, CI-checked) ไฟล์ที่ต้องแตะเมื่อเพิ่ม operation + สิ่งที่ต้อง deploy |
 | [CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md](CLOUD_RUN_RELEASE_AND_ROLLBACK_RUNBOOK.md) | ขั้นตอน release / rollback ของ Cloud Run |
+| [MAINTENANCE_RUNBOOK.md](MAINTENANCE_RUNBOOK.md) | คู่มือดูแลระบบสำหรับผู้ดูแลที่ไม่ใช่สายเทคนิค: ระบบทำอะไรเอง, เห็นคำเตือนแล้วทำอะไร (VC-ADR-089) |
+| [SECURITY_ASSESSMENT_20261204.md](SECURITY_ASSESSMENT_20261204.md) | ผลประเมินความปลอดภัย + วิธีรัน live security probe ซ้ำ (VC-ADR-088) |
 
-## 2. เอกสารทั้งหมด (168 ไฟล์)
+## 2. เอกสารทั้งหมด (170 ไฟล์)
 
 | เอกสาร | หมวด | อัปเดต (git) | วันที่ในไฟล์ | สถานะ / หมายเหตุ |
 |---|---|---|---|---|
-| [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-03 | 2026-12-03 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
-| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-03 | 2026-12-03 |  |
+| [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-04 | 2026-12-04 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
+| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-04 | 2026-12-04 |  |
+| [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) — P6 Vehicle Contact — Project Handover / Next AI | Navigation / current | 2026-12-04 | 2026-12-04 | current. Read CURRENT_DELIVERY_STATUS.md (what runs, last proof) with this page (how to wo |
+| [SHEETS_DATA_AUDIT_EVIDENCE_20261122.md](SHEETS_DATA_AUDIT_EVIDENCE_20261122.md) — P6 Vehicle Contact — Independent Sheets SSOT Data Audit | Evidence | 2026-12-04 | 2026-11-26 |  |
+| [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-12-04 | 2026-12-04 |  |
+| [BACKUP_B2_DRILL_TEST_REPORT_20261203.md](BACKUP_B2_DRILL_TEST_REPORT_20261203.md) — Backup test plan + B2 restore drill — report (2026-12-03) | Engineering reference | 2026-12-03 | 2026-12-03 |  |
 | [GO_LIVE_CHECKLIST.md](GO_LIVE_CHECKLIST.md) — เช็กลิสต์ก่อนใช้งานจริง (Go-live) — P6 Vehicle Contact | Reference | 2026-12-03 | 2026-12-03 |  |
 | [SCRIPT_PROPERTIES.md](SCRIPT_PROPERTIES.md) — P6VC — GAS Script Properties catalog | Reference | 2026-12-03 | **⚠ ไม่ระบุ** |  |
-| [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-12-03 | 2026-11-29 |  |
 | [LIFECYCLE_DESIGN_BRIEF_20261202.md](LIFECYCLE_DESIGN_BRIEF_20261202.md) — บรีฟ: วงจรชีวิตของคำขอ รถ และรูปภาพ (ยังไม่เขียนโค้ด) | Reference | 2026-12-02 | 2026-12-02 |  |
 | [MASTER_PLAN_20261202.md](MASTER_PLAN_20261202.md) — แผนดำเนินการทั้งหมด (ฉบับทบทวนแล้ว) — 2026-12-02 | Plan / process | 2026-12-02 | 2026-12-02 |  |
 | [PRINT_FILE_TEST_CASES.md](PRINT_FILE_TEST_CASES.md) — Test cases: preparing the print-shop file (QR stickers) | Engineering reference | 2026-12-02 | 2026-12-02 |  |
@@ -48,9 +53,7 @@
 | [BACKEND_JOURNAL_RECOVERY_EVIDENCE_20261121.md](BACKEND_JOURNAL_RECOVERY_EVIDENCE_20261121.md) — P6 Vehicle Contact — B2 operation-journal reconciliation + recovery evidence | Evidence | 2026-11-29 | 2026-11-21 |  |
 | [E1_INDEXED_DATASTORE_MIGRATION_DESIGN_20261121.md](E1_INDEXED_DATASTORE_MIGRATION_DESIGN_20261121.md) — E1 — Indexed datastore migration design & owner decision packet | Reference | 2026-11-29 | 2026-11-22 |  |
 | [PDPA_GOVERNANCE_PACK.md](PDPA_GOVERNANCE_PACK.md) — MT Vehicle Contact — PDPA Governance Pack (Draft) | Standard / architecture | 2026-11-29 | 2026-11-29 |  |
-| [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) — P6 Vehicle Contact — Project Handover / Next AI | Navigation / current | 2026-11-29 | 2026-11-28 | current. Read CURRENT_DELIVERY_STATUS.md (what runs, last proof) with this page (how to wo |
 | [ROADMAP.md](ROADMAP.md) — P6 Vehicle Contact — roadmap to finish (tracked) | Plan / process | 2026-11-29 | 2026-11-29 |  |
-| [SHEETS_DATA_AUDIT_EVIDENCE_20261122.md](SHEETS_DATA_AUDIT_EVIDENCE_20261122.md) — P6 Vehicle Contact — Independent Sheets SSOT Data Audit | Evidence | 2026-11-29 | 2026-11-26 |  |
 | [SYSTEM_AUDIT_EMPTY_REVIEW_QUEUE_20261121.md](SYSTEM_AUDIT_EMPTY_REVIEW_QUEUE_20261121.md) — System audit — empty registration-review queue (correct-empty, not a bug) | Reference | 2026-11-29 | 2026-11-22 |  |
 | [WORLD_CLASS_TEST_SUITE_PLAN_20261122.md](WORLD_CLASS_TEST_SUITE_PLAN_20261122.md) — P6 Vehicle Contact — World-Class Test Suite Master Plan | Plan / process | 2026-11-29 | 2026-11-26 |  |
 | [AGILE_KANBAN.md](AGILE_KANBAN.md) — P6 Vehicle Contact — Agile Kanban Operations & Live Issue Board | Navigation / current | 2026-11-28 | 2026-11-27 | SUPERSEDED 2026-11-27 — board of 2026-11-22; current board: KANBAN_BOARD.md; work order an |
@@ -193,7 +196,8 @@
 | [SYSTEM_ANALYSIS_V2.md](SYSTEM_ANALYSIS_V2.md) — P6 Vehicle Contact — System Analysis & Design v2.0 | Reference | 2026-11-16 | 2026-10-31 |  |
 | [TEAM_UPSKILL_RESEARCH_2026-10-31.md](TEAM_UPSKILL_RESEARCH_2026-10-31.md) — MT Vehicle Contact — Team Upskill / Reskill Research | Engineering reference | 2026-11-16 | 2026-10-31 | **Research date:** 31 ตุลาคม 2569 |
 | [WORKFLOW_AND_MEDIA_PIPELINE.md](WORKFLOW_AND_MEDIA_PIPELINE.md) — MT Vehicle Contact v1.0 — Workflow & Photo Pipeline | Plan / process | 2026-11-16 | 2026-10-30 | PROPOSED / Implementation-ready design draft |
-| [BACKUP_B2_DRILL_TEST_REPORT_20261203.md](BACKUP_B2_DRILL_TEST_REPORT_20261203.md) — Backup test plan + B2 restore drill — report (2026-12-03) | Engineering reference | — | 2026-12-03 |  |
+| [MAINTENANCE_RUNBOOK.md](MAINTENANCE_RUNBOOK.md) — คู่มือดูแลระบบสำหรับผู้ดูแลที่ไม่ใช่สายเทคนิค (VC-ADR-089) | Runbook | — | 2026-12-04 |  |
+| [SECURITY_ASSESSMENT_20261204.md](SECURITY_ASSESSMENT_20261204.md) — Security assessment — 2026-12-04 (VC-ADR-088) | Compliance | — | 2026-12-04 |  |
 
 ## 3. กติกาความสด (freshness rules)
 
