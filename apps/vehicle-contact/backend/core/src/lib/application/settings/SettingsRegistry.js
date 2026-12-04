@@ -14,6 +14,7 @@ import {LIMITS_KEY, parseLimits, readLimits} from '../../domain/policies/Lifecyc
 import {STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint, stickerPrintSummary, changedProfileIds} from '../../domain/policies/StickerPrintPolicy.js';
 import {loadStickerCategories} from '../../domain/policies/StickerCategoryPolicy.js';
 import {PUBLIC_REGISTRATION_KEY, parsePublicRegistration, readPublicRegistration, publicRegistrationSummary} from '../../domain/policies/PublicRegistrationPolicy.js';
+import {VEHICLE_SEARCH_KEY, parseVehicleSearch, readVehicleSearch, vehicleSearchSummary} from '../../domain/policies/VehicleSearchPolicy.js';
 export function createSettingsOperations({store, security, entries}) {
   const owner = new Map();
   for (const e of entries) for (const k of e.keys) {
@@ -132,5 +133,15 @@ export const publicRegistrationSettings = () => ({
   prepare(values, store) {
     const next = parsePublicRegistration(values[PUBLIC_REGISTRATION_KEY]), before = readPublicRegistration(store.one('vc_settings', {key: PUBLIC_REGISTRATION_KEY}));
     return {rows: [[PUBLIC_REGISTRATION_KEY, JSON.stringify(next)]], audit: {action: 'PUBLIC_REGISTRATION_UPDATED', summary: `PUBLIC_REGISTRATION_UPDATED ${publicRegistrationSummary(before)} -> ${publicRegistrationSummary(next)}`}};
+  }
+});
+
+// BRIEF_SMART_VEHICLE_SEARCH_20261204: the partial vehicle search limits (list size, searches per user per hour); audited before→after
+export const vehicleSearchSettings = () => ({
+  keys: [VEHICLE_SEARCH_KEY],
+  view: store => ({[VEHICLE_SEARCH_KEY]: readVehicleSearch(store.one('vc_settings', {key: VEHICLE_SEARCH_KEY}))}),
+  prepare(values, store) {
+    const next = parseVehicleSearch(values[VEHICLE_SEARCH_KEY]), before = readVehicleSearch(store.one('vc_settings', {key: VEHICLE_SEARCH_KEY}));
+    return {rows: [[VEHICLE_SEARCH_KEY, JSON.stringify(next)]], audit: {action: 'VEHICLE_SEARCH_UPDATED', summary: `VEHICLE_SEARCH_UPDATED ${vehicleSearchSummary(before)} -> ${vehicleSearchSummary(next)}`}};
   }
 });

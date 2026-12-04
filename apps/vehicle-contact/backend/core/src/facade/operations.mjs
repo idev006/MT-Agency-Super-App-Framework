@@ -19,7 +19,7 @@ import {apiSuccess, apiFailure} from '../lib/api/responses/ResponseFactory.js';
 import {systemHealth} from '../lib/api/groups/system/SystemGroup.js';
 import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
 import {sessionAuthorizeFlow} from '../lib/application/flows/SessionAuthorizeFlow.js';
-import {vehicleHistoryFlow, vehicleLookupFlow, vehicleDetailFlow, contactReadFlow, qrResolveFlow, vehiclePhotoFlow}
+import {vehicleHistoryFlow, vehicleDetailFlow, contactReadFlow, qrResolveFlow, vehiclePhotoFlow}
   from '../lib/application/flows/VehicleReadFlows.js';
 import {loginFlow, googleLoginFlow, changePasswordFlow, logoutFlow, sessionInfoFlow, linkGoogleFlow}
   from '../lib/application/flows/AuthFlows.js';
@@ -29,6 +29,8 @@ import {REFERENCE_CACHE_MS} from '../../../cloudrun/runtime.mjs';
 import {createLogManager} from '../lib/application/logging/LogManager.js';
 import {LOG_SETTING_KEY, defaultLogPolicy, readLogPolicy} from '../lib/domain/policies/LogPolicy.js';
 import {withPrintState} from '../use-cases/print-state.mjs';
+import {withPlateParts} from '../use-cases/plate-parts.mjs';
+import {vehiclesLookup} from '../use-cases/vehicle-search.mjs';
 import {vehiclesList, qrMarkPrinted} from '../use-cases/vehicle-list.mjs';
 import {configGet, configUpdate} from '../use-cases/settings.mjs';
 import {resetPreview, resetExecute} from '../use-cases/system-reset.mjs';
@@ -56,7 +58,6 @@ import {usersCreate, usersList, usersUpdate, usersSuspend, usersReactivate, user
 // operation → (payload, principal) => flow
 // operation → (payload, principal, deps) => flow   — phase 2b: the officer path
 export const FLOWS = Object.freeze({
-  'vehicles.lookup': (p, a, d) => vehicleLookupFlow(p, a, d),
   'qr.resolve': (p, a, d) => qrResolveFlow(p, a, d),
   'vehicles.detail': (p, a, d) => vehicleDetailFlow(p, a, d),
   'vehicles.history': p => vehicleHistoryFlow(p),
@@ -118,6 +119,7 @@ export const USE_CASES = Object.freeze({
   'registrations.status': registrationsStatus,
   // VC-ADR-086 (UC-OWNER-02): the owner opens his own account / sets a new password (public, receipt + phone, per-IP limited)
   'owners.activate': ownersActivate,
+  'vehicles.lookup': vehiclesLookup, // BRIEF_SMART_VEHICLE_SEARCH_20261204: the plate lookup + the partial search
   'registrations.detail': registrationsDetail,
   'registrations.review': registrationsReview,
   'registrations.photo': registrationsPhoto,
@@ -211,7 +213,7 @@ export function createCoreFacade({store, media = null, passwords = null, google 
   // the same Log Manager as the legacy engine decides every log row the core writes (switched off → not written; kept → expire_at);
   // and the QR print-state rule (VC-ADR-042) on every write path — the legacy controller's order (print state outside the logs)
   const storeOf = () => {
-    if (!logged) { raw = typeof store === 'function' ? store() : store; logs = createLogManager({policy: () => policy.value, now}); logged = withPrintState(logs.wrapStore(raw)); }
+    if (!logged) { raw = typeof store === 'function' ? store() : store; logs = createLogManager({policy: () => policy.value, now}); logged = withPlateParts(withPrintState(logs.wrapStore(raw))); }
     return logged;
   };
   const mediaOf = () => (mediaPort ||= typeof media === 'function' ? media() : media);

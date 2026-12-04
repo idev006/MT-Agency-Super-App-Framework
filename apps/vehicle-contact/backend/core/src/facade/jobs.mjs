@@ -6,6 +6,7 @@ import {drivePhotoAuditFlow} from '../lib/application/flows/DrivePhotoAuditFlow.
 import {pendingExpiryFlow, approvedTrimFlow} from '../lib/application/flows/RequestLifecycleFlow.js';
 import {randomBytes, createHash} from 'node:crypto';
 import {runNightlyBackup} from '../use-cases/nightly-backup.mjs';
+import {backfillPlateParts} from '../use-cases/plate-parts.mjs';
 import {systemHealth} from '../lib/api/groups/system/SystemGroup.js';
 import {retentionExecute} from '../use-cases/photos-retention-audit.mjs';
 import {DATA_LIFECYCLE_KEY, readDataLifecycle, DELETE_PER_RUN, RETENTION_ACTOR} from '../lib/domain/policies/DataLifecyclePolicy.js';
@@ -82,8 +83,10 @@ export const JOBS = Object.freeze({
     const requestTrim = await runFlowAsync(approvedTrimFlow({apply, nowMs, id}), {store}); // VC-ADR-073 PR 2
     const vehicleDelete = await runApprovedVehicleDeletes({store, media, apply, nowMs, id, backupOk: backup.complete}); // VC-ADR-073 PR 3
     const photos = await runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store, media});
-    return {...photos, requestExpiry, requestTrim, vehicleDelete, backup,
-      status: [photos, requestExpiry, requestTrim, vehicleDelete, backup].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
+    // BRIEF_SMART_VEHICLE_SEARCH_20261204: once, vehicles written before the plate-parts rule get their parts (then a marker skips it)
+    const plateParts = await backfillPlateParts({store, apply, nowIso: new Date(nowMs).toISOString()});
+    return {...photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts,
+      status: [photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
   },
   // on demand, read-only: Firestore photo rows <-> files in the Drive photo folder (L4 SSOT file proof)
   'drive-photo-audit': ({store, media}) => runFlowAsync(drivePhotoAuditFlow(), {store, media}),

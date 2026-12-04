@@ -5,7 +5,7 @@
 // runner below and the Node→Firestore local pipeline suite share ONE case source.
 import {GATE_PROBES, gateAnswerOk} from './owner-only-probes.mjs';
 import {systemChecks} from './live-system-checks.mjs';
-import {publicReceiptChecks} from './live-public-checks.mjs';
+import {publicReceiptChecks,vehicleLookupChecks} from './live-public-checks.mjs';
 import './load-env.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -212,9 +212,7 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    assert.equal(state.approved.status,'APPROVED');
   });
   if(state.approved)await publicReceiptChecks({test,request,ok,receiptCode:state.registration.receiptCode,phone:'+66810000002',vehicleId:state.approved.vehicleId});
-  await test('VEHICLES.LOOKUP','vehicles.lookup',async()=>{
-   assert.equal(ok(await request('vehicles.lookup',{plate,province:'TH-10'},state.tokens.staff)).vehicleId,state.approved.vehicleId);
-  });
+  if(state.approved)await vehicleLookupChecks({test,request,ok,plate,token:state.tokens.staff,vehicleId:state.approved.vehicleId});
   await test('VEHICLES.DETAIL','vehicles.detail',async()=>{
    const staffView=ok(await request('vehicles.detail',{vehicleId:state.approved.vehicleId},state.tokens.staff));
    assert.equal(staffView.vehicleId,state.approved.vehicleId);

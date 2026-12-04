@@ -59,7 +59,7 @@ const SCHEMAS={
  'registrations.review':[{requestId:'s',decision:'s'},{platePhotoVerified:'b',stickerCategory:'s',reason:'s'}],
  'registrations.photo':[{requestId:'s',photoId:'s'},{}],
  'vehicles.photo':[{vehicleId:'s',photoId:'s'},{}],
- 'vehicles.lookup':[{plate:'s',province:'s'},{}],
+ 'vehicles.lookup':[{},{plate:'s',province:'s',query:'s'}], // partial search: BRIEF_SMART_VEHICLE_SEARCH_20261204
  'vehicles.detail':[{vehicleId:'s'},{}],
  'vehicles.update':[{vehicleId:'s',expectedVersion:'n'},
    {plate:'s',province:'s',plateType:'s',vehicleType:'s',brand:'s',model:'s',color:'s',ownerUserId:'s',stickerCategory:'s'}],

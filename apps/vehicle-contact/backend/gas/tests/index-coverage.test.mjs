@@ -42,3 +42,15 @@ test('IX-03 the list-heavy operations only issue queries that a declared index b
   assert.ok(audit['audit.query']({vehicleId: 'v1', page: 1, pageSize: 10}).total >= 1, 'audit.query by vehicle');
   assert.ok(audit['audit.query']({page: 1, pageSize: 10}).total >= 1, 'audit.query');
 });
+
+test('IX-04 every partial vehicle search shape (VC-ADR-087) is backed by a declared index: list + count', () => {
+  const {fake, store} = strictStore();
+  fake.state.seed('vc_vehicles', 'v1', {vehicle_id: 'v1', plate_normalized: 'กข123', plate_series: 'กข', plate_letters: 'กข', plate_number: '123', province_code: '10', status: 'ACTIVE', version: 1, _seq: 1});
+  for (const parts of [{plate_letters: 'กข'}, {plate_number: '123'}, {plate_letters: 'กข', plate_number: '123'}]) {
+    for (const f of [parts, {...parts, province_code: '10'}]) {
+      const filter = {...f, status: 'ACTIVE'}; // the same key order as vehicle-search.mjs
+      assert.equal(store.list('vc_vehicles', filter, 21).length, 1, 'list ' + JSON.stringify(f));
+      assert.equal(Number(store.count('vc_vehicles', filter)), 1, 'count ' + JSON.stringify(f));
+    }
+  }
+});

@@ -168,6 +168,30 @@
           "notes": "ISO time of the last qr.markPrinted for the ACTIVE QR; empty after a new QR is issued"
         },
         {
+          "name": "plate_series",
+          "key": null,
+          "type": "string",
+          "required": false,
+          "classification": "internal",
+          "notes": "Partial vehicle search (BRIEF_SMART_VEHICLE_SEARCH_20261204): the series of plate_normalized, e.g. 1กท of 1กท1234; written by the plate-parts store rule; empty when the plate has another shape"
+        },
+        {
+          "name": "plate_letters",
+          "key": null,
+          "type": "string",
+          "required": false,
+          "classification": "internal",
+          "notes": "Partial vehicle search: the letters of the series, e.g. กท (a search for กท finds 1กท and กท)"
+        },
+        {
+          "name": "plate_number",
+          "key": null,
+          "type": "string",
+          "required": false,
+          "classification": "internal",
+          "notes": "Partial vehicle search: the number, e.g. 1234"
+        },
+        {
           "name": "photo_folder_id",
           "key": null,
           "type": "string",
@@ -506,6 +530,14 @@
           "key": null,
           "classification": "internal",
           "notes": "Candidate; pending business/data steward approval"
+        },
+        {
+          "name": "query_text",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-087: a partial search (lookup_source SEARCH) records what was understood as series-or-letters|number|province code; never indexed"
         },
         {
           "name": "created_at",

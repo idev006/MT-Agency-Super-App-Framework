@@ -613,6 +613,134 @@
         }
       ],
       "purpose": "VC-ADR-071 PR 3: registrations.status looks a request up by its receipt (apply BEFORE the 0.9.97 backend)"
+    },
+    {
+      "collection": "vc_vehicles",
+      "fields": [
+        {
+          "fieldPath": "plate_letters",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "ASCENDING"
+        }
+      ],
+      "purpose": "partial vehicle search (VC-ADR-087): ACTIVE vehicles by plate_letters"
+    },
+    {
+      "collection": "vc_vehicles",
+      "fields": [
+        {
+          "fieldPath": "plate_letters",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "province_code",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "ASCENDING"
+        }
+      ],
+      "purpose": "partial vehicle search (VC-ADR-087): ACTIVE vehicles by plate_letters + province_code"
+    },
+    {
+      "collection": "vc_vehicles",
+      "fields": [
+        {
+          "fieldPath": "plate_number",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "ASCENDING"
+        }
+      ],
+      "purpose": "partial vehicle search (VC-ADR-087): ACTIVE vehicles by plate_number"
+    },
+    {
+      "collection": "vc_vehicles",
+      "fields": [
+        {
+          "fieldPath": "plate_number",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "province_code",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "ASCENDING"
+        }
+      ],
+      "purpose": "partial vehicle search (VC-ADR-087): ACTIVE vehicles by plate_number + province_code"
+    },
+    {
+      "collection": "vc_vehicles",
+      "fields": [
+        {
+          "fieldPath": "plate_letters",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "plate_number",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "ASCENDING"
+        }
+      ],
+      "purpose": "partial vehicle search (VC-ADR-087): ACTIVE vehicles by plate_letters + plate_number"
+    },
+    {
+      "collection": "vc_vehicles",
+      "fields": [
+        {
+          "fieldPath": "plate_letters",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "plate_number",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "province_code",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "ASCENDING"
+        }
+      ],
+      "purpose": "partial vehicle search (VC-ADR-087): ACTIVE vehicles by plate_letters + plate_number + province_code"
     }
   ]
 }

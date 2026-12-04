@@ -537,7 +537,22 @@
         "REG-03",
         "REG-04",
         "REG-05",
-        "ACTOR-S2-360"
+        "ACTOR-S2-360",
+        "SS-01",
+        "SS-02",
+        "SS-03",
+        "PP-01",
+        "PP-02",
+        "PP-03",
+        "LK-01",
+        "LK-02",
+        "LK-03",
+        "LK-04",
+        "LK-05",
+        "LK-06",
+        "LK-07",
+        "LK-08",
+        "IX-04"
       ],
       "pre": "Valid server session; permissions vehicle.lookup, vehicle.contact.read, vehicle.photos.read and optionally vehicle.history.read; admin registry requires vehicle.list; vehicle ACTIVE.",
       "success": "Search normalized Thai plate+province across organizations; show permitted contact and 5 photo references with lookup audit. C6 vehicles.list returns a paginated ACTIVE-only minimal non-PII registry DTO from one bounded vc_vehicles snapshot; FE registry/search/detail are wired. VC-ADR-036 S2 (Vehicle 360): vehicles.detail adds, by permission on the server, owner/creator/updater names, registration origin (campaign, reviewer), change requests and retention status for vehicle.list holders, and the newest 50 access-log rows for audit.read holders (SYSTEM_ADMIN); STAFF receives none of these.",
@@ -547,19 +562,27 @@
         "vc_vehicle_contacts",
         "vc_vehicle_photos",
         "vc_lookup_audit",
-        "vc_change_audit"
+        "vc_change_audit",
+        "vc_rate_limits",
+        "vc_settings"
       ],
-      "notes": "Approved baseline permits immediate contact/5-photo visibility to authorized staff. C6 registry excludes owner id/contacts, performs no cross-sheet join, and rejects spoofed filters; browser/business UAT and Drive privacy acceptance remain open.",
+      "notes": "Approved baseline permits immediate contact/5-photo visibility to authorized staff. C6 registry excludes owner id/contacts, performs no cross-sheet join, and rejects spoofed filters; browser/business UAT and Drive privacy acceptance remain open. VC-ADR-087 (2026-12-04): vehicles.lookup also takes a partial query (\"กท\", \"1234\", \"กท 1234 กรุงเทพ\"): one match → the full view, several → a list without contacts (max 20, setting vehicle_search), 60 partial searches per user per hour, every partial search audited.",
       "kind": "AS_IMPLEMENTED_LIVE_DEV_API_SCOPE_VERIFIED",
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
         "backend/core/src/lib/application/flows/VehicleReadFlows.js",
         "backend/core/src/use-cases/vehicle-list.mjs",
-        "backend/core/src/use-cases/photos-retention-audit.mjs"
+        "backend/core/src/use-cases/photos-retention-audit.mjs",
+        "backend/core/src/use-cases/vehicle-search.mjs",
+        "backend/core/src/use-cases/plate-parts.mjs",
+        "backend/core/src/lib/domain/policies/PlateQuery.js",
+        "backend/core/src/lib/domain/policies/VehicleSearchPolicy.js"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
-        "backend/gas/tests/vehicle-view-labels-history.test.mjs"
+        "backend/gas/tests/vehicle-view-labels-history.test.mjs",
+        "backend/core/tests/vehicle-search.test.mjs",
+        "backend/gas/tests/index-coverage.test.mjs"
       ],
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)"
     },
