@@ -74,7 +74,7 @@ test('GW-03c VC-ADR-071: the 3 registration-intake ops take an OPTIONAL session 
 });
 
 test('GW-04 allowed origins: GitHub Pages and the local dev server; configurable list; nothing else', () => {
-  assert.equal(allowedOrigin('https://idev006.github.io', undefined), 'https://idev006.github.io');
+  assert.equal(allowedOrigin('https://idev006.github.io', undefined), null); // the old personal-account site (repo moved 2026-12-04)
   assert.equal(allowedOrigin('https://p6-vehicle-contact.github.io', undefined), 'https://p6-vehicle-contact.github.io'); // the organization (move brief 2026-12-04)
   assert.equal(allowedOrigin('https://beeedugames.github.io', undefined), null);
   assert.equal(allowedOrigin('http://localhost:5173', undefined), 'http://localhost:5173');
