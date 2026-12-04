@@ -1,5 +1,5 @@
 # UC-ADMIN-12 — Close the system for maintenance (ปิดปรับปรุงระบบ)
-**Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN
+**Status:** LIVE_DEV_API_SCOPE_VERIFIED; BROWSER_UAT_AND_PRODUCTION_GATES_OPEN
 **Actor:** any SYSTEM_ADMIN (the role in the session), in the web app. Affected: every other user (any role) and the public pages.
 
 ## 1. Authority and scope
@@ -33,10 +33,10 @@ A SYSTEM_ADMIN session. One window at a time: start and end (entered in Bangkok 
 ## 6. Acceptance trace
 - Test case IDs: `MT-01`..`MT-05` (`backend/core/tests/maintenance.test.mjs`), `MATRIX-00` (public list), maintenance UI tests in the frontend PR.
 - Live probe: `SYSTEM.MAINTENANCE.SET` (a window already over → `MAINTENANCE_WINDOW_INVALID`) in `SYSTEM_ADMIN_BACKUP_PROBES`.
-- Live proof: open (a short window in the web app; a non-admin refused and shown the screen; the admin works; the window ends by itself; read-back of the row and audit).
+- Live proof 2026-12-04 (backend 0.9.123, FE 0.9.73): suite 132/132 incl. the three operations + DATA_PROOF; a 4-minute window: a public call answered MAINTENANCE_MODE while the admin worked; the live web app showed the sign-in banner and the maintenance screen, which returned by itself when the window ended; audit MAINTENANCE_SCHEDULED / MAINTENANCE_CLEARED read back.
 
 ## 7. Development notes / explicit gaps
-Built 2026-12-04 (backend 0.9.123). Screen: settings → ทั่วไป → "ปิดปรับปรุงระบบ" (frontend PR after the backend).
+Live 2026-12-04 (backend 0.9.123, FE 0.9.73). Screen: settings → ทั่วไป → "ปิดปรับปรุงระบบ"; tests MNT-FE-01..04, MNT-E2E-01..02.
 
 ## 8. Approval conditions
 Any SYSTEM_ADMIN (owner 2026-12-04). Free: no job, no scheduler, one settings row.

@@ -1181,7 +1181,13 @@
         "MT-03",
         "MT-04",
         "MT-05",
-        "MATRIX-00"
+        "MATRIX-00",
+        "MNT-FE-01",
+        "MNT-FE-02",
+        "MNT-FE-03",
+        "MNT-FE-04",
+        "MNT-E2E-01",
+        "MNT-E2E-02"
       ],
       "pre": "A SYSTEM_ADMIN session. One window: end after start and ahead of now, at most 14 days long, start at most 90 days ahead (a past start = from now); a message of 1-500 characters.",
       "success": "set: vc_settings system_maintenance {startsAt, endsAt, message} + vc_change_audit MAINTENANCE_SCHEDULED (times only). Inside [startsAt, endsAt) every operation of anyone who is not a SYSTEM_ADMIN answers MAINTENANCE_MODE (signed in or public; a non-admin login issues no session); status / health / mode / logout stay open; the web app shows the message and the end time. The clock alone opens and closes the window (no job). clear: row deleted + MAINTENANCE_CLEARED. A restore / Init leaves the row as it is.",
@@ -1190,9 +1196,9 @@
         "vc_settings",
         "vc_change_audit"
       ],
-      "notes": "VC-ADR-083 (owner 2026-12-04). The gate is one interception point in the core facade (dispatch) + login (AuthFlows.issueSession); rules in MaintenancePolicy.js; window re-read at most every 10 s per instance. Screen: settings → ทั่วไป → ปิดปรับปรุงระบบ (frontend PR).",
+      "notes": "VC-ADR-083 (owner 2026-12-04). The gate is one interception point in the core facade (dispatch) + login (AuthFlows.issueSession); rules in MaintenancePolicy.js; window re-read at most every 10 s per instance. Screen: settings → ทั่วไป → ปิดปรับปรุงระบบ (FE 0.9.73, #499). Live 2026-12-04 (backend 0.9.123 / GAS @178, FE 0.9.73): suite 132/132 PASS on Cloud Run incl. SYSTEM.MAINTENANCE.STATUS/CLEAR/SET + DATA_PROOF 7/7 (fresh); a 4-min window set as p6vc-live-suite: public campaigns.validate CAMPAIGN_INVALID → MAINTENANCE_MODE inside, admin auth.session / system.config.get OK; Pages sign-in showed the ACTIVE banner, the public form went to the maintenance screen (message + 08:05 น.) and came back by itself after the end; audit read back MAINTENANCE_SCHEDULED 1 / MAINTENANCE_CLEARED 1.",
       "kind": "API_BUILT",
-      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [
         "backend/core/src/use-cases/maintenance.mjs",
