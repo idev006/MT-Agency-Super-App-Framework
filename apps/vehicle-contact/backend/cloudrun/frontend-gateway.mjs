@@ -22,10 +22,13 @@ const DEFAULT_SHAPE = {depth: 3, keys: 10};
 const HEX64 = /^[0-9a-f]{64}$/i;
 export const OPTIONAL_SESSION = new Set(['campaigns.validate', 'photos.upload', 'registrations.submit']);
 
+// The web app's origins (BRIEF_MOVE_TO_GITHUB_ORG_20261204): the personal Pages origin until the repo moves to the
+// organization p6-vehicle-contact, then the organization's own origin only (step 4 removes the first).
+export const DEFAULT_ALLOWED_ORIGINS = 'https://idev006.github.io,https://p6-vehicle-contact.github.io';
 export function allowedOrigin(origin, configured = process.env.P6VC_ALLOWED_ORIGINS) {
   if (typeof origin !== 'string' || !origin) return null;
   if (/^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(origin)) return origin; // local dev server (live UI tests)
-  const list = String(configured || 'https://idev006.github.io').split(',').map(x => x.trim()).filter(Boolean);
+  const list = String(configured || DEFAULT_ALLOWED_ORIGINS).split(',').map(x => x.trim()).filter(Boolean);
   return list.includes(origin) ? origin : null;
 }
 
