@@ -4,6 +4,14 @@ import { assertVehicleSearchRepository } from '../../application/vehicles/vehicl
 const AUTH_FAILURES = new Set(['UNAUTHENTICATED', 'SESSION_EXPIRED', 'SESSION_IDLE_EXPIRED'])
 const RETRYABLE_FAILURES = new Set(['TIMEOUT', 'NETWORK_ERROR', 'HTTP_429', 'BUSY'])
 
+// {plate, province} as before (trimmed, province upper case); {query} for a partial search; both = exact first
+function criteriaOf(criteria) {
+  const plate = String(criteria?.plate || '').trim()
+  const province = String(criteria?.province || '').trim().toUpperCase()
+  const query = String(criteria?.query || '').trim()
+  return { ...(plate || province || !query ? { plate, province } : {}), ...(query ? { query } : {}) }
+}
+
 export function useVehicleSearch({ repository, permissions }) {
   const source = assertVehicleSearchRepository(repository)
   const phase = ref('idle')
@@ -23,10 +31,7 @@ export function useVehicleSearch({ repository, permissions }) {
   }
 
   async function search(criteria) {
-    lastCriteria.value = {
-      plate: String(criteria?.plate || '').trim(),
-      province: String(criteria?.province || '').trim().toUpperCase(),
-    }
+    lastCriteria.value = criteriaOf(criteria)
     result.value = null
     failure.value = null
 
@@ -39,7 +44,8 @@ export function useVehicleSearch({ repository, permissions }) {
     phase.value = 'loading'
     try {
       result.value = await source.lookup(lastCriteria.value, { permissions: permissionList.value })
-      phase.value = result.value.vehicle ? 'success' : 'empty'
+      // VC-ADR-087: several matches → a list to choose from (no contacts until one is chosen)
+      phase.value = result.value.vehicle ? 'success' : result.value.candidates?.length ? 'candidates' : 'empty'
       return true
     } catch (error) {
       captureFailure(error)
@@ -51,5 +57,10 @@ export function useVehicleSearch({ repository, permissions }) {
     return lastCriteria.value ? search(lastCriteria.value) : Promise.resolve(false)
   }
 
-  return { phase, result, failure, canSearch, search, retry }
+  // a vehicle chosen from the list: the plate lookup for it (full view, audited like any plate lookup)
+  function choose(candidate) {
+    return search({ plate: candidate?.plate, province: candidate?.province })
+  }
+
+  return { phase, result, failure, canSearch, search, retry, choose }
 }

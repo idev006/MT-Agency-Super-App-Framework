@@ -91,16 +91,51 @@ export function mapVehicleHistory(value) {
   }))
 }
 
+// VC-ADR-087: several / no vehicles for a partial search → {candidates, total, truncated} (no contacts in it)
+function isCandidateList(value) {
+  return Boolean(value) && typeof value === 'object' && Array.isArray(value.candidates)
+}
+
+export function mapCandidates(value) {
+  if (!Number.isInteger(value?.total) || value.total < 0) throw new VehicleSearchContractError()
+  return {
+    candidates: value.candidates.map((item) => Object.freeze({
+      vehicleId: requiredText(item?.vehicleId),
+      plate: requiredText(item?.plate),
+      province: requiredText(item?.province),
+      brand: optionalText(item?.brand),
+      model: optionalText(item?.model),
+      color: optionalText(item?.color),
+      colorLabel: optionalText(item?.colorLabel),
+      vehicleType: optionalText(item?.vehicleType),
+      vehicleTypeLabel: optionalText(item?.vehicleTypeLabel),
+    })),
+    total: value.total,
+    truncated: value.truncated === true,
+  }
+}
+
+const text = (value) => String(value || '').trim()
+
+// criteria: {plate, province} (the exact lookup, as before) · {query} (the partial search) · both: the exact lookup
+// first and the partial search only when it finds nothing ("กท 1234" may be stored as "1กท1234")
+async function lookupOnce(callOperation, criteria, signal) {
+  const query = text(criteria?.query)
+  if (query && !(text(criteria?.plate) && text(criteria?.province))) return callOperation('vehicles.lookup', { query }, { signal })
+  const exact = await callOperation('vehicles.lookup', { plate: text(criteria?.plate), province: text(criteria?.province) }, { signal })
+  return exact.data === null && query ? callOperation('vehicles.lookup', { query }, { signal }) : exact
+}
+
 export function createCoreVehicleSearchRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
 
   return Object.freeze({
     async lookup(criteria, { permissions = [], signal } = {}) {
       const permissionSet = new Set(permissions)
-      const lookup = await callOperation('vehicles.lookup', {
-        plate: String(criteria?.plate || '').trim(),
-        province: String(criteria?.province || '').trim(),
-      }, { signal })
+      const lookup = await lookupOnce(callOperation, criteria, signal)
+      if (isCandidateList(lookup.data)) {
+        return { vehicle: null, history: [], ...mapCandidates(lookup.data), requestIds: { lookup: lookup.requestId } }
+      }
       const vehicle = mapVehicleResponse(lookup.data, permissionSet)
       if (!vehicle) {
         return { vehicle: null, history: [], requestIds: { lookup: lookup.requestId } }
