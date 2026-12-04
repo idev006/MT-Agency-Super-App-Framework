@@ -5,6 +5,7 @@
 // runner below and the Node→Firestore local pipeline suite share ONE case source.
 import {GATE_PROBES, gateAnswerOk} from './owner-only-probes.mjs';
 import {systemChecks} from './live-system-checks.mjs';
+import {publicReceiptChecks} from './live-public-checks.mjs';
 import './load-env.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -196,10 +197,6 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    const rows=ok(await request('registrations.listPending',{limit:100},state.tokens.reg));
    assert.ok(rows.some(x=>x.requestId===state.registration.requestId));
   });
-  // public: one code for any miss (VC-ADR-071, VC-ADR-086)
-  for(const [name,op,payload,code] of [['REGISTRATIONS.STATUS','registrations.status',{receiptCode:'P6-AAAA-AA',phoneLast4:'0000'},'RECEIPT_NOT_FOUND'],
-   ['OWNERS.ACTIVATE','owners.activate',{receiptCode:'P6-AAAA-AA',phone:'0800000000',newPassword:'x'.repeat(12)},'ACTIVATION_NOT_MATCHED']])
-   await test(name,op,async()=>{const r=await request(op,payload);assert.equal(r.ok,false);assert.ok([code,'RATE_LIMITED'].includes(r.error.code),JSON.stringify(r.error));});
   await test('REGISTRATIONS.DETAIL','registrations.detail',async()=>{
    assert.equal(ok(await request('registrations.detail',{requestId:state.registration.requestId},state.tokens.reg)).requestId,state.registration.requestId);
   });
@@ -214,6 +211,7 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    state.approved=ok(await request('registrations.review',{requestId:state.registration.requestId,decision:'APPROVE',stickerCategory:'NCO',platePhotoVerified:true},state.tokens.reg));
    assert.equal(state.approved.status,'APPROVED');
   });
+  if(state.approved)await publicReceiptChecks({test,request,ok,receiptCode:state.registration.receiptCode,phone:'+66810000002',vehicleId:state.approved.vehicleId});
   await test('VEHICLES.LOOKUP','vehicles.lookup',async()=>{
    assert.equal(ok(await request('vehicles.lookup',{plate,province:'TH-10'},state.tokens.staff)).vehicleId,state.approved.vehicleId);
   });
@@ -247,8 +245,9 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
     contactPhone:'+66810000003'},state.tokens.reg)).updated,true);
   });
   await test('VEHICLES.UPDATE','vehicles.update',async()=>{
-   const data=ok(await request('vehicles.update',{vehicleId:state.approved.vehicleId,expectedVersion:1,
-    ownerUserId:state.users.owner.userId},state.tokens.reg));assert.equal(data.version,2);
+   const v=ok(await request('vehicles.detail',{vehicleId:state.approved.vehicleId},state.tokens.reg)).version; // VC-ADR-086: the activation moved it
+   const data=ok(await request('vehicles.update',{vehicleId:state.approved.vehicleId,expectedVersion:v,
+    ownerUserId:state.users.owner.userId},state.tokens.reg));assert.equal(data.version,v+1);
   });
   await test('VEHICLES.HISTORY','vehicles.history',async()=>{
    assert.ok(ok(await request('vehicles.history',{vehicleId:state.approved.vehicleId},state.tokens.staff)).length>0);
