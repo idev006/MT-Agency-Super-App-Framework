@@ -1,6 +1,9 @@
 # P6 Vehicle Contact — Current Delivery Status / Resume Here
 
-**Last verified:** 2026-12-04 (Asia/Bangkok) — backend **0.9.122** (GAS bridge @177) + FE **0.9.69** live.
+**Last verified:** 2026-12-04 (Asia/Bangkok) — backend **0.9.123** (GAS bridge @178) + FE **0.9.73** live.
+**VC-ADR-083 (0.9.123 / FE 0.9.73): ปิดปรับปรุงระบบ (UC-ADMIN-12)** — settings → ทั่วไป → ปิดปรับปรุงระบบ (any SYSTEM_ADMIN): a window in Bangkok time + a message; inside it everyone else gets the maintenance screen; it opens and closes by itself.
+- Live 2026-12-04 (backend 0.9.123 / GAS @178, FE 0.9.73): suite 132/132 PASS on Cloud Run incl. SYSTEM.MAINTENANCE.STATUS/CLEAR/SET + DATA_PROOF 7/7 (fresh); a 4-min window set as p6vc-live-suite: public campaigns.validate CAMPAIGN_INVALID → MAINTENANCE_MODE inside, admin auth.session / system.config.get OK; Pages sign-in showed the ACTIVE banner, the public form went to the maintenance screen (message + 08:05 น.) and came back by itself after the end; audit read back MAINTENANCE_SCHEDULED 1 / MAINTENANCE_CLEARED 1.
+
 **VC-ADR-082 (0.9.122 / FE 0.9.69): back up now (UC-ADMIN-11)** — settings → ข้อมูลระบบ → สำรองข้อมูล → "สำรองข้อมูลตอนนี้…" (any SYSTEM_ADMIN, no password; 6 a day, 10 min apart; newest 10 T sets kept).
 - Live 2026-12-04 (backend 0.9.122 / GAS @177, FE 0.9.69): pressed in the web app as p6vc-live-suite → set 20261204T0612 DONE, 4,534 rows, 17 files, complete; check: 19/19 tables valid, 3 rows differ (the run's own settings rows + 1 audit row); whole-system restore from it: plan 0 back / 0 overwrite / 0 delete, phrase + password + e-mail code, DONE 1,790 written, 0 deleted, undo set 20261204T0618; read-back compare: every data table 0 changed / 0 missing (only vc_change_audit +3 and the lifecycle settings rows kept as now). Live suite 129/129 + DATA_PROOF 7/7 + SUITE_PURGE on 0.9.122.
 
