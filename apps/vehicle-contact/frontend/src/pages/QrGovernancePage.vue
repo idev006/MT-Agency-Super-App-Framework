@@ -11,6 +11,8 @@ import { QR_REASONS, qrReasonLabel, qrReasonProblem } from '../domain/reference/
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import VehicleSearchForm from '../features/vehicle-search/components/VehicleSearchForm.vue'
+import VehicleCandidateList from '../features/vehicle-search/components/VehicleCandidateList.vue'
+import { QUERY_ERROR_TEXT } from '../domain/vehicles/search-query.js'
 import { useQrGovernance } from '../features/qr-governance/useQrGovernance.js'
 import { copySecret, useOneTimeSecretGuard } from '../features/common/useOneTimeSecretGuard.js'
 import { provinceLabel } from '../domain/reference/provinces.js'
@@ -26,6 +28,7 @@ const detailRepository = inject(vehicleDetailRepositoryKey)
 const vehicle = ref(null)
 const findPhase = ref('idle')
 const findCode = ref('')
+const candidates = ref(null) // VC-ADR-087: several vehicles matched → choose one first
 const pendingAction = ref('')
 const reasonForm = ref({ reason: '', note: '' })
 const reasonProblem = computed(() => (pendingAction.value ? qrReasonProblem(pendingAction.value, reasonForm.value.reason, reasonForm.value.note) : ''))
@@ -41,16 +44,20 @@ const token = computed(() => work.result.value?.token || '')
 useOneTimeSecretGuard(token)
 
 async function runFind(load) {
-  findPhase.value = 'loading'; findCode.value = ''; vehicle.value = null; work.clearSensitiveResult()
+  findPhase.value = 'loading'; findCode.value = ''; vehicle.value = null; candidates.value = null; work.clearSensitiveResult()
   try {
     const found = await load()
+    if (found?.candidates) { candidates.value = found; findPhase.value = 'candidates'; return }
     vehicle.value = found || null
     findPhase.value = found ? 'found' : 'empty'
     if (found) work.loadHistory(found.vehicleId)
   } catch (error) { findCode.value = error?.code || 'UNEXPECTED_ERROR'; findPhase.value = 'error' }
 }
 function searchPlate(criteria) {
-  return runFind(async () => (await searchRepository.lookup(criteria, { permissions: permissions.value })).vehicle)
+  return runFind(async () => {
+    const result = await searchRepository.lookup(criteria, { permissions: permissions.value })
+    return result.vehicle || (result.candidates?.length ? result : null)
+  })
 }
 onMounted(() => {
   const id = String(route.query.vehicleId || '')
@@ -71,8 +78,9 @@ async function copyToken() { copied.value = await copySecret(token.value) }
     <section aria-live="polite">
       <div v-if="findPhase === 'loading'" class="skeleton h-32 w-full" role="status"><span class="sr-only">กำลังค้นหารถ</span></div>
       <div v-else-if="findPhase === 'empty'" class="alert alert-info">ไม่พบรถที่ใช้งานอยู่ตามทะเบียนนี้</div>
-      <div v-else-if="findPhase === 'error'" class="alert alert-error">ค้นหาไม่สำเร็จ ({{ findCode }})</div>
-      <div v-else-if="findPhase === 'idle'" class="alert">ค้นหารถด้วยทะเบียนและจังหวัดก่อน แล้วเลือกการดำเนินการกับ QR</div>
+      <div v-else-if="findPhase === 'error'" class="alert alert-error">{{ QUERY_ERROR_TEXT[findCode] || `ค้นหาไม่สำเร็จ (${findCode})` }}</div>
+      <VehicleCandidateList v-else-if="findPhase === 'candidates'" :candidates="candidates.candidates" :total="candidates.total" :truncated="candidates.truncated" @choose="searchPlate" />
+      <div v-else-if="findPhase === 'idle'" class="alert">ค้นหารถด้วยทะเบียน (พิมพ์เท่าที่จำได้) ก่อน แล้วเลือกการดำเนินการกับ QR</div>
 
       <div v-else-if="vehicle" class="card card-border bg-base-100">
         <div class="card-body gap-4">

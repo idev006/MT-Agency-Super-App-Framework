@@ -29,7 +29,7 @@ Unknown/inactive vehicle, missing permission, revoked session or ambiguous activ
 - `vc_change_audit`
 
 ## 6. Acceptance trace
-- Test case IDs: `SS-01`…`SS-03`, `PP-01`…`PP-03`, `LK-01`…`LK-08`, `IX-04` (VC-ADR-087), `ACTOR-03`, `ACTOR-04`, `GAS-AUTH-LOOKUP.STAFF`, `GAS-AUTH-CONTACT.READ`, `REG-01`…`REG-05`; aggregate live inventory `64/64`.
+- Test case IDs: `SS-01`…`SS-03`, `PP-01`…`PP-03`, `LK-01`…`LK-08`, `IX-04`, web `SW-01`…`SW-05` + `SW-E2E-01` (VC-ADR-087), `ACTOR-03`, `ACTOR-04`, `GAS-AUTH-LOOKUP.STAFF`, `GAS-AUTH-CONTACT.READ`, `REG-01`…`REG-05`; aggregate live inventory `64/64`.
 - Executable evidence references: `backend/core/tests/vehicle-search.test.mjs`, `backend/gas/tests/index-coverage.test.mjs`, `backend/gas/tests/actor-usecase-acceptance.test.mjs`; PR #110 live API evidence baseline `bf3553d`.
 - Live evidence (2026-11-29, backend 0.9.75 / FE 0.9.27, main `e6870af`): the live suite through p6vc-core covers **64/64 operations** (112/112 checks, DATA_PROOF read back from Firestore), plus the live UI journey 11/11 and 58 page views. It does not prove every business branch, an external provider or device, destructive retention execution, business UAT or production approval.
 - FE status: **WIRED_IN_SOURCE / LIVE_API_VERIFIED / BROWSER_UAT_OPEN**; C2 search/detail and C6 permission-gated registry are wired, with drill-down conditional on `vehicle.lookup`.
