@@ -1,0 +1,41 @@
+sequenceDiagram
+  autonumber
+  actor Admin as systemadmin (SYSTEM_ADMIN, web app)
+  actor User as other user (any other role, or the public form)
+  participant Web as web app (GitHub Pages)
+  participant Core as p6vc-core (facade gate)
+  participant DB as Firestore (vc_settings)
+  Note over Admin,DB: 1. set a window (any time ahead)
+  Admin->>Web: settings → ทั่วไป → ปิดปรับปรุงระบบ: start, end (Bangkok time), message
+  Web->>Core: system.maintenance.set {startsAt, endsAt, message}
+  Core->>Core: role SYSTEM_ADMIN; end > start, end ahead, ≤ 14 days, start ≤ 90 days ahead; message 1–500
+  Core->>DB: row system_maintenance + audit MAINTENANCE_SCHEDULED (times only)
+  Core-->>Web: state SCHEDULED, window, server time
+  Note over User,DB: 2. before the start: a notice, the system works
+  User->>Web: any page
+  Web->>Core: system.maintenance.status (public)
+  Core-->>Web: SCHEDULED + window + message
+  Web-->>User: banner "ระบบจะปิดปรับปรุง 10 ธ.ค. 2569 23:00 – 11 ธ.ค. 2569 10:00 น."
+  Note over User,DB: 3. inside the window (the clock alone opens and closes it, no job)
+  User->>Web: any action (signed in, or the public form)
+  Web->>Core: operation
+  Core->>DB: window (re-read at most every 10 s per instance)
+  Core->>Core: now in [startsAt, endsAt)?
+  alt the caller is not a SYSTEM_ADMIN
+    Core-->>Web: MAINTENANCE_MODE
+    Web-->>User: maintenance screen: message + until when (rechecks every minute)
+    User->>Web: sign in
+    Web->>Core: auth.login
+    Core->>Core: password checked, then the role: not SYSTEM_ADMIN → no session
+    Core-->>Web: MAINTENANCE_MODE
+  else the caller is a SYSTEM_ADMIN
+    Admin->>Web: sign in, work as usual (banner "ระบบปิดปรับปรุงอยู่")
+    Web->>Core: auth.login / any operation
+    Core-->>Web: answered (SYSTEM_ADMIN passes the gate)
+  end
+  Note over Admin,DB: 4. open early (optional)
+  Admin->>Web: เปิดระบบตอนนี้
+  Web->>Core: system.maintenance.clear
+  Core->>DB: delete row + audit MAINTENANCE_CLEARED
+  Core-->>Web: state OFF
+  Note over User,Web: at endsAt (or after clear): the screen sees OFF and returns the user to the system

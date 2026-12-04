@@ -27,6 +27,8 @@ export const SYSTEM_ADMIN_BACKUP_PROBES = Object.freeze([
   ['SYSTEM.LIFECYCLE.START_RESTORE', 'system.lifecycle.start', {kind: 'RESTORE', setId: NO_SET, planDigest: NO_DIGEST, confirmation: 'x', code: '000000'}, ['BACKUP_SET_INCOMPLETE', 'LIFECYCLE_CONFIRMATION_INVALID']],
   // VC-ADR-082: without confirm:true nothing starts
   ['SYSTEM.BACKUP.NOW', 'system.backup.now', {confirm: false}, ['BACKUP_NOW_NOT_CONFIRMED']],
+  // VC-ADR-083: a window that has already ended is refused (nothing written)
+  ['SYSTEM.MAINTENANCE.SET', 'system.maintenance.set', {startsAt: '2026-01-01T00:00:00.000Z', endsAt: '2026-01-01T01:00:00.000Z', message: 'probe'}, ['MAINTENANCE_WINDOW_INVALID']],
 ]);
 
 export const GATE_PROBES = Object.freeze([...OWNER_ONLY_PROBES, ...SYSTEM_ADMIN_BACKUP_PROBES]);

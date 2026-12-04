@@ -39,6 +39,8 @@ import {qrIssue, qrRevoke, qrReplace, qrExport} from '../use-cases/qr-manage.mjs
 import {backupList, backupCompare} from '../use-cases/backup-review.mjs';
 import {backupRestorePreview, backupRestoreRows} from '../use-cases/backup-restore.mjs';
 import {backupNow} from '../use-cases/backup-now.mjs';
+import {maintenanceStatus, maintenanceSet, maintenanceClear, readWindow} from '../use-cases/maintenance.mjs';
+import {MAINTENANCE_OPEN_OPS, exempt, maintenanceState} from '../lib/domain/policies/MaintenancePolicy.js';
 import {systemMode, lifecyclePreview, lifecycleRequestCode, lifecycleStart, lifecycleStatus, ownerEmailGet, ownerEmailRequestChange,
   ownerEmailConfirmChange} from '../use-cases/system-lifecycle.mjs';
 import {photosList, photosReplace, retentionListDue, retentionListExecutable, retentionApprove, retentionJobStatus, retentionExecute,
@@ -99,6 +101,10 @@ export const USE_CASES = Object.freeze({
   'system.backup.restoreRows': backupRestoreRows,
   // VC-ADR-082: back up now — a work order for the system-lifecycle job (UC-ADMIN-11)
   'system.backup.now': backupNow,
+  // VC-ADR-083: ปิดปรับปรุงระบบ (UC-ADMIN-12) — the window; the gate is in dispatch below
+  'system.maintenance.status': maintenanceStatus,
+  'system.maintenance.set': maintenanceSet,
+  'system.maintenance.clear': maintenanceClear,
   // N1b PR 1: QR history uses the core's async Firestore store.
   'qr.history': qrHistory,
   // N1b PR 2: owner-scoped vehicle list, page/count/sticker setting in one read round.
@@ -165,6 +171,8 @@ export function createMemo(ttlMs = REFERENCE_CACHE_MS, nowMs = () => Date.now())
   return Object.freeze({get: k => { const e = m.get(k); return e && nowMs() < e.exp ? e.value : undefined; }, put: (k, value) => { m.set(k, {value, exp: nowMs() + ttlMs}); }});
 }
 const POLICY_MEMO_MS = 60000; // the log policy is re-read at most once a minute per instance (as the legacy engine)
+// VC-ADR-083: the maintenance window is re-read at most every 10 s per instance (set / clear refresh their own instance at once)
+export const MAINTENANCE_MEMO_MS = 10000;
 
 const sha256Hex = text => createHash('sha256').update(String(text), 'utf8').digest('hex'); // = legacy security.sha256 (UTF-8, hex)
 const randomId = () => randomBytes(32).toString('hex'); // 64 hex, the format of the legacy secretToken ids
@@ -202,6 +210,14 @@ export function createCoreFacade({store, media = null, passwords = null, google 
     return logged;
   };
   const mediaOf = () => (mediaPort ||= typeof media === 'function' ? media() : media);
+  // VC-ADR-083: the maintenance window (null = none); an unreadable row keeps the last one read (never locks people out by error)
+  const maint = {value: null, at: -Infinity};
+  async function refreshMaintenance(s) {
+    if (Date.now() - maint.at < MAINTENANCE_MEMO_MS) return;
+    try { maint.value = await readWindow(s); } catch { /* keep the last window */ }
+    maint.at = Date.now();
+  }
+  const maintenanceActive = () => maintenanceState(maint.value, Date.parse(now())).state === 'ACTIVE';
   return Object.freeze({
     operations: Object.freeze([...Object.keys(flows), ...Object.keys(useCases), ...(health ? [HEALTH_OP] : [])]),
     async dispatch(request, method = 'POST') {
@@ -223,11 +239,16 @@ export function createCoreFacade({store, media = null, passwords = null, google 
         const principal = PUBLIC_OPERATIONS.includes(op) && !staffIntake ? null
           : staffIntake ? await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: 'vehicle.registration.approve', ...authOptionsFor(op)}, {sha256, now}), {store: s})
           : await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: OPERATION_PERMISSIONS[op], ...authOptionsFor(op)}, {sha256, now}), {store: s});
+        // VC-ADR-083: inside the maintenance window only a SYSTEM_ADMIN goes on (login checks the role before a session is issued)
+        await refreshMaintenance(raw);
+        if (!MAINTENANCE_OPEN_OPS.includes(op) && maintenanceActive() && !exempt(principal && principal.roles)) throw new Error('MAINTENANCE_MODE');
         const media = MEDIA_OPERATIONS.has(op) && (op !== 'system.reset.execute' || resetEnabled) ? mediaOf() : null;
         const result = own(useCases) ? await useCases[op](payload, principal, {store: s, now, id, sha256, media, logs, backupStage: DISK_STAGE,
             passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, dataOwnerUserId, lifecycleRunner, refreshLogPolicy: () => { policy.at = -Infinity; },
+            refreshMaintenance: () => { maint.at = -Infinity; },
             ipDigest: op === 'registrations.status' ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''})
-          : await runFlowAsync(flows[op](payload, principal, {now, id, sha256, ipDigest: OPTIONAL_SESSION_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''}), {store: s, passwords, google, memo, media});
+          : await runFlowAsync(flows[op](payload, principal, {now, id, sha256, ipDigest: OPTIONAL_SESSION_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : '',
+            loginAllowed: roles => !maintenanceActive() || exempt(roles)}), {store: s, passwords, google, memo, media});
         return apiSuccess(result, requestId);
       } catch (e) {
         const code = publicErrorCode(e);

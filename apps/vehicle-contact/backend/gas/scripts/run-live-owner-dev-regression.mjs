@@ -4,6 +4,7 @@
 // The case list is transport-agnostic (createRegressionCases): the live GAS HTTP
 // runner below and the Node→Firestore local pipeline suite share ONE case source.
 import {GATE_PROBES, gateAnswerOk} from './owner-only-probes.mjs';
+import {systemChecks} from './live-system-checks.mjs';
 import './load-env.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -81,11 +82,8 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    if(r.ok){assert.equal(r.data.phrase,'RESET P6VC');assert.match(r.data.planDigest,/^[a-f0-9]{64}$/);assert.ok(r.data.keptByTable.vc_reference_values>0,'master kept');}
    else assert.ok(['OPERATION_DISABLED','RESET_PLAN_TOO_LARGE'].includes(r.error?.code),r.error?.code);
   });
-  // VC-ADR-068/078: system.mode is public; lifecycle, code-address and backup ops: the data owner's only — refused
-  await test('SYSTEM.MODE','system.mode',async()=>{
-   const r=await request('system.mode',{});
-   assert.equal(r.ok,true,r.error?.code);assert.ok(['DEVELOPMENT','PREPARED','DEMO','PRODUCTION'].includes(r.data.mode),r.data.mode);
-  });
+  // VC-ADR-068/078/083: system.mode + maintenance (public); lifecycle, code-address and backup ops: the data owner's only — refused
+  await systemChecks({test,request,adminToken});
   for(const [name,op,payload,accept] of GATE_PROBES)
    await test(name,op,async()=>{const r=await request(op,payload,adminToken);assert.ok(gateAnswerOk(r,accept),'EXPECTED_'+[].concat(accept).join('|')+'_GOT_'+(r.error?.code||r.ok));});
   await test('SYSTEM.RESET.EXECUTE','system.reset.execute',async()=>{

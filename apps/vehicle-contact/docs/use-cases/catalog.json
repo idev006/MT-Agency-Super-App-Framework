@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 78,
-    "sessionProtectedOperations": 70,
+    "operations": 81,
+    "sessionProtectedOperations": 72,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -15,7 +15,8 @@
       "registrations.submit",
       "photos.upload",
       "system.mode",
-      "registrations.status"
+      "registrations.status",
+      "system.maintenance.status"
     ],
     "testsPassed": "live suite 112/112 through p6vc-core + DATA_PROOF (Firestore read-back); live UI journey 11/11 + 58 page views",
     "operationCoverage": "64/72 proven live (2026-11-29); the 8 lifecycle operations of VC-ADR-068 B3 are tested offline (LC-01..11), live proof pending",
@@ -1162,6 +1163,44 @@
       ],
       "testSources": [
         "backend/core/tests/backup-now.test.mjs"
+      ]
+    },
+    {
+      "id": "UC-ADMIN-12",
+      "title": "Close the system for maintenance (ปิดปรับปรุงระบบ)",
+      "actor": "any SYSTEM_ADMIN (the role in the session; VC-ADR-083), in the web app; affects every other role and the public pages",
+      "ops": [
+        "system.maintenance.status",
+        "system.maintenance.set",
+        "system.maintenance.clear"
+      ],
+      "jobs": [],
+      "tests": [
+        "MT-01",
+        "MT-02",
+        "MT-03",
+        "MT-04",
+        "MT-05",
+        "MATRIX-00"
+      ],
+      "pre": "A SYSTEM_ADMIN session. One window: end after start and ahead of now, at most 14 days long, start at most 90 days ahead (a past start = from now); a message of 1-500 characters.",
+      "success": "set: vc_settings system_maintenance {startsAt, endsAt, message} + vc_change_audit MAINTENANCE_SCHEDULED (times only). Inside [startsAt, endsAt) every operation of anyone who is not a SYSTEM_ADMIN answers MAINTENANCE_MODE (signed in or public; a non-admin login issues no session); status / health / mode / logout stay open; the web app shows the message and the end time. The clock alone opens and closes the window (no job). clear: row deleted + MAINTENANCE_CLEARED. A restore / Init leaves the row as it is.",
+      "failure": "FORBIDDEN; UNAUTHENTICATED; MAINTENANCE_WINDOW_INVALID; MAINTENANCE_MESSAGE_INVALID (nothing written). An unreadable row = no window.",
+      "tables": [
+        "vc_settings",
+        "vc_change_audit"
+      ],
+      "notes": "VC-ADR-083 (owner 2026-12-04). The gate is one interception point in the core facade (dispatch) + login (AuthFlows.issueSession); rules in MaintenancePolicy.js; window re-read at most every 10 s per instance. Screen: settings → ทั่วไป → ปิดปรับปรุงระบบ (frontend PR).",
+      "kind": "API_BUILT",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
+      "source": [
+        "backend/core/src/use-cases/maintenance.mjs",
+        "backend/core/src/lib/domain/policies/MaintenancePolicy.js",
+        "backend/core/src/facade/operations.mjs"
+      ],
+      "testSources": [
+        "backend/core/tests/maintenance.test.mjs"
       ]
     },
     {
